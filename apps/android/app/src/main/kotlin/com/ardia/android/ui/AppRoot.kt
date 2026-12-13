@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.ardia.android.ArdiaRustApp
 import com.ardia.android.Launch
+import com.ardia.android.R
 import com.ardia.android.browse.Browser
 import com.ardia.android.browse.Surface
 import com.ardia.android.reading.ReadingOverlays
@@ -56,7 +59,6 @@ import com.ardia.android.theme.LocalAppDark
 import com.ardia.android.theme.MaterialType
 import com.ardia.android.theme.ThemeChoice
 import com.ardia.browser.PageRequest
-import com.ardia.design.ArdiaLogoMark
 import com.ardia.mobile.SettingKey
 import com.ardia.mobile.SettingValue
 
@@ -73,7 +75,7 @@ fun AppRoot(app: ArdiaRustApp, chooseFiles: (PageRequest) -> Unit) {
 @Composable
 private fun Opening() {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
-        ArdiaLogoMark(Modifier.size(96.dp))
+        Image(painterResource(R.drawable.orlo_logo), contentDescription = null, modifier = Modifier.size(96.dp))
     }
 }
 
@@ -81,7 +83,7 @@ private fun Opening() {
 private fun OpenFailed(reason: String, retry: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().background(scheme.surface).padding(32.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Ardia couldn’t open its data", style = MaterialType.titleLarge, color = scheme.onSurface, textAlign = TextAlign.Center)
+        Text("Orlo couldn’t open its data", style = MaterialType.titleLarge, color = scheme.onSurface, textAlign = TextAlign.Center)
         Text(reason, style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Button(onClick = retry) { Text("Try Again") }
     }

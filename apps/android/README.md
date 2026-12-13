@@ -1,7 +1,7 @@
-# Ardia for Android
+# Orlo for Android
 
-The native app uses Compose, WebView and the Rust mobile core. The default build installs as Ardia Rust
-(`com.shivamhwp.ardiarust`) alongside Expo. The release workflow still ships Expo.
+The native app uses Compose, WebView and the Rust mobile core. This development build installs as Orlo
+(`io.github.lorenzocamporesi.orlo`) alongside the existing Ardia apps. It does not update an existing Ardia installation.
 
 ## Build
 

@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -125,14 +124,13 @@ fun StartMark(incognito: Boolean, ink: Color, reduceMotion: Boolean, enabled: Bo
 private fun StartAppIcon(side: Dp) {
     val shape = RoundedCornerShape(side * StartLayout.LOGO_CORNER)
     Image(
-        painter = painterResource(R.drawable.start_app_icon),
+        painter = painterResource(R.drawable.orlo_logo),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = Modifier
             .size(side)
             .dropShadow(shape, Shadow(radius = 20.dp, color = Color.Black.copy(alpha = 0.12f), offset = DpOffset(0.dp, 4.dp)))
-            .clip(shape)
-            .background(StartLayout.logoFill),
+            .clip(shape),
     )
 }
 

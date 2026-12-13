@@ -64,7 +64,7 @@ internal enum class SettingsPane(val title: String) {
     BrowseForMe("Browse for Me"),
     PinchToSummarize("Pinch to Summarize"),
     ClearData("Clear Browsing Data"),
-    About("About Ardia"),
+    About("About Orlo"),
     WhatsSent(TelemetryWords.whatsSent),
 }
 

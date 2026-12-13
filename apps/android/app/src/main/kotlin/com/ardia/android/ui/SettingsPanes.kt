@@ -7,6 +7,7 @@ import android.os.Build
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,10 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ardia.android.BuildConfig
+import com.ardia.android.R
 import com.ardia.android.browse.Browser
 import com.ardia.android.filtering.AndroidBlocking
 import com.ardia.android.filtering.BlockingOverview
@@ -45,7 +48,6 @@ import com.ardia.android.theme.usesWallpaper
 import com.ardia.android.telemetry.UsageSharingRows
 import com.ardia.browser.PageMediaSettings
 import com.ardia.browser.PageMediaSettingsStore
-import com.ardia.design.ArdiaLogoMark
 import com.ardia.design.ArdiaSymbols
 import com.ardia.mobile.SettingKey
 import com.ardia.mobile.SettingValue
@@ -78,7 +80,7 @@ private val schemeChoices = listOf("system" to "System", "light" to "Light", "da
 
 private object PictureInPictureWords {
     const val keepsPlaying = "Keep playing in the background"
-    const val keepsPlayingFooter = "Videos and music keep playing when you switch tabs or leave Ardia."
+    const val keepsPlayingFooter = "Videos and music keep playing when you switch tabs or leave Orlo."
     const val skipLength = "Skip length"
     const val skipLengthFooter = "How far the skip buttons move."
 }
@@ -91,8 +93,8 @@ private object PinchWords {
     const val chatGPT = "ChatGPT"
     const val chatGPTDetail = "Your ChatGPT Plus or Pro plan"
     const val onDeviceFooter = "By default, the page’s text stays on this phone."
-    const val chatGPTFooter = "Choosing ChatGPT sends the text Ardia extracts from each regular page you summarize straight from this phone to OpenAI on your plan, never through a server of ours. Incognito pages stay on this phone unless you tap Summarize with ChatGPT on the summary card. Usage counts toward your ChatGPT limits."
-    const val offFooter = "Off until you turn it on. Ardia reads a page only when you pinch in or choose Summarize Page."
+    const val chatGPTFooter = "Choosing ChatGPT sends the text Orlo extracts from each regular page you summarize straight from this phone to OpenAI on your plan, never through a server of ours. Incognito pages stay on this phone unless you tap Summarize with ChatGPT on the summary card. Usage counts toward your ChatGPT limits."
+    const val offFooter = "Off until you turn it on. Orlo reads a page only when you pinch in or choose Summarize Page."
 }
 
 @Composable
@@ -120,7 +122,7 @@ internal fun GeneralPane(browser: Browser, open: (SettingsPane) -> Unit) {
     val clearsOnExit = settingFlag(browser, SettingKey.CLEAR_DATA_ON_EXIT, false)
     if (roles != null && !isDefault) {
         SettingsGroup(header = "Default browser") {
-            SettingsNavRow("Default browser", detail = "Make Ardia your default browser.") {
+            SettingsNavRow("Default browser", detail = "Make Orlo your default browser.") {
                 askDefault.launch(roles.createRequestRoleIntent(RoleManager.ROLE_BROWSER))
             }
         }
@@ -130,18 +132,18 @@ internal fun GeneralPane(browser: Browser, open: (SettingsPane) -> Unit) {
         SettingsToggleRow(
             "Clear data on exit",
             clearsOnExit,
-            detail = "Closes all tabs and clears history, archived tabs, cookies and cached files when you leave Ardia.",
+            detail = "Closes all tabs and clears history, archived tabs, cookies and cached files when you leave Orlo.",
             divider = true,
         ) { browser.store.setFlag(SettingKey.CLEAR_DATA_ON_EXIT, it) }
         UsageSharingRows(browser) { open(SettingsPane.WhatsSent) }
     }
     SettingsGroup(header = "About") {
-        SettingsNavRow("Set up Ardia again", detail = "Shows the welcome screens again.", chevron = false, divider = true) {
+        SettingsNavRow("Set up Orlo again", detail = "Shows the welcome screens again.", chevron = false, divider = true) {
             browser.store.set(SettingKey.ONBOARDING_STEP, SettingValue.Unset)
             browser.store.setFlag(SettingKey.FINISHED_ONBOARDING, false)
             browser.closeSettings()
         }
-        SettingsNavRow("About Ardia") { open(SettingsPane.About) }
+        SettingsNavRow("About Orlo") { open(SettingsPane.About) }
     }
 }
 
@@ -168,9 +170,9 @@ private fun exportOpenTabs(context: Context, browser: Browser) {
     }
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
-        .putExtra(Intent.EXTRA_SUBJECT, "Open Tabs from Ardia")
+        .putExtra(Intent.EXTRA_SUBJECT, "Open Tabs from Orlo")
         .putExtra(Intent.EXTRA_TEXT, urls.joinToString("\n"))
-    runCatching { context.startActivity(Intent.createChooser(send, "Open Tabs from Ardia")) }
+    runCatching { context.startActivity(Intent.createChooser(send, "Open Tabs from Orlo")) }
 }
 
 @Composable
@@ -504,18 +506,17 @@ internal fun ClearDataPane(browser: Browser, syncOffered: Boolean, done: () -> U
 }
 
 private val aboutLinks = listOf(
-    Triple("ardia.dev", "https://ardia.dev", ArdiaSymbols.globe),
-    Triple("Release Notes", "https://ardia.dev/release-notes", ArdiaSymbols.sparkles),
-    Triple("Source Code", "https://github.com/ardia-browser/ardia", ArdiaSymbols.chevronLeftForwardslashChevronRight),
+    Triple("Based on Ardia", "https://ardia.dev", ArdiaSymbols.globe),
+    Triple("Source Code", "https://github.com/LorenzoCamporesi/ardia", ArdiaSymbols.chevronLeftForwardslashChevronRight),
 )
 
 @Composable
 internal fun AboutPane(browser: Browser, syncOffered: Boolean) {
     val ink = LocalSettingsInk.current
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ArdiaLogoMark(Modifier.size(88.dp))
+        Image(painterResource(R.drawable.orlo_logo), contentDescription = null, modifier = Modifier.size(88.dp))
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text("Ardia", modifier = Modifier.semantics { heading() }, style = SettingsType.title, color = ink.label)
+            Text("Orlo", modifier = Modifier.semantics { heading() }, style = SettingsType.title, color = ink.label)
             Text("Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = SettingsType.subheadline, color = ink.secondary)
         }
     }

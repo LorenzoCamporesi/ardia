@@ -23,8 +23,8 @@
     <application
         android:name=".ArdiaRustApp"
         android:allowBackup="false"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:icon="@mipmap/orlo_launcher"
+        android:roundIcon="@mipmap/orlo_launcher"
         android:label="${ardiaLabel}"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
@@ -77,7 +77,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="ardiarust-chatgpt" android:host="signed-in" />
+                <data android:scheme="orlo-chatgpt" android:host="signed-in" />
             </intent-filter>
         </activity>
         <service

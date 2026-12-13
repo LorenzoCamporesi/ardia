@@ -1,0 +1,115 @@
+name: Orlo alpha builds
+
+on:
+  push:
+    branches: [alpha]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orlo-alpha-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS Apple Silicon
+    if: github.repository == 'LorenzoCamporesi/ardia' && github.ref == 'refs/heads/alpha'
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install build tools
+        run: |
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          scripts/ci/rustup.sh toolchain install --profile minimal
+          scripts/ci/metal-toolchain.sh
+      - name: Build with the matching Chromium engine
+        run: |
+          export ARDIA_ENGINE_CACHE="$RUNNER_TEMP/engines"
+          bash scripts/build-orlo-macos.sh "$RUNNER_TEMP/orlo"
+      - name: Verify and package the app
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/orlo/Orlo.app"
+          if [[ ! -d "$app" ]]; then mv "$RUNNER_TEMP/orlo/Ardia.app" "$app"; fi
+          plist="$app/Contents/Info.plist"
+          test "$(plutil -extract CFBundleName raw -o - "$plist")" = Orlo
+          test "$(plutil -extract CFBundleDisplayName raw -o - "$plist")" = Orlo
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" = io.github.lorenzocamporesi.orlo
+          executable="$(plutil -extract CFBundleExecutable raw -o - "$plist")"
+          test "$(lipo -archs "$app/Contents/MacOS/$executable")" = arm64
+          test -s "$app/Contents/Resources/AppIcon.icns"
+          codesign --verify --deep --strict "$app"
+          mkdir -p "$RUNNER_TEMP/dist-macos"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/dist-macos/Orlo-macos-arm64.zip"
+          cp LICENSE LICENSE.Apache-2.0 NOTICE docs/orlo-alpha.md "$RUNNER_TEMP/dist-macos/"
+          cd "$RUNNER_TEMP/dist-macos"
+          shasum -a 256 Orlo-macos-arm64.zip > Orlo-macos-arm64.zip.sha256
+          printf 'Source: %s/%s/tree/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" > source.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: orlo-macos-arm64
+          path: ${{ runner.temp }}/dist-macos/
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: Android ARM64
+    if: github.repository == 'LorenzoCamporesi/ardia' && github.ref == 'refs/heads/alpha'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CARGO_BUILD_JOBS: "3"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install Android SDK and Rust target
+        run: |
+          set -euo pipefail
+          scripts/ci/rustup.sh target add aarch64-linux-android
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK is not configured}}"
+          ndk="$(sed -n 's/^ndkVersion=//p' packages/mobile-core/android/core.properties)"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$manager"
+          { yes | "$manager" --licenses >/dev/null || true; }
+          "$manager" "platforms;android-36" "platforms;android-37.0" "build-tools;37.0.0" "ndk;$ndk"
+      - name: Build native APK and run JVM tests
+        working-directory: apps/android
+        run: ./gradlew --no-daemon --build-cache -Pardia.core.abis=arm64-v8a :app:assembleDebug :app:testDebugUnitTest :ardia-mobile:testDebugUnitTest
+      - name: Verify and package the APK
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK is not configured}}"
+          tools="$sdk/build-tools/37.0.0"
+          mkdir -p "$RUNNER_TEMP/dist-android"
+          apk="$RUNNER_TEMP/dist-android/Orlo-android-arm64.apk"
+          cp apps/android/app/build/outputs/apk/debug/app-debug.apk "$apk"
+          "$tools/apksigner" verify "$apk"
+          "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/orlo-apk-badging.txt"
+          grep -F "package: name='io.github.lorenzocamporesi.orlo'" "$RUNNER_TEMP/orlo-apk-badging.txt"
+          grep -Fx "application-label:'Orlo'" "$RUNNER_TEMP/orlo-apk-badging.txt"
+          grep -Fx "native-code: 'arm64-v8a'" "$RUNNER_TEMP/orlo-apk-badging.txt"
+          cp LICENSE LICENSE.Apache-2.0 NOTICE docs/orlo-alpha.md "$RUNNER_TEMP/dist-android/"
+          cd "$RUNNER_TEMP/dist-android"
+          sha256sum Orlo-android-arm64.apk > Orlo-android-arm64.apk.sha256
+          printf 'Source: %s/%s/tree/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" > source.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: orlo-android-arm64
+          path: ${{ runner.temp }}/dist-android/
+          if-no-files-found: error
+          retention-days: 7

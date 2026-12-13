@@ -334,7 +334,7 @@ private fun StepFrame(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun AppIconImage(side: Dp, modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(R.drawable.start_app_icon),
+        painter = painterResource(R.drawable.orlo_logo),
         contentDescription = null,
         modifier = modifier.size(side).clip(RoundedCornerShape(side * OnboardingLayout.iconCorner)),
     )
@@ -507,7 +507,7 @@ private fun ColumnScope.Welcome(reduced: Boolean, advance: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(OnboardingLayout.wordsGap),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Heading(AnnotatedString("Meet your new favorite browser"), MaterialType.headlineMedium)
+        Heading(AnnotatedString("Meet Orlo"), MaterialType.headlineMedium)
         Text("Get what you want twice as fast.", modifier = Modifier.fillMaxWidth(), style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
     Spacer(Modifier.weight(1f))
@@ -590,11 +590,11 @@ private fun ColumnScope.DefaultBrowser(advance: () -> Unit) {
         ) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OnboardingLayout.browserWordsGap), horizontalAlignment = Alignment.CenterHorizontally) {
                 Heading(
-                    AnnotatedString(if (status.isDefault) "Ardia is your default browser" else "Make Ardia your default browser"),
+                    AnnotatedString(if (status.isDefault) "Orlo is your default browser" else "Make Orlo your default browser"),
                     TextStyle(fontSize = 28.sp, lineHeight = 34.sp),
                 )
                 Text(
-                    if (status.isDefault) "Links from other apps open in Ardia." else "Open links from other apps in Ardia.",
+                    if (status.isDefault) "Links from other apps open in Orlo." else "Open links from other apps in Orlo.",
                     modifier = Modifier.fillMaxWidth(),
                     style = TextStyle(fontSize = 17.sp, lineHeight = 22.sp),
                     color = scheme.onSurfaceVariant,
@@ -602,7 +602,7 @@ private fun ColumnScope.DefaultBrowser(advance: () -> Unit) {
                 )
             }
             if (action != null) {
-                val second = if (status.canAsk) "Select Ardia" else "Choose Browser app"
+                val second = if (status.canAsk) "Select Orlo" else "Choose Browser app"
                 OnboardingList(listOf(ListRow("1. Tap “$action”"), ListRow("2. $second")))
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OnboardingLayout.actionsGap)) {

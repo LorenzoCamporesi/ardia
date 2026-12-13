@@ -9,7 +9,7 @@ val storeUpgrade = upgradeTarget == "store"
 val nativePackage = when (upgradeTarget) {
     "store" -> "com.ardia.browser.android"
     "dev" -> "com.ardia.browser.android.dev"
-    else -> "com.shivamhwp.ardiarust"
+    else -> "io.github.lorenzocamporesi.orlo"
 }
 val phoneApp = projectDir.resolve("../../phone")
 

@@ -39,6 +39,7 @@ public final class LiveSettings: SettingsServices {
   public private(set) var listRefusal: String?
   public var offers: SettingsOffers
   public var notifications = NotificationsState()
+  public let themes: (any ThemeMaker)? = LiveThemeMaker()
 
   @ObservationIgnored private let runtime: CoreRuntime
   @ObservationIgnored private let coordinator: SyncCoordinator

@@ -1,10 +1,14 @@
-use ardia_theme::profile_theme::stop_lightness;
+use ardia_mobile_sync::companion::theme::ViewTheme;
+use ardia_theme::color::mix_oklab;
+use ardia_theme::grain::{GrainTexture, GrainTile};
+use ardia_theme::profile_theme::{backdrop_under_grey, stop_lightness};
 use ardia_theme::{
     LookSource, ProfileTheme, RgbaColor, ThemeColor, ThemeLook, ThemeMode, ThemeTexture,
 };
 use serde_json::{Map, Value};
 
 const CUSTOM_CHOICE: &str = "custom";
+const RAMP_SAMPLES: u32 = 16;
 const PRESET_COLORS: [&str; 9] = [
     "plum", "blue", "purple", "pink", "red", "orange", "yellow", "green", "neutral",
 ];
@@ -26,7 +30,20 @@ pub struct StoredTheme {
     pub shown_dark: bool,
     pub kept_readable: bool,
     pub backdrop: Vec<String>,
+    pub drawing: ThemeDrawing,
     pub stops: Vec<StoredStop>,
+}
+
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct ThemeDrawing {
+    pub under: String,
+    pub ramp: Vec<String>,
+    pub overlay: Option<String>,
+    pub overlay_alpha: f64,
+    pub angle: f64,
+    pub layer_alpha: f64,
+    pub texture: Option<String>,
+    pub grain_alpha: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -83,17 +100,47 @@ fn kept_readable(theme: &ProfileTheme, dark: bool) -> bool {
     })
 }
 
-fn shown_theme(theme: &ProfileTheme, dark: bool) -> ProfileTheme {
+fn shown_theme(theme: &ProfileTheme, dark: bool, source: LookSource) -> ProfileTheme {
     [dark, !dark]
         .into_iter()
-        .map(|app_dark| theme.shown(app_dark, LookSource::Own))
+        .map(|app_dark| theme.shown(app_dark, source))
         .find(|shown| shown.dark == dark)
         .map_or_else(|| theme.resolved(dark), |shown| shown.look)
 }
 
-fn stored(theme: &ProfileTheme, app_dark: bool) -> StoredTheme {
+fn rgb_hex([r, g, b]: [f64; 3]) -> String {
+    hex(ThemeColor::new(unit(r), unit(g), unit(b), 1.0).to_rgba())
+}
+
+fn drawing(look: &ThemeLook, dark: bool) -> ThemeDrawing {
+    let first = look.stops.first().map_or([0.5; 3], |stop| stop.color.rgb());
+    let second = look.stops.get(1).map_or(first, |stop| stop.color.rgb());
+    let steps = if look.stops.len() > 1 {
+        RAMP_SAMPLES
+    } else {
+        1
+    };
+    let third = look.stops.get(2);
+    let grain_alpha = look.grain_alpha();
+    let grey = backdrop_under_grey(look.underlay_alpha(dark), dark);
+    ThemeDrawing {
+        under: rgb_hex([grey; 3]),
+        ramp: (0..=steps)
+            .map(|step| rgb_hex(mix_oklab(first, second, f64::from(step) / f64::from(steps))))
+            .collect(),
+        overlay: third.map(|stop| rgb_hex(stop.color.rgb())),
+        overlay_alpha: third.map_or(0.0, |stop| unit(stop.color.a)),
+        angle: look.angle(),
+        layer_alpha: look.layer_alpha(),
+        texture: (grain_alpha > 0.0).then(|| look.texture.key().to_owned()),
+        grain_alpha,
+    }
+}
+
+fn stored(theme: &ProfileTheme, app_dark: bool, source: LookSource) -> StoredTheme {
     let editing = edits_dark(theme, app_dark);
-    let shown_dark = theme.shown(app_dark, LookSource::Own).dark;
+    let shown_dark = theme.shown(app_dark, source).dark;
+    let shown = shown_theme(theme, shown_dark, source);
     let edited = if editing == Some(true) {
         theme.dark.as_ref().unwrap_or(&theme.look)
     } else {
@@ -117,12 +164,13 @@ fn stored(theme: &ProfileTheme, app_dark: bool) -> StoredTheme {
             &editing.map_or_else(|| theme.clone(), |dark| theme.resolved(dark)),
             shown_dark,
         ),
-        backdrop: shown_theme(theme, shown_dark)
+        backdrop: shown
             .look
             .opaque_tint(shown_dark)
             .into_iter()
             .map(hex)
             .collect(),
+        drawing: drawing(&shown.look, shown_dark),
         stops: edited
             .stops
             .iter()
@@ -197,7 +245,7 @@ fn edited_look(look: &ThemeLook, edit: &ThemeEdit) -> Option<ThemeLook> {
 #[uniffi::export]
 #[must_use]
 pub fn read_theme(json: String, app_dark: bool) -> Option<StoredTheme> {
-    parse(&json).map(|theme| stored(&theme, app_dark))
+    parse(&json).map(|theme| stored(&theme, app_dark, LookSource::Own))
 }
 
 #[uniffi::export]
@@ -217,7 +265,7 @@ pub fn own_theme(
     } else {
         ProfileTheme::sanitize(preset_map(preset_themes.as_deref()).get(&color)?)?
     };
-    Some(stored(&theme, app_dark))
+    Some(stored(&theme, app_dark, LookSource::Own))
 }
 
 #[uniffi::export]
@@ -228,14 +276,18 @@ pub fn preset_theme(
     app_dark: bool,
 ) -> Option<StoredTheme> {
     let theme = ProfileTheme::sanitize(preset_map(preset_themes.as_deref()).get(&color)?)?;
-    Some(stored(&theme, app_dark))
+    Some(stored(&theme, app_dark, LookSource::Own))
 }
 
 #[uniffi::export]
 #[must_use]
 pub fn starting_theme(swatch: String, app_dark: bool) -> Option<StoredTheme> {
     let swatch = RgbaColor::parse_hex_rgb(&swatch)?;
-    Some(stored(&ProfileTheme::starting(swatch), app_dark))
+    Some(stored(
+        &ProfileTheme::starting(swatch),
+        app_dark,
+        LookSource::Own,
+    ))
 }
 
 #[uniffi::export]
@@ -249,13 +301,36 @@ pub fn edit_theme(json: String, edit: ThemeEdit, app_dark: bool) -> Option<Store
             "dark" => ThemeMode::Dark,
             _ => return None,
         };
-        return Some(stored(&theme, app_dark));
+        return Some(stored(&theme, app_dark, LookSource::Own));
     }
     match (edits_dark(&theme, app_dark), theme.dark.as_mut()) {
         (Some(true), Some(dark)) => *dark = edited_look(dark, &edit)?,
         _ => theme.look = edited_look(&theme.look, &edit)?,
     }
-    Some(stored(&theme, app_dark))
+    Some(stored(&theme, app_dark, LookSource::Own))
+}
+
+#[uniffi::export]
+#[must_use]
+pub fn space_theme(theme: ViewTheme, app_dark: bool) -> Option<StoredTheme> {
+    let mut value = serde_json::to_value(&theme.look).ok()?;
+    let fields = value.as_object_mut()?;
+    fields.insert("mode".into(), Value::String(theme.mode));
+    if let Some(dark) = &theme.dark {
+        fields.insert("dark".into(), serde_json::to_value(dark).ok()?);
+    }
+    Some(stored(
+        &ProfileTheme::sanitize(&value)?,
+        app_dark,
+        LookSource::App,
+    ))
+}
+
+#[uniffi::export]
+#[must_use]
+pub fn theme_texture_tile(name: String) -> Option<Vec<u8>> {
+    let texture = GrainTexture::from_theme(ThemeTexture::from_key(&name)?);
+    Some(GrainTile::get(texture).alpha.to_vec())
 }
 
 #[uniffi::export]
@@ -478,5 +553,37 @@ mod tests {
             ("#6654A6", vec!["#DF8E9C".to_owned(), "#819CDF".to_owned()])
         );
         assert_eq!(expo_dark.backdrop, ["#2A1E1E", "#2A1E1E"]);
+    }
+
+    #[test]
+    fn a_synced_mac_theme_draws_its_shown_look() {
+        let mac: ProfileTheme = parse(MAC_THEME).unwrap();
+        let synced = |look: &ThemeLook| {
+            let mut value = look.to_value();
+            value["angle"] = look.angle().into();
+            serde_json::from_value(value).unwrap()
+        };
+        let view = ViewTheme {
+            colors: vec![],
+            dark_colors: None,
+            mode: "auto".into(),
+            look: synced(&mac.look),
+            dark: mac.dark.as_ref().map(synced),
+        };
+        let light = space_theme(view.clone(), false).unwrap();
+        let dark = space_theme(view, true).unwrap();
+        assert_eq!(
+            light.palette,
+            read_theme(MAC_THEME.into(), false).unwrap().palette
+        );
+        assert_eq!((light.shown_dark, dark.shown_dark), (false, true));
+        assert_eq!(light.drawing.ramp.len(), 17);
+        assert_eq!(dark.drawing.ramp.len(), 2);
+        assert_eq!(dark.drawing.texture, None);
+        assert_eq!(
+            theme_texture_tile("sand".into()).map(|tile| tile.len()),
+            Some(128 * 128)
+        );
+        assert!(theme_texture_tile("silk".into()).is_none());
     }
 }

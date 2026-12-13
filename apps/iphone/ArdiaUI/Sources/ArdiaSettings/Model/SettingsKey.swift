@@ -17,6 +17,9 @@ nonisolated public enum SettingsKey: String, CaseIterable, Sendable {
   case searchEngine = "browsing.searchEngine"
   case collapseBottomBar = "settings.collapseBottomBar"
   case color = "settings.color"
+  case customTheme = "settings.customTheme"
+  case presetThemes = "settings.presetThemes"
+  case materialYou = "settings.materialYou"
   case barMatchesPage = "settings.barMatchesPage"
   case barTint = "settings.barTint"
   case tintNewTabMenu = "settings.tintNewTabMenu"
@@ -44,7 +47,9 @@ nonisolated public enum SettingsKey: String, CaseIterable, Sendable {
     case .searchSuggestions: .bool(true)
     case .searchEngine: .text("google")
     case .collapseBottomBar: .bool(true)
-    case .color: .unset
+    case .color, .customTheme: .unset
+    case .presetThemes: .text("{}")
+    case .materialYou: .bool(false)
     case .barMatchesPage: .bool(true)
     case .barTint: .text(BarTint.none.rawValue)
     case .tintNewTabMenu: .bool(false)

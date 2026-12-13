@@ -23,6 +23,7 @@ nonisolated extension SpaceInk {
 
   public static func startGradient(for look: SpaceLook, dark: Bool, incognito: Bool) -> [RGB] {
     if incognito { return IncognitoColors.startGradient.map(\.rgb) }
+    if let theme = look.theme(dark: dark), !theme.backdrop.isEmpty { return theme.backdrop }
     let hue = HSL(look.swatch).hue
     return (dark ? startStopsDark : startStopsLight).map { stop in
       var shifted = (hue + stop.hueShift).truncatingRemainder(dividingBy: 1)
@@ -56,15 +57,21 @@ nonisolated extension SpaceInk {
 
 public struct SpaceGradient: View {
   let colors: [RGB]
+  let theme: ThemeDrawing?
 
   public init(look: SpaceLook, incognito: Bool, dark: Bool) {
     colors = SpaceInk.startGradient(for: look, dark: dark, incognito: incognito)
+    theme = incognito ? nil : look.theme(dark: dark)
   }
 
   public var body: some View {
     GeometryReader { proxy in
-      let points = SpaceInk.diagonalPoints(for: proxy.size)
-      LinearGradient(colors: colors.map { RGBA($0).color }, startPoint: points.start, endPoint: points.end)
+      if let theme {
+        ThemeDrawingView(drawing: theme)
+      } else {
+        let points = SpaceInk.diagonalPoints(for: proxy.size)
+        LinearGradient(colors: colors.map { RGBA($0).color }, startPoint: points.start, endPoint: points.end)
+      }
     }
     .ignoresSafeArea()
     .accessibilityHidden(true)

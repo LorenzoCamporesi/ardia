@@ -17,10 +17,15 @@ public protocol SettingsServices: SettingsStorage {
   var syncedEngine: String? { get }
   var appIcon: AppIcon { get }
   var appVersion: String { get }
+  var themes: (any ThemeMaker)? { get }
   var isBusy: Set<SettingsBusy> { get }
   var listRefusal: String? { get }
   func checkPhrase(_ text: String) -> PhraseStatus
   func run(_ command: SettingsCommand) async -> Bool
+}
+
+extension SettingsServices {
+  public var themes: (any ThemeMaker)? { nil }
 }
 
 nonisolated public enum SettingsBusy: Hashable, Sendable {

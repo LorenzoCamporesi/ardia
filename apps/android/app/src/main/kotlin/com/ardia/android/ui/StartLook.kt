@@ -38,7 +38,6 @@ object StartLayout {
     const val CONTENT_SCALE = 0.96f
     const val RISE_MS = 280
     const val REDUCED_MS = 200
-    val logoFill = Color(0xFFF8F3E1)
     private val restingGap = 21.5.dp
     private val buttonNavigationInset = 32.dp
     private val buttonNavigationGap = 8.dp

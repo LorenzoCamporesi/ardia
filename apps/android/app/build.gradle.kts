@@ -50,7 +50,7 @@ abstract class GenerateSeededSchemes : DefaultTask() {
     }
 }
 
-abstract class ShareLauncherIcon : DefaultTask() {
+abstract class SharePhoneShortcuts : DefaultTask() {
     @get:Input
     abstract val targetPackage: Property<String>
 
@@ -62,10 +62,6 @@ abstract class ShareLauncherIcon : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val systemResources: DirectoryProperty
 
-    @get:InputDirectory
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val source: DirectoryProperty
-
     @get:OutputDirectory
     abstract val destination: DirectoryProperty
 
@@ -75,16 +71,6 @@ abstract class ShareLauncherIcon : DefaultTask() {
     @TaskAction
     fun share() {
         files.sync {
-            from(source) {
-                include(
-                    "mipmap-anydpi-v26/ic_launcher.xml",
-                    "mipmap-anydpi-v26/ic_launcher_round.xml",
-                    "drawable/ic_launcher_foreground.xml",
-                    "drawable/ic_launcher_monochrome.xml",
-                    "values/colors.xml",
-                    "values-night/colors.xml",
-                )
-            }
             from(systemResources) {
                 include("drawable/shortcut_*.xml", "drawable/ic_shortcut_*.xml", "values/strings.xml", "values/colors.xml")
                 rename("colors.xml", "system_colors.xml")
@@ -99,13 +85,12 @@ abstract class ShareLauncherIcon : DefaultTask() {
     }
 }
 
-val shareLauncherIcon = tasks.register<ShareLauncherIcon>("shareLauncherIcon") {
+val sharePhoneShortcuts = tasks.register<SharePhoneShortcuts>("sharePhoneShortcuts") {
     val main = phoneApp.resolve("android/app/src/main")
-    source.set(main.resolve("res"))
     shortcuts.set(main.resolve("res-shortcuts/xml/phone_shortcuts.xml"))
     systemResources.set(main.resolve("res-system"))
     targetPackage.set(nativePackage)
-    destination.set(layout.buildDirectory.dir("generated/launcher"))
+    destination.set(layout.buildDirectory.dir("generated/shortcuts"))
 }
 
 abstract class SharePhoneSources : DefaultTask() {
@@ -203,8 +188,8 @@ android {
         manifestPlaceholders["ardiaLabel"] = if (storeUpgrade) "Ardia" else "@string/app_name"
         minSdk = 29
         targetSdk = 36
-        versionCode = if (storeUpgrade) providers.gradleProperty("ardiaVersionCode").get().toInt() else if (upgradeTarget == "dev") 2 else 1
-        versionName = if (storeUpgrade) providers.gradleProperty("ardiaVersionName").get() else "0.1.0"
+        versionCode = if (storeUpgrade) providers.gradleProperty("ardiaVersionCode").get().toInt() else 2
+        versionName = if (storeUpgrade) providers.gradleProperty("ardiaVersionName").get() else if (upgradeTarget == "dev") "0.1.0" else "0.1.1-alpha.3"
         ndk {
             abiFilters += architectures
         }
@@ -260,7 +245,7 @@ androidComponents {
     }
     onVariants { variant ->
         variant.sources.java?.addGeneratedSourceDirectory(generateSeededSchemes, GenerateSeededSchemes::destination)
-        variant.sources.res?.addGeneratedSourceDirectory(shareLauncherIcon, ShareLauncherIcon::destination)
+        variant.sources.res?.addGeneratedSourceDirectory(sharePhoneShortcuts, SharePhoneShortcuts::destination)
         variant.sources.java?.addGeneratedSourceDirectory(sharePhoneSources, SharePhoneSources::destination)
     }
 }

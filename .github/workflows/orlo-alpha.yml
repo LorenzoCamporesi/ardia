@@ -100,6 +100,7 @@ jobs:
           apk="$RUNNER_TEMP/dist-android/Orlo-android-arm64.apk"
           cp apps/android/app/build/outputs/apk/debug/app-debug.apk "$apk"
           "$tools/apksigner" verify "$apk"
+          bash scripts/verify-orlo-android-brand.sh "$tools/aapt2" "$apk"
           "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/orlo-apk-badging.txt"
           grep -F "package: name='io.github.lorenzocamporesi.orlo'" "$RUNNER_TEMP/orlo-apk-badging.txt"
           grep -Fx "application-label:'Orlo'" "$RUNNER_TEMP/orlo-apk-badging.txt"

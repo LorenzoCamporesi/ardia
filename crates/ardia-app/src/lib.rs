@@ -132,6 +132,7 @@ pub mod notifications;
 pub mod ntp_extras;
 pub mod onboarding_doc;
 pub use ardia_import_readers::opened_file;
+mod orlo_registration;
 pub mod os_secrets;
 pub mod page_actions;
 pub mod page_icons;

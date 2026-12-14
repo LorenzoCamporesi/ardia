@@ -7,6 +7,44 @@ servers:
 security:
   - deviceBearer: []
 paths:
+  /accounts/register:
+    post:
+      operationId: registerFirstDevice
+      summary: Create the account and its first device without CLI provisioning
+      description: >-
+        Available only when ORLO_SELF_REGISTRATION is enabled. Send a newly
+        generated 32-byte device credential as a canonical unpadded base64url
+        Bearer token. Store it securely before sending; retry with the same
+        credential to receive the same account and device. The server never
+        returns the token or receives the vault key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [device_name]
+              properties:
+                device_name: {type: string, minLength: 1, maxLength: 100}
+      responses:
+        '201':
+          description: The first device's receipt, including idempotent retries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [account_id, device_id, key_epoch]
+                properties:
+                  account_id: {$ref: '#/components/schemas/Identifier'}
+                  device_id: {$ref: '#/components/schemas/Identifier'}
+                  key_epoch: {type: integer, minimum: 1}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
   /devices:
     get:
       operationId: listDevices

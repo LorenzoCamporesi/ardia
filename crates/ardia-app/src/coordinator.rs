@@ -6777,6 +6777,25 @@ impl UiHost for AppCoordinator {
         crate::theme_preset_counts::note(event);
     }
 
+    fn orlo_registration(
+        &self,
+        origin: String,
+        create: bool,
+        reply: futures::channel::oneshot::Sender<Result<bool, String>>,
+    ) {
+        if self.config.scratch || self.config.background || self.is_shutting_down() {
+            let _ = reply.send(Err(
+                "Use the regular Orlo profile to register this device.".into()
+            ));
+            return;
+        }
+        let _ = std::thread::Builder::new()
+            .name("orlo-registration".into())
+            .spawn(move || {
+                let _ = reply.send(crate::orlo_registration::run(&origin, create));
+            });
+    }
+
     fn sync_status(&self) -> SyncStatus {
         crate::sync_engine::ui_bridge::status(self)
     }

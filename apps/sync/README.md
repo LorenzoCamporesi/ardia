@@ -37,3 +37,25 @@ Both parties post opaque frames with their role bearer; they only receive frames
 - Preview bounds: 16 active devices, 50,000 durable events per account, 64 KiB per event, 1,000 temporary relay sessions, and 12 frames per direction per session. No automatic compaction or public signup. Start with saved links and bookmarks in client integration. Never sync website cookies, browser sessions, private tabs or the QR secret.
 
 See [OpenAPI](openapi.yaml). `go test ./...` runs unit checks; set `ORLO_TEST_DATABASE_URL` to a disposable PostgreSQL database to also exercise migrations and the API over the real Laravel router. CI always provides it.
+
+
+## Self-registration for the desktop preview
+
+1. Apply the database migrations, then set `ORLO_SELF_REGISTRATION=true` on
+   the API service and restart it. Leave it off where signup is not intended.
+2. Connect Orlo desktop to your HTTPS origin under Settings → General → Sync.
+   Save the origin, then select **Register This Device** to create a new Orlo
+   account and register its first device. Existing CLI-provisioned accounts
+   and other devices are not replaced.
+3. No per-user server command, email login or existing account is required.
+   The device token and an independent vault key are created locally and
+   stored in the OS credential store. The backend keeps only a hash of the
+   device token. A retry or interrupted response does not create an extra
+   account. This is initial enrollment only; desktop data sync, QR pairing
+   and recovery are not part of this flow.
+
+Only expose registration on a TLS endpoint you intend to use for signup.
+Keep the gateway's own rate limit in place for public deployments. The
+endpoint has a request-level throttle and an hourly creation budget shared
+by all API replicas. Registration does not grant access to existing
+accounts, other people's devices or stored events.

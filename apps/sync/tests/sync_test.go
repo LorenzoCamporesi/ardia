@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -36,16 +37,22 @@ func randBytes() []byte {
 
 func appFor(t *testing.T) (*laravel.App, context.Context) {
 	t.Helper()
+	return appForRegistration(t, false)
+}
+
+func appForRegistration(t *testing.T, registration bool) (*laravel.App, context.Context) {
+	t.Helper()
 	url := os.Getenv("ORLO_TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("ORLO_TEST_DATABASE_URL needs a disposable PostgreSQL database")
 	}
 	opts := bootstrap.Options()
 	opts.Env = config.NewEnv(map[string]string{
-		"DATABASE_URL": url,
-		"APP_ENV":      "testing",
-		"APP_KEY":      "base64:" + base64.StdEncoding.EncodeToString(randBytes()),
-		"LOG_LEVEL":    "error",
+		"DATABASE_URL":           url,
+		"APP_ENV":                "testing",
+		"APP_KEY":                "base64:" + base64.StdEncoding.EncodeToString(randBytes()),
+		"LOG_LEVEL":              "error",
+		"ORLO_SELF_REGISTRATION": strconv.FormatBool(registration),
 	})
 	app, err := laravel.New(opts)
 	if err != nil {

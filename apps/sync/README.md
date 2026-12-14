@@ -1,0 +1,39 @@
+# Orlo Sync
+
+API-only Laravel Go service. PostgreSQL holds device-credential hashes, short-lived relay frames and a log of opaque encrypted changes. No Next.js, Redis, WebSocket, provider integration, or external runtime dependency beyond PostgreSQL.
+
+This is an opt-in, self-hosted alpha. An operator provisions the first device with a Laravel command; there is no public registration, email login, recovery UI, account billing, or deployed service. A device token authenticates a device; it is not a vault key. The server cannot validate that opaque bytes are encrypted: clients must encrypt/authenticate before upload. Native client wiring and the user-facing account flow are not part of this PR.
+
+## Start with Podman
+
+From `apps/sync`, copy `.env.example` to `.env`. Set `APP_KEY=base64:<32 random bytes, base64-encoded>` and a random database password. Set `DATABASE_URL` to `postgres://orlo:<URL-encoded password>@db:5432/orlo?sslmode=disable` for the isolated local Compose network. Do not copy these settings into a public deployment as-is.
+
+```sh
+podman compose up --build -d
+curl --fail http://127.0.0.1:8090/up
+```
+
+Compose runs migrations in a separate one-shot service; it never loads sample data. Provision an account and its first device using a private terminal:
+
+```sh
+podman compose exec -T api /orlo-sync orlo:provision --account Personal --device Mac
+```
+
+The result contains a bearer token. Transfer it securely to the first client or a local test fixture; don't put it in Git, logs, screenshots, chat or shell arguments. Label and device name are operational metadata visible to the server. Schedule `orlo:prune-pairings` once a minute if running a shared test system; expired frames are inaccessible immediately and are also pruned during the next pairing creation.
+
+For controlled remote use, terminate TLS in a reverse proxy, rate limit public pairing creation and API requests, cap request bodies, never log authorization headers or request/response bodies, and separate migration credentials from runtime grants. Compose binds only to loopback. `/up` is a liveness check, not a proof of database readiness.
+
+## Pairing contract
+
+The desktop creates the relay session and displays its QR. It retains `desktop_token` and puts the pairing ID, `phone_token` and a fresh independent 32-byte random secret in the QR. The QR secret is **never** sent to the server. The phone scans it. On a mutually authenticated session such as Noise NNpsk0, the existing device confirms the peer and sends the vault key plus its epoch to the new device; the existing device can be on either side. Bind the transcript to the protocol version, server origin, pairing ID and roles. Do not approve a peer until the handshake confirms that binding.
+
+Both parties post opaque frames with their role bearer; they only receive frames from the other role. Store the QR secret and transcript only in memory. The new device creates an independent random `claim_secret` and sends it through the encrypted channel to the existing device. After user consent, the existing device submits the SHA-256 digest of the decoded claim secret (base64url without padding), its own role token and its active device bearer to `approve`. The new device redeems the original secret with its role token and a newly generated independent 32-byte `device_token`. Send vault data only after validating the peer and epoch. The server checks the existing device credential and relay capability; only clients can authenticate the Noise transcript. A pairing expires after five minutes, and successful redemption consumes it and clears frames. A client that loses the claim response can check its already-generated bearer with `GET /devices` rather than reuse the claim.
+
+## Sync contract
+
+- Push up to 16 opaque operations with stable 32-byte random event IDs encoded as base64url without padding. Each ciphertext contains the client's authenticated envelope (including nonce as needed). Bind cryptography to account, record ID and key epoch; encrypt URLs, titles, operation type, tombstones and contents. JSON byte fields use standard padded base64.
+- A batch is atomic. Retrying an identical event from its original device returns the original cursor; reusing the ID with different bytes, epoch or device yields a conflict. The per-account cursor reflects commit order. Pull in pages; advance the local cursor only after processing a page. Merge record revisions client-side. Cursors are not authorization or an anti-rollback witness.
+- Device revocation blocks the token and invalidates pending approved pairings in the same transaction. New writes must use the incremented epoch. Clients must generate a fresh key, distribute it only to remaining trusted devices, and retain old keys only as needed for history. A revoked device may still hold data it already downloaded; changing an integer on the server is not key rotation. This API never sees the key or implements recovery.
+- Preview bounds: 16 active devices, 50,000 durable events per account, 64 KiB per event, 1,000 temporary relay sessions, and 12 frames per direction per session. No automatic compaction or public signup. Start with saved links and bookmarks in client integration. Never sync website cookies, browser sessions, private tabs or the QR secret.
+
+See [OpenAPI](openapi.yaml). `go test ./...` runs unit checks; set `ORLO_TEST_DATABASE_URL` to a disposable PostgreSQL database to also exercise migrations and the API over the real Laravel router. CI always provides it.

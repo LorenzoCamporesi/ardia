@@ -91,6 +91,9 @@ pub fn video_tour_url_of(raw: Option<&str>) -> Option<String> {
 }
 
 pub fn video_tour_url() -> Option<String> {
+    if crate::cli::is_orlo_bundle() {
+        return None;
+    }
     static URL: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
     URL.get_or_init(|| video_tour_url_of(info_string(VIDEO_TOUR_KEY).as_deref()))
         .clone()

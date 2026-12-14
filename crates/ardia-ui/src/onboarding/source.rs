@@ -109,6 +109,7 @@ const fn listed(source: Source, name: &'static str) -> Candidate {
 }
 
 const GROUPS: &[&[Candidate]] = &[
+    &[app(Source::Ardia, "Ardia", "")],
     &[app(Source::Arc, "Arc", "/Applications/Arc.app")],
     &[app(Source::Dia, "Dia", "/Applications/Dia.app")],
     &[app(
@@ -168,7 +169,7 @@ const GROUPS: &[&[Candidate]] = &[
     )],
     &[listed(Source::Chromium, "Chromium")],
     &[listed(Source::Vivaldi, "Vivaldi")],
-    &[listed(Source::Opera, "Opera")],
+    &[found_only(Source::Opera, "Opera", "")],
 ];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -233,7 +234,10 @@ pub fn source_tiles_on(
             let with_data = || {
                 group
                     .iter()
-                    .find(|c| !macos && detected_id(c))
+                    .find(|c| {
+                        (!macos || matches!(c.source, Source::Ardia | Source::Opera))
+                            && detected_id(c)
+                    })
                     .map(|c| (c, None))
             };
             if let Some((found, app)) = installed.or_else(with_data) {
@@ -307,6 +311,7 @@ macro_rules! bundled {
 }
 
 bundled! {
+    Ardia => "../../../../../assets/brand/ardia/source/app-icon.png",
     Arc => "arc.png",
     Dia => "dia.png",
     Chrome => "chrome.png",
@@ -1082,7 +1087,15 @@ mod tests {
         assert!(names(true).contains(&"Safari".to_owned()));
         assert_eq!(
             names(false),
-            ["Arc", "Dia", "Chrome", "Firefox", "Zen", "Brave or Edge"]
+            [
+                "Ardia",
+                "Arc",
+                "Dia",
+                "Chrome",
+                "Firefox",
+                "Zen",
+                "Brave or Edge"
+            ]
         );
         assert_eq!(
             source_tiles(|_| false, &[])
@@ -1110,6 +1123,7 @@ mod tests {
         assert_eq!(
             names,
             [
+                "Ardia",
                 "Arc",
                 "Dia",
                 "Chrome",
@@ -1155,6 +1169,24 @@ mod tests {
             source_layout(found.len(), false, None, true).stage,
             list_height(found.len()) + space::HUGE + FLOW_ICON
         );
+    }
+
+    #[test]
+    fn ardia_and_opera_use_import_detection_on_macos() {
+        let tiles = source_tiles_on(true, |_| false, &["ardia".into(), "opera".into()]);
+        let found = found_tiles(&tiles);
+        assert_eq!(
+            found.iter().map(|t| t.source.key()).collect::<Vec<_>>(),
+            ["ardia", "opera"]
+        );
+        assert_eq!(Source::from_key("ardia"), Some(Source::Ardia));
+        assert!(bundled_bytes(Source::Ardia).is_some());
+        let none = source_tiles_on(true, |_| false, &[]);
+        assert!(
+            none.iter()
+                .any(|tile| tile.source == Source::Ardia && !tile.found)
+        );
+        assert!(!none.iter().any(|tile| tile.source == Source::Opera));
     }
 
     #[test]

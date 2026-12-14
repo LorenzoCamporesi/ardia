@@ -34,7 +34,7 @@ plutil -replace NSCalendarsFullAccessUsageDescription -string \
   "Orlo shows upcoming meetings on pinned calendar tabs, alerts you before they start, and groups the tabs you open during a call." "$plist"
 plutil -replace ACReleaseNotesURL -string \
   "https://github.com/LorenzoCamporesi/ardia/blob/alpha/docs/orlo-alpha.md" "$plist"
-for key in CFBundleIconName ACFeedbackEmail ACFeedbackURL SUFeedURL SUPublicEDKey SUAutomaticallyUpdate SUEnableAutomaticChecks SUScheduledCheckInterval; do
+for key in CFBundleIconName ACFeedbackEmail ACFeedbackURL ACVideoTourURL SUFeedURL SUPublicEDKey SUAutomaticallyUpdate SUEnableAutomaticChecks SUScheduledCheckInterval; do
   if plutil -extract "$key" raw "$plist" >/dev/null 2>&1; then
     plutil -remove "$key" "$plist"
   fi

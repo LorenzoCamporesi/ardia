@@ -1527,7 +1527,7 @@ impl OnboardingWindowView {
                 skip,
             ));
         }
-        if id == QuestionId::Source {
+        if id == QuestionId::Source && option_env!("ORLO_PREVIEW") != Some("1") {
             out.push(self.setup_code_link(cx));
         }
         out

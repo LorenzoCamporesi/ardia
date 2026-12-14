@@ -3,6 +3,8 @@
 On desktop, open **Settings → General → Import → Import from another browser**,
 choose a detected browser and select the data to bring over. The importer adds
 data to the chosen Orlo profile; it does not replace the source browser's profile.
+Orlo also offers Ardia in the first-run browser picker and moves it to the
+found browsers when its profile scan finds importable data.
 
 | Source | Available route |
 | --- | --- |

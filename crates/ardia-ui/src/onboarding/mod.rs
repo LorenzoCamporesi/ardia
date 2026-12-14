@@ -180,9 +180,7 @@ impl OnboardingWindowView {
             cx,
             Self::on_host_change,
         );
-        if !cfg!(target_os = "macos") {
-            host.import_command(crate::host::ImportCommand::RefreshBrowsers);
-        }
+        host.import_command(crate::host::ImportCommand::RefreshBrowsers);
         let target = state.main_window_for(None).cloned();
         let record = host.onboarding_record();
         let flow = entry::flow(record.as_ref(), picker);
@@ -800,7 +798,7 @@ impl OnboardingWindowView {
         if topics.contains(crate::host_data::HostTopics::PLUGINS) {
             self.official_plugins = self.host.official_plugins();
         }
-        if !cfg!(target_os = "macos") && topics.contains(crate::host_data::HostTopics::IMPORT) {
+        if topics.contains(crate::host_data::HostTopics::IMPORT) {
             self.refresh_tiles();
         }
         cx.notify();
@@ -810,7 +808,7 @@ impl OnboardingWindowView {
         ardia_telemetry::counts::count("onboarding_imports");
         match source {
             Source::Helium => ardia_telemetry::counts::count("onboarding_helium_imports"),
-            Source::Chromium | Source::Vivaldi | Source::Opera => {
+            Source::Chromium | Source::Vivaldi => {
                 ardia_telemetry::counts::count("onboarding_listed_only_imports")
             }
             _ => {}

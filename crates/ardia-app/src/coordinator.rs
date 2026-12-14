@@ -1689,11 +1689,13 @@ impl AppCoordinator {
                 .is_none_or(|record| {
                     !record.completed && record.step.as_deref().is_none_or(|step| step == "intro")
                 });
-            self.effect(ShellEffect::OpenUtility(if fresh {
-                UtilityWindowKind::Intro
-            } else {
-                UtilityWindowKind::Onboarding
-            }));
+            self.effect(ShellEffect::OpenUtility(
+                if fresh && !crate::cli::is_orlo_bundle() {
+                    UtilityWindowKind::Intro
+                } else {
+                    UtilityWindowKind::Onboarding
+                },
+            ));
         }
         self.schedule_release_notes_after_update();
         self.mark_dirty();

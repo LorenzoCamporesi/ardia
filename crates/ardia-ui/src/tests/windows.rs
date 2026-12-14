@@ -14,7 +14,7 @@ use gpui::{
 };
 
 use super::support::{Browser, SteppedClock, chord, default_profile};
-use crate::host::{DownloadSettings, OfficialPlugin, OfficialPluginState};
+use crate::host::{DownloadSettings, OfficialPlugin, OfficialPluginState, UtilityWindowKind};
 use crate::host_data::{
     HostTopics, ImportBrowser, ImportBrowserProfile, ImportProgress, ImportStage, StageState,
 };
@@ -1701,6 +1701,31 @@ fn onboarding_import_exposes_only_the_selected_browser_during_fades(cx: &mut Tes
     }
     o.click("onboarding-import");
     assert_eq!(o.read(|v| v.importing), Some(Source::Chrome));
+}
+
+#[gpui::test]
+fn onboarding_detects_and_opens_the_ardia_importer(cx: &mut TestAppContext) {
+    let _clock = SteppedClock::start();
+    let mut o = Win::<OnboardingWindowView>::open_with(
+        cx,
+        |h| h.set_import_browsers(None),
+        crate::open_onboarding_picker,
+    );
+    assert!(o.has_call(&HostCall::RefreshImportBrowsers));
+    assert!(o.has("onboarding-source-ardia"));
+    assert!(!o.read(|v| v.tiles.iter().any(|t| t.source == Source::Ardia && t.found)));
+    o.host.set_import_browsers(Some(vec![import_browser(
+        "ardia",
+        "Ardia",
+        &[("Personal", true)],
+    )]));
+    o.settle();
+    assert!(o.read(|v| v.tiles.iter().any(|t| t.source == Source::Ardia && t.found)));
+    o.click("onboarding-source-ardia");
+    o.settle();
+    o.click("onboarding-import");
+    assert_eq!(o.read(|v| v.importing), Some(Source::Ardia));
+    assert!(o.has_call(&HostCall::Utility(UtilityWindowKind::Import)));
 }
 
 #[gpui::test]

@@ -562,6 +562,8 @@ pub fn run(
     let info = info_of(&status, &view.sync);
     let locked = status.engine.state == SyncState::Locked;
     match command {
+        "orloServerSave" => view.save_orlo_sync_server(false, cx),
+        "orloServerDefault" => view.save_orlo_sync_server(true, cx),
         "turnOn" => turn_on(view, None, cx),
         "more" => {
             let items = more_menu_items(
@@ -1913,6 +1915,70 @@ fn error_row(p: &Palette, error: String) -> AnyElement {
         .into_any_element()
 }
 
+fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
+    let p = view.look.p;
+    let input = crate::primitives::controls::field_box(&p)
+        .debug_selector(|| "orlo-sync-server-url".into())
+        .w(px(250.))
+        .h(px(26.))
+        .when(view.orlo_sync_server_error, |this| {
+            this.border_color(p.destructive)
+        })
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(view.orlo_sync_server.clone()),
+        )
+        .into_any_element();
+    let buttons = div()
+        .flex()
+        .gap(px(8.))
+        .child(button(
+            view,
+            "orlo-sync-server-save",
+            "Save",
+            ButtonKind::Primary,
+            false,
+            cmd("orloServerSave"),
+        ))
+        .child(button(
+            view,
+            "orlo-sync-server-default",
+            "Use Build Default",
+            ButtonKind::Plain,
+            false,
+            cmd("orloServerDefault"),
+        ))
+        .into_any_element();
+    div()
+        .mb(px(space::ML))
+        .child(crate::primitives::list::group(
+            &p,
+            vec![
+                row(
+                    &p,
+                    None,
+                    Some("Orlo Server".into()),
+                    Some("Sync isn’t connected yet. This setting stays on this device.".into()),
+                    vec![input],
+                ),
+                row(
+                    &p,
+                    None,
+                    None,
+                    Some(if view.orlo_sync_server_error {
+                        "Enter an HTTPS origin without a path, query, or credentials.".into()
+                    } else {
+                        "Leave blank and save to clear the server address.".into()
+                    }),
+                    vec![buttons],
+                ),
+            ],
+        ))
+        .into_any_element()
+}
+
 pub fn section(view: &SettingsWindowView) -> AnyElement {
     let p = view.look.p;
     let status = &view.sync_status;
@@ -1923,7 +1989,10 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
     let mut out = div()
         .debug_selector(|| "sync-section".into())
         .relative()
-        .child(header(&p, "Sync", None, None));
+        .child(header(&p, "Sync", None, None))
+        .when(super::offers_orlo_sync_server(), |this| {
+            this.child(orlo_server_section(view))
+        });
     if engine.state == SyncState::Unavailable {
         return out
             .child(crate::primitives::list::group(

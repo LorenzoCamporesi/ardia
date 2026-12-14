@@ -1,6 +1,8 @@
 name: Orlo Linux and Windows previews
 
 on:
+  push:
+    branches: [alpha]
   pull_request:
     branches: [alpha]
     paths:
@@ -36,6 +38,7 @@ jobs:
       CARGO_PROFILE_RELEASE_LTO: "false"
       CARGO_INCREMENTAL: "0"
       ORLO_PREVIEW: "1"
+      ORLO_SYNC_SERVER_URL: ${{ vars.ORLO_SYNC_SERVER_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -78,6 +81,7 @@ jobs:
       CARGO_INCREMENTAL: "0"
       CARGO_PROFILE_RELEASE_LTO: "false"
       ORLO_PREVIEW: "1"
+      ORLO_SYNC_SERVER_URL: ${{ vars.ORLO_SYNC_SERVER_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

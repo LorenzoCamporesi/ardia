@@ -41,6 +41,8 @@ import com.ardia.android.sync.SyncHealth
 import com.ardia.android.sync.syncProblemTitle
 import com.ardia.android.sync.SyncSettingsPage
 import com.ardia.android.sync.SyncState
+import com.ardia.android.BuildConfig
+import com.ardia.android.sync.OrloSyncServer
 import com.ardia.android.sync.syncStatusWords
 import com.ardia.android.telemetry.Counted
 import com.ardia.android.telemetry.NativeTelemetry
@@ -52,6 +54,7 @@ import kotlinx.coroutines.delay
 internal enum class SettingsPane(val title: String) {
     Root("Settings"),
     Sync("Sync With Mac"),
+    OrloSync("Sync"),
     General("General"),
     Passwords(PasswordsWords.title),
     Tabs("Tabs"),
@@ -103,6 +106,7 @@ fun SettingsScreen(browser: Browser) {
             ) {
                 when (pane) {
                     SettingsPane.Root -> RootPane(sync, push)
+                    SettingsPane.OrloSync -> OrloSyncServerPane()
                     SettingsPane.Sync -> sync?.let { Column(Modifier.fillMaxWidth()) { SyncSettingsPage(it) } }
                     SettingsPane.General -> GeneralPane(browser, push)
                     SettingsPane.Passwords -> PasswordsPane(syncOffered = sync != null, openSync = { push(SettingsPane.Sync) })
@@ -143,6 +147,13 @@ private val rootGroups = listOf(
 
 @Composable
 private fun RootPane(sync: AndroidSync?, open: (SettingsPane) -> Unit) {
+    if (BuildConfig.APPLICATION_ID == OrloSyncServer.APP_ID) {
+        SettingsGroup {
+            SettingsNavRow(title = "Sync", leading = { SymbolTile(ArdiaSymbols.globe, SettingsTint.blue) }) {
+                open(SettingsPane.OrloSync)
+            }
+        }
+    }
     if (sync != null) {
         SettingsGroup { SyncCard(sync) { open(SettingsPane.Sync) } }
     }

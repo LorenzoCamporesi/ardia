@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -179,6 +181,15 @@ android {
     }
     defaultConfig {
         applicationId = nativePackage
+        val orloSyncServer = providers.environmentVariable("ORLO_SYNC_SERVER_URL").orElse("").get().trim()
+        val orloSyncOrigin = runCatching { URI(orloSyncServer) }.getOrNull()
+        require(orloSyncServer.isEmpty() || (orloSyncServer.length <= 512 &&
+            !orloSyncServer.endsWith(':') && orloSyncOrigin?.let {
+                it.scheme.equals("https", ignoreCase = true) && it.host != null &&
+                    it.rawUserInfo == null && it.rawQuery == null && it.rawFragment == null &&
+                    it.rawPath in listOf("", "/") && it.port in -1..65535 && it.port != 0
+            } == true)) { "ORLO_SYNC_SERVER_URL must be an HTTPS origin" }
+        buildConfigField("String", "ORLO_SYNC_SERVER_URL", "\"$orloSyncServer\"")
         val clientVariable = if (storeUpgrade) "ARDIA_GOOGLE_DRIVE_ANDROID_CLIENT_ID" else "ARDIA_RUST_GOOGLE_DRIVE_ANDROID_CLIENT_ID"
         val client = providers.environmentVariable(clientVariable).orElse("").get()
         require(client.isEmpty() || client.matches(Regex("[0-9]+-[A-Za-z0-9_-]+[.]apps[.]googleusercontent[.]com"))) {
@@ -191,12 +202,12 @@ android {
         versionCode = when (upgradeTarget) {
             "store" -> providers.gradleProperty("ardiaVersionCode").get().toInt()
             "dev" -> 2
-            else -> 6
+            else -> 7
         }
         versionName = when (upgradeTarget) {
             "store" -> providers.gradleProperty("ardiaVersionName").get()
             "dev" -> "0.1.0"
-            else -> "0.1.1-alpha.7"
+            else -> "0.1.1-alpha.8"
         }
         ndk {
             abiFilters += architectures

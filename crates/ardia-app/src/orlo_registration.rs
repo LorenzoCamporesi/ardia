@@ -88,6 +88,21 @@ fn save(store: &SecretStore, id: &str, record: &LocalRegistration) -> Result<(),
     }
 }
 
+pub(crate) fn pairing_secrets(
+    origin: &str,
+) -> Result<(Zeroizing<String>, Zeroizing<String>, String, u64), String> {
+    let _guard = REGISTRATION.lock();
+    let record =
+        load(&SecretStore::keychain(), &store_id(origin))?.ok_or("Register this Mac first.")?;
+    let receipt = record.receipt.as_ref().ok_or("Register this Mac first.")?;
+    Ok((
+        Zeroizing::new(record.token.clone()),
+        Zeroizing::new(record.vault_key.clone()),
+        receipt.account_id.clone(),
+        receipt.key_epoch,
+    ))
+}
+
 pub(crate) fn run(origin: &str, create: bool) -> Result<bool, String> {
     let origin = ardia_state::settings::normalize_orlo_sync_server(origin)
         .ok_or_else(|| "Save an HTTPS server address first.".to_owned())?;

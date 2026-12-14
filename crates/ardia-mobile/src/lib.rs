@@ -33,6 +33,7 @@ mod events;
 mod library;
 mod logging;
 mod omnibox;
+mod orlo_pairing;
 mod remote;
 mod sync;
 mod sync_remote;

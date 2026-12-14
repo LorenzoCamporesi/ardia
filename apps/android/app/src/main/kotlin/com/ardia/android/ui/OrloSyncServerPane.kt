@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.ardia.android.BuildConfig
 import com.ardia.android.sync.OrloSyncServer
 import com.ardia.android.sync.OrloSyncServerPreference
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun OrloSyncServerPane() {
@@ -33,7 +34,7 @@ internal fun OrloSyncServerPane() {
     var draft by rememberSaveable { mutableStateOf(OrloSyncServer.effective(stored, buildDefault)) }
     val value = if (draft.isBlank()) "" else OrloSyncServer.normalize(draft)
 
-    SettingsGroup(footer = "Sync isn’t connected yet. This setting stays on this device.") {
+    SettingsGroup(footer = "The server address stays on this device.") {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -66,4 +67,102 @@ internal fun OrloSyncServerPane() {
             }
         }
     }
+    if (value == OrloSyncServer.effective(stored, buildDefault)) {
+        PairPhoneControls(OrloSyncServer.effective(stored, buildDefault))
+    }
+}
+
+@Composable
+private fun PairPhoneControls(origin: String) {
+    if (origin.isEmpty()) return
+    val context = LocalContext.current.applicationContext
+    val link = remember(origin) { com.ardia.android.sync.OrloPhoneLink(context, origin) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var job by remember(link) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var approved by remember(link) { mutableStateOf<kotlinx.coroutines.CompletableDeferred<Unit>?>(null) }
+    var scanning by remember(link) { mutableStateOf(false) }
+    var checked by remember(link) { mutableStateOf(false) }
+    var account by remember(link) { mutableStateOf<String?>(null) }
+    var status by remember(link) { mutableStateOf<String?>(null) }
+    var comparison by remember(link) { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.DisposableEffect(link) {
+        onDispose {
+            job?.cancel()
+            approved?.cancel()
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(link) {
+        try {
+            account = link.state()
+            checked = true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            status = "Orlo couldn't unlock the protected account on this phone."
+        }
+    }
+    fun begin(success: String = "Phone paired. Browser data sync is not enabled yet.", work: suspend () -> Unit) {
+        if (job?.isActive == true) return
+        job = scope.launch {
+            status = "Connecting to your Mac…"
+            try {
+                work()
+                status = success
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                status = "Pairing didn't finish. Check the code, server and both confirmations."
+            } finally {
+                approved?.cancel()
+                approved = null
+                comparison = null
+            }
+            account = try { link.state() } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                checked = false
+                null
+            }
+        }
+    }
+    SettingsGroup(footer = "Pair this phone with the account already registered on your Mac.") {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            status?.let { Text(it) }
+            val busy = job?.isActive == true
+            when {
+                account == "connected" -> Text("This phone is paired.")
+                account == "pending" && !busy -> {
+                    Button(onClick = { begin { link.finishPending() } }) { Text("Retry finishing pairing") }
+                    TextButton(onClick = {
+                        begin("Pairing checked. You can scan a new code if needed.") { link.discardUnclaimed() }
+                    }) { Text("Check or Clear Expired Pairing") }
+                }
+                busy -> {
+                    comparison?.let { code ->
+                        Text("Check that $code matches on your Mac.")
+                        Button(onClick = {
+                            approved?.complete(Unit)
+                            comparison = null
+                            status = "Waiting for approval on your Mac…"
+                        }) { Text("Codes Match") }
+                    }
+                    TextButton(onClick = { job?.cancel(); job = null; status = "Pairing cancelled." }) { Text("Cancel") }
+                }
+                checked && com.ardia.android.sync.offersSyncCodeScan(context) ->
+                    Button(onClick = { scanning = true }) { Text("Scan Your Mac’s Code") }
+            }
+        }
+    }
+    if (scanning) com.ardia.android.sync.OrloPairingScanner(origin, onCode = { invite ->
+        scanning = false
+        begin {
+            link.run(invite) { code ->
+                val answer = kotlinx.coroutines.CompletableDeferred<Unit>()
+                approved = answer
+                comparison = code
+                status = null
+                answer.await()
+            }
+        }
+    }, onDone = { scanning = false })
 }

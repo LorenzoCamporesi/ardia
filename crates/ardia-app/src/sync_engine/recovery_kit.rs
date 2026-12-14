@@ -149,7 +149,7 @@ pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()>
 }
 
 #[cfg(target_os = "macos")]
-pub use mac::{created_date, pdf, png_size, preview_png, qr_png};
+pub use mac::{created_date, pdf, png_size, preview_png, qr_png, qr_png_text};
 
 #[cfg(not(target_os = "macos"))]
 pub fn created_date(_at_ms: i64) -> String {
@@ -163,6 +163,11 @@ pub fn pdf(_words: &[String], _date: &str, _device: &str) -> Vec<u8> {
 
 #[cfg(not(target_os = "macos"))]
 pub fn qr_png(_words: &[String], _scale: f64) -> Option<Vec<u8>> {
+    None
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn qr_png_text(_message: &str, _scale: f64) -> Option<Vec<u8>> {
     None
 }
 
@@ -404,14 +409,13 @@ mod mac {
         }
     }
 
-    fn qr_image(words: &[String], scale: f64) -> Option<*mut CGImage> {
+    fn qr_image(message: &str, scale: f64) -> Option<*mut CGImage> {
         load_core_image();
         let filter_class = class(c"CIFilter")?;
         unsafe {
             let filter: Option<Retained<AnyObject>> =
                 msg_send![filter_class, filterWithName: &*ns("CIQRCodeGenerator")];
             let filter = filter?;
-            let message = words.join(" ");
             let data_class = class(c"NSData")?;
             let data: Option<Retained<AnyObject>> = msg_send![data_class, dataWithBytes: message.as_ptr().cast::<c_void>(), length: message.len()];
             let data = data?;
@@ -493,7 +497,11 @@ mod mac {
     }
 
     pub fn qr_png(words: &[String], scale: f64) -> Option<Vec<u8>> {
-        let image = qr_image(words, scale)?;
+        qr_png_text(&words.join(" "), scale)
+    }
+
+    pub fn qr_png_text(message: &str, scale: f64) -> Option<Vec<u8>> {
+        let image = qr_image(message, scale)?;
         let png = png_of(image);
         unsafe { CGImageRelease(image.cast()) };
         png
@@ -571,7 +579,7 @@ mod mac {
         }
         at.y = box_rect.origin.y + box_rect.size.height + 22.0;
         let side = 112.0;
-        if let Some(qr) = qr_image(words, 4.0) {
+        if let Some(qr) = qr_image(&words.join(" "), 4.0) {
             unsafe {
                 if let Some(context_class) = class(c"NSGraphicsContext") {
                     let current: Option<Retained<AnyObject>> =

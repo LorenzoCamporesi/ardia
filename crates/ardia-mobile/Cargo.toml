@@ -20,6 +20,8 @@ uniffi = { version = "=0.33.0", default-features = false, features = ["macro-sca
 tokio = { version = "1.54", default-features = false, features = ["rt-multi-thread", "sync", "macros"] }
 thiserror.workspace = true
 ardia-sync-core = { workspace = true, features = ["rustcrypto"] }
+base64.workspace = true
+snow = "=0.10.3"
 zeroize.workspace = true
 parking_lot.workspace = true
 

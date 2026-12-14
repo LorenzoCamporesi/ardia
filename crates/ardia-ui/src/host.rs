@@ -277,6 +277,12 @@ pub fn top_app_popout(source: &ardia_state::tabs::Tab, url: String) -> Action {
     }
 }
 
+pub enum OrloPairingEvent {
+    Code(Vec<u8>),
+    Compare(String),
+    Finished(Result<(), String>),
+}
+
 pub trait UiHost: Send + Sync + 'static {
     fn store(&self) -> &Arc<BrowserStore>;
     fn dispatch(&self, action: Action);
@@ -540,6 +546,18 @@ pub trait UiHost: Send + Sync + 'static {
         let _ = reply.send(Err(
             "Device registration is unavailable in this build.".into()
         ));
+    }
+
+    fn orlo_pair_phone(
+        &self,
+        _origin: String,
+        events: futures::channel::mpsc::UnboundedSender<OrloPairingEvent>,
+        _approve: futures::channel::oneshot::Receiver<()>,
+        _cancel: futures::channel::oneshot::Receiver<()>,
+    ) {
+        let _ = events.unbounded_send(OrloPairingEvent::Finished(Err(
+            "Phone pairing is unavailable in this build.".into(),
+        )));
     }
 
     fn sync_status(&self) -> SyncStatus {

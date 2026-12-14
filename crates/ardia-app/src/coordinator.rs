@@ -6802,6 +6802,38 @@ impl UiHost for AppCoordinator {
             });
     }
 
+    fn orlo_pair_phone(
+        &self,
+        origin: String,
+        events: futures::channel::mpsc::UnboundedSender<ardia_ui::host::OrloPairingEvent>,
+        approve: futures::channel::oneshot::Receiver<()>,
+        cancel: futures::channel::oneshot::Receiver<()>,
+    ) {
+        if !cfg!(target_os = "macos")
+            || !crate::cli::is_orlo_bundle()
+            || self.config.scratch
+            || self.config.background
+            || self.is_shutting_down()
+        {
+            let _ = events.unbounded_send(ardia_ui::host::OrloPairingEvent::Finished(Err(
+                "Use the regular Orlo app on your Mac to add a phone.".into(),
+            )));
+            return;
+        }
+        let error = events.clone();
+        if std::thread::Builder::new()
+            .name("orlo-pairing".into())
+            .spawn(move || {
+                crate::orlo_pairing::run(&origin, events, approve, cancel);
+            })
+            .is_err()
+        {
+            let _ = error.unbounded_send(ardia_ui::host::OrloPairingEvent::Finished(Err(
+                "Couldn't start phone pairing.".into(),
+            )));
+        }
+    }
+
     fn sync_status(&self) -> SyncStatus {
         crate::sync_engine::ui_bridge::status(self)
     }

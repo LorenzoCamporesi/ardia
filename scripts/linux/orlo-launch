@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+here=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
+data_home=${XDG_DATA_HOME:-}
+config_home=${XDG_CONFIG_HOME:-}
+[[ "$data_home" == /* ]] || data_home="${HOME:?HOME is not set}/.local/share"
+[[ "$config_home" == /* ]] || config_home="${HOME:?HOME is not set}/.config"
+export ARDIA_DATA_DIR="$data_home/Orlo"
+export ARDIA_CONFIG_HOME="$config_home/Orlo"
+export ARDIA_CLI_HOME="$ARDIA_DATA_DIR/cli"
+export ARDIA_DISABLE_UPDATE_PREWARM=1
+
+for arg in "$@"; do
+  [[ "$arg" != "--" ]] || break
+  case "${arg#-}" in
+    data-dir|data-dir=*|-data-dir|-data-dir=*|user-data-dir|user-data-dir=*|-user-data-dir|-user-data-dir=*|no-sandbox|-no-sandbox)
+      printf 'Orlo manages its own data directory and requires the Chromium sandbox.\n' >&2
+      exit 64
+      ;;
+  esac
+done
+
+exec "$here/lib/ardia/ardia-launch" "--user-data-dir=$ARDIA_DATA_DIR/Chromium" "$@"

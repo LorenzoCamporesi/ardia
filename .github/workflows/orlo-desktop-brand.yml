@@ -1,0 +1,65 @@
+name: Orlo desktop branding
+
+on:
+  pull_request:
+    branches: [alpha]
+    paths:
+      - ".github/workflows/orlo-desktop-brand.yml"
+      - "branding/orlo.png"
+      - "crates/ardia-ui/src/ntp/**"
+      - "crates/ardia-ui/src/onboarding/**"
+      - "crates/ardia-ui/src/settings/**"
+      - "crates/ardia-ui/src/i18n/**"
+      - "crates/ardia-app/src/app_commands.rs"
+      - "crates/ardia-engine/src/macos/menu.rs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orlo-desktop-brand-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: Branding tests and macOS Apple Silicon preview
+    if: github.repository == 'LorenzoCamporesi/ardia'
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install build tools
+        run: |
+          test "$(uname -m)" = arm64
+          scripts/ci/rustup.sh toolchain install --profile minimal
+          scripts/ci/metal-toolchain.sh
+      - name: Test new-tab branding and desktop menu labels
+        run: cargo test --locked -p ardia-ui --lib ntp::tests && cargo test --locked -p ardia-engine --lib macos::menu::tests
+      - name: Build and verify Orlo
+        run: |
+          set -euo pipefail
+          export ARDIA_ENGINE_CACHE="$RUNNER_TEMP/engines"
+          bash scripts/build-orlo-macos.sh "$RUNNER_TEMP/orlo"
+          app="$RUNNER_TEMP/orlo/Orlo.app"
+          if [[ ! -d "$app" ]]; then mv "$RUNNER_TEMP/orlo/Ardia.app" "$app"; fi
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = io.github.lorenzocamporesi.orlo
+          test "$(plutil -extract CFBundleDisplayName raw -o - "$app/Contents/Info.plist")" = Orlo
+          test -s "$app/Contents/Resources/AppIcon.icns"
+          test ! -e "$app/Contents/Resources/Assets.car"
+          codesign --verify --deep --strict "$app"
+          mkdir -p "$RUNNER_TEMP/dist"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/dist/Orlo-macos-arm64.zip"
+          cp LICENSE LICENSE.Apache-2.0 NOTICE docs/orlo-desktop-brand.md "$RUNNER_TEMP/dist/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: orlo-desktop-brand-macos-arm64
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+          retention-days: 7

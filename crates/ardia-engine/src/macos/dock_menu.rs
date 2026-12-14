@@ -55,13 +55,13 @@ pub fn dock_menu(context: &MenuContext) -> Menu {
         None,
     ));
     items.push(command(
-        "New Little Ardia Window".into(),
+        "New Little Orlo Window".into(),
         "newLittleArdia",
         None,
     ));
     if profiles.len() > 1 {
         items.push(submenu(
-            "New Little Ardia Window in Profile",
+            "New Little Orlo Window in Profile",
             profiles
                 .iter()
                 .map(|p| command(p.title.clone(), "newLittleArdia", Some(&p.id)))
@@ -142,7 +142,7 @@ mod tests {
             vec![
                 "New Window -> newWindow",
                 "New Incognito Window -> newIncognitoWindow",
-                "New Little Ardia Window -> newLittleArdia",
+                "New Little Orlo Window -> newLittleArdia",
             ]
         );
     }
@@ -155,8 +155,8 @@ mod tests {
                 "New Personal Window -> newWindow:p0",
                 "New Work Window -> newWindow:p1",
                 "New Incognito Window -> newIncognitoWindow",
-                "New Little Ardia Window -> newLittleArdia",
-                "New Little Ardia Window in Profile ›",
+                "New Little Orlo Window -> newLittleArdia",
+                "New Little Orlo Window in Profile ›",
                 "  Personal -> newLittleArdia:p0",
                 "  Work -> newLittleArdia:p1",
             ]
@@ -174,8 +174,8 @@ mod tests {
                 "  Work -> newWindow:p1",
                 "  School -> newWindow:p2",
                 "New Incognito Window -> newIncognitoWindow",
-                "New Little Ardia Window -> newLittleArdia",
-                "New Little Ardia Window in Profile ›",
+                "New Little Orlo Window -> newLittleArdia",
+                "New Little Orlo Window in Profile ›",
                 "  Personal -> newLittleArdia:p0",
                 "  Work -> newLittleArdia:p1",
                 "  School -> newLittleArdia:p2",

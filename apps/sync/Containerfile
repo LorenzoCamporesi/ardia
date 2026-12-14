@@ -1,0 +1,15 @@
+FROM docker.io/library/golang:1.27.5-bookworm AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/orlo-sync .
+
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /out/orlo-sync /orlo-sync
+WORKDIR /app
+USER 65532:65532
+EXPOSE 8080
+ENTRYPOINT ["/orlo-sync"]
+CMD ["serve", "--host=0.0.0.0", "--port=8080"]

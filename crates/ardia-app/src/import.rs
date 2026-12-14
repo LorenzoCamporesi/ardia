@@ -1,3 +1,5 @@
+pub(crate) mod ardia;
+
 use std::path::{Path, PathBuf};
 
 use ardia_import_core::BookmarkNode;
@@ -95,6 +97,13 @@ impl BrowserDefinition {
                         .join(windows_roaming_path(self.id)?),
                 ),
                 Family::Arc | Family::Chromium | Family::Safari => {
+                    if matches!(self.id, "opera" | "operaGX") {
+                        return Some(
+                            places
+                                .roaming_app_data()
+                                .join(windows_roaming_path(self.id)?),
+                        );
+                    }
                     let local = places.local_app_data();
                     windows_store_package(self.id)
                         .and_then(|package| windows_package_folder(&local, package))
@@ -424,13 +433,16 @@ pub const BROWSERS: [BrowserDefinition; 28] = [
         "Aside",
         ("Aside Safe Storage", "Aside"),
     ),
-    root_profile(chromium(
-        "opera",
-        "Opera",
-        &["com.operasoftware.Opera"],
-        "com.operasoftware.Opera",
-        ("Opera Safe Storage", "Opera"),
-    )),
+    linux(
+        root_profile(chromium(
+            "opera",
+            "Opera",
+            &["com.operasoftware.Opera"],
+            "com.operasoftware.Opera",
+            ("Opera Safe Storage", "Opera"),
+        )),
+        ".config/opera",
+    ),
     root_profile(chromium(
         "operaGX",
         "Opera GX",
@@ -518,6 +530,8 @@ pub fn windows_data_path(id: &str) -> Option<&'static str> {
 pub fn windows_roaming_path(id: &str) -> Option<&'static str> {
     Some(match id {
         "firefox" => "Mozilla/Firefox",
+        "opera" => "Opera Software/Opera Stable",
+        "operaGX" => "Opera Software/Opera GX Stable",
         "zen" => "zen",
         _ => return None,
     })
@@ -694,6 +708,21 @@ pub fn plan_for_request(
 ) -> Result<ImportPlan, String> {
     let request = parse_request(source);
     let name = source_name(&request.source);
+    if request.source == ardia::SOURCE_ID {
+        let home = home.ok_or("there's no home folder to look in")?;
+        let source = ardia::detect(&Places::current(home)).ok_or("No Ardia profile found")?;
+        let mut profiles = source.profiles;
+        profiles.sort_by_key(|profile| !profile.is_default);
+        profiles.truncate(1);
+        return Ok(ImportPlan {
+            source_id: ardia::SOURCE_ID.into(),
+            source_name: source.name,
+            profiles,
+            kinds: request.data,
+            target: Some(profile),
+            ..ImportPlan::default()
+        });
+    }
     if request.source == crate::import_run::SAFARI {
         return Ok(ImportPlan {
             source_id: request.source.clone(),
@@ -1126,9 +1155,9 @@ pub fn detect_browsers_with(
 
 fn detect_browsers_at(places: &Places, installed: &dyn Fn(&[&str]) -> bool) -> Vec<ImportBrowser> {
     let home = places.home.as_path();
-    BROWSERS
-        .iter()
-        .filter_map(|definition| {
+    ardia::detect(places)
+        .into_iter()
+        .chain(BROWSERS.iter().filter_map(|definition| {
             let mut profiles = match definition.family {
                 Family::Safari => {
                     if !(places.platform == Platform::Mac && home.join("Library/Safari").is_dir()) {
@@ -1203,7 +1232,7 @@ fn detect_browsers_at(places: &Places, installed: &dyn Fn(&[&str]) -> bool) -> V
                 safari_access: definition.family == Family::Safari
                     && crate::import_readers::safari_has_access(home),
             })
-        })
+        }))
         .collect()
 }
 
@@ -1460,6 +1489,29 @@ pub fn imported_folders_value(folders: &ImportedFolders) -> Value {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn opera_is_detected_in_its_windows_roaming_and_linux_profile_roots() {
+        let home = tempfile::tempdir().unwrap();
+        for (platform, relative) in [
+            (
+                Platform::Windows,
+                "AppData/Roaming/Opera Software/Opera Stable",
+            ),
+            (Platform::Linux, ".config/opera"),
+        ] {
+            let places = Places::on(platform, home.path());
+            let path = home.path().join(relative);
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::write(path.join("Bookmarks"), "{}").unwrap();
+            let browser = detect_browsers_at(&places, &|_| false)
+                .into_iter()
+                .find(|b| b.id == "opera")
+                .unwrap();
+            assert!(browser.kinds.contains(&"bookmarks".to_owned()));
+            assert_eq!(Path::new(&browser.profiles[0].path), path);
+        }
+    }
 
     #[test]
     fn an_older_browser_scan_never_replaces_a_newer_one() {

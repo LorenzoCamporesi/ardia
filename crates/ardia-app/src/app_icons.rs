@@ -7,6 +7,9 @@ pub fn bundle_id(browser: &str) -> Option<&'static str> {
     if browser == "safari-export" {
         return Some("com.apple.Safari");
     }
+    if browser == crate::import::ardia::SOURCE_ID {
+        return Some(crate::import::ardia::RELEASE_BUNDLE_ID);
+    }
     let definition = crate::import::definition(browser)?;
     definition
         .bundle_ids

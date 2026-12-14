@@ -1,12 +1,16 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use ardia_state::DataDir;
 use ardia_state::groups::{GroupColor, Groups, group_index};
 use ardia_state::ids::ProfileId;
 use ardia_state::model::TabPin;
 use ardia_state::persistence::session::{SessionData, read_import_session};
+use ardia_state::profiles::Profile;
+use ardia_state::{DataDir, ProfilePatch};
+use ardia_theme::profile_theme::{ThemeLook, ThemeMode};
+use ardia_theme::{ProfileColor, ProfileTheme};
 use ardia_ui::host_data::{ImportBrowser, ImportBrowserProfile, ImportPlan};
 
 use super::{Places, Platform, chromium_has, inside_root};
@@ -328,11 +332,84 @@ fn has_tabs(session: &SessionData, profile: &ProfileId) -> bool {
     })
 }
 
-fn space_color(profile: &ardia_state::profiles::Profile) -> Option<ardia_theme::ProfileColor> {
-    profile.theme.as_ref().map_or_else(
-        || ardia_theme::ProfileColor::from_key(profile.color.key()),
-        |theme| Some(ardia_theme::profile_theme::nearest_preset(theme.accent())),
-    )
+#[derive(Clone, Debug, PartialEq)]
+pub struct SpaceColor {
+    preset: ProfileColor,
+    background: Option<Arc<ProfileTheme>>,
+}
+
+impl SpaceColor {
+    pub fn preset(preset: ProfileColor) -> Self {
+        Self {
+            preset,
+            background: None,
+        }
+    }
+
+    pub(crate) fn from_theme(theme: &ProfileTheme) -> Self {
+        let color_only = |look: &ThemeLook| ThemeLook {
+            stops: look
+                .stops
+                .iter()
+                .map(|stop| {
+                    let mut stop = *stop;
+                    stop.color.a = 1.0;
+                    stop
+                })
+                .collect(),
+            angle: look.angle,
+            // Imported colors represent the Space's own background, not the
+            // colors or text of whatever happens to be behind this window.
+            translucency: 0.0,
+            intensity: 0.6,
+            grain: 0.0,
+            texture: Default::default(),
+        };
+        Self {
+            preset: ardia_theme::profile_theme::nearest_preset(theme.accent()),
+            background: Some(Arc::new(ProfileTheme {
+                look: color_only(&theme.look),
+                dark: theme.dark.as_ref().map(color_only),
+                mode: ThemeMode::Auto,
+            })),
+        }
+    }
+
+    pub fn patch_for(&self, profile: &Profile) -> Result<Option<ProfilePatch>, &'static str> {
+        let same_preset = profile.color.key() == self.preset.key();
+        let wanted = self.background.as_deref();
+        let current = profile.theme.as_deref();
+        let saved = profile
+            .preset_themes
+            .as_ref()
+            .and_then(|presets| presets.get(self.preset.key()))
+            .map(Arc::as_ref);
+
+        // A recolor can switch presets, but it must not replace a theme the
+        // destination already saved under that preset.
+        if saved.is_some_and(|theme| Some(theme) != wanted)
+            || (same_preset && current.is_some_and(|theme| Some(theme) != wanted))
+        {
+            return Err(
+                "The destination already has a custom theme for this color. Its theme was kept.",
+            );
+        }
+        if same_preset && current == wanted {
+            return Ok(None);
+        }
+        Ok(Some(ProfilePatch {
+            color: Some(self.preset),
+            theme: self.background.clone().map(Some),
+            ..ProfilePatch::default()
+        }))
+    }
+}
+
+fn space_color(profile: &Profile) -> Option<SpaceColor> {
+    match profile.theme.as_deref() {
+        Some(theme) => Some(SpaceColor::from_theme(theme)),
+        None => ProfileColor::from_key(profile.color.key()).map(SpaceColor::preset),
+    }
 }
 
 fn data_kinds(path: &Path) -> Vec<String> {
@@ -498,6 +575,101 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn ardia_color_only_import_preserves_opaque_sidebar_gradient_and_no_other_data() {
+        let home = tempfile::tempdir().unwrap();
+        let places = Places::on(Platform::Mac, home.path());
+        let root = &roots(&places)[0];
+        std::fs::create_dir_all(root).unwrap();
+        let fixture = json!({
+            "version": ardia_state::persistence::migrations::WRITTEN_SESSION_VERSION,
+            "profiles": { "default": {
+                "id": "default", "name": "Cyan gradient", "color": "blue",
+                "theme": {
+                    "stops": [
+                        {"color":{"r":0.32,"g":0.86,"b":0.84,"a":0.7},"x":0.09,"y":0.1},
+                        {"color":{"r":0.81,"g":0.68,"b":0.55,"a":0.9},"x":0.9,"y":0.92}
+                    ],
+                    "angle": 117,
+                    "intensity": 0.8,
+                    "translucency": 0.9,
+                    "grain": 0.75,
+                    "texture": "denim",
+                    "mode": "dark",
+                    "dark": {
+                        "stops": [
+                            {"color":{"r":0.2,"g":0.3,"b":0.4,"a":1},"x":0.4,"y":0.5}
+                        ],
+                        "angle": 50
+                    }
+                }
+            }},
+            "profileOrder": ["default"],
+            "windows": [{
+                "id": "main", "profileId": "default",
+                "tabIds": ["t1"], "activeTabIds": { "default": "t1" }
+            }],
+            "windowOrder": ["main"],
+            "tabs": [{"id":"t1","windowId":"main","profileId":"default",
+                "url":"https://example.test/keep-out"}]
+        })
+        .to_string();
+        std::fs::write(root.join("session.json"), &fixture).unwrap();
+
+        let browser = detect(&places).unwrap();
+        assert_eq!(browser.kinds, ["tabs", SPACE_COLOR]);
+        let plan = ImportPlan {
+            profiles: browser.profiles,
+            kinds: vec![SPACE_COLOR.into()],
+            ..ImportPlan::default()
+        };
+        let row = read_from(&plan, &places, &AtomicBool::new(false))
+            .unwrap()
+            .remove(0);
+        assert!(row.tabs.is_none() && row.ardia_sidebar.is_none());
+        assert!(row.bookmarks.is_none() && row.history.is_none());
+        assert_eq!(
+            std::fs::read_to_string(root.join("session.json")).unwrap(),
+            fixture
+        );
+        let imported = row.space_color.unwrap();
+        let theme = imported.background.as_ref().unwrap();
+        assert_eq!(theme.look.stops.len(), 2);
+        let first = theme.look.stops[0];
+        assert_eq!(
+            (first.color.r, first.color.g, first.color.b),
+            (0.32, 0.86, 0.84)
+        );
+        assert_eq!((first.x, first.y), (0.09, 0.1));
+        assert_eq!(theme.look.stops[1].color.a, 1.0);
+        assert_eq!(theme.look.angle, Some(117.0));
+        assert_eq!(theme.look.layer_alpha(), 1.0);
+        assert_eq!(theme.look.grain, 0.0);
+        assert_eq!(theme.look.texture, Default::default());
+        assert_eq!(theme.mode, ThemeMode::Auto);
+        let alternate = theme.dark.as_ref().expect("dark palette");
+        assert_eq!(alternate.angle, Some(50.0));
+        assert_eq!(alternate.layer_alpha(), 1.0);
+
+        use ardia_theme::{LookSource, RgbaColor, Theme};
+        let native = Theme::for_profile(imported.preset, Some(theme), false, LookSource::App, true)
+            .treatment();
+        assert_eq!(native.custom.as_ref().unwrap().opacity, 1.0);
+        let top = native.composite(0.0, 0.0, RgbaColor::BLACK);
+        let bottom = native.composite(1.0, 1.0, RgbaColor::BLACK);
+        assert_ne!(
+            top.to_u8(),
+            bottom.to_u8(),
+            "the section remains a gradient"
+        );
+        for (x, y) in [(0.0, 0.0), (0.5, 0.5), (1.0, 1.0)] {
+            assert_eq!(
+                native.composite(x, y, RgbaColor::BLACK).to_u8(),
+                native.composite(x, y, RgbaColor::WHITE).to_u8()
+            );
+        }
+    }
+
+    #[test]
     fn imports_selected_ardia_data_without_copying_the_profile() {
         let home = tempfile::tempdir().unwrap();
         let places = Places::on(Platform::Mac, home.path());
@@ -546,7 +718,10 @@ mod tests {
         assert!(tabs[0].active);
         assert_eq!(tabs[0].url, "https://example.test/page?key=value#section");
         assert!(profile.passwords.is_none() && profile.cookies.is_none());
-        assert_eq!(profile.space_color, Some(ardia_theme::ProfileColor::Green));
+        assert_eq!(
+            profile.space_color,
+            Some(SpaceColor::preset(ProfileColor::Green))
+        );
         plan.kinds.retain(|kind| kind != SPACE_COLOR);
         let unchecked = read_from(&plan, &places, &AtomicBool::new(false)).unwrap();
         assert_eq!(unchecked[0].space_color, None);

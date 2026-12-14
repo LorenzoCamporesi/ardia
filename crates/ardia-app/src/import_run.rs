@@ -43,7 +43,7 @@ pub struct DiaOutcome {
 pub struct ReadProfile {
     pub name: String,
     pub color: Option<String>,
-    pub space_color: Option<ardia_theme::ProfileColor>,
+    pub space_color: Option<crate::import::ardia::SpaceColor>,
     pub bookmarks: Option<Result<BookmarkNode, String>>,
     pub history: Option<Result<Vec<HistoryEntry>, String>>,
     pub passwords: Option<Result<Vec<Credential>, String>>,
@@ -2328,19 +2328,27 @@ impl AppCoordinator {
                 let tally = tallies
                     .entry(crate::import::ardia::SPACE_COLOR)
                     .or_default();
-                if self
-                    .dispatch_quietly(ardia_state::Action::UpdateProfile {
-                        profile: destination.clone(),
-                        patch: ardia_state::ProfilePatch {
-                            color: Some(color),
-                            ..ardia_state::ProfilePatch::default()
-                        },
-                    })
-                    .is_some()
-                {
-                    tally.done += 1;
-                } else {
-                    tally.problems.push("Couldn't apply the Space color".into());
+                let state = self.store.snapshot();
+                let patch = state
+                    .profile(destination.as_str())
+                    .ok_or("The destination Space is no longer available.")
+                    .and_then(|target| color.patch_for(target));
+                match patch {
+                    Ok(None) => tally.done += 1,
+                    Ok(Some(patch)) => {
+                        if self
+                            .dispatch_quietly(ardia_state::Action::UpdateProfile {
+                                profile: destination.clone(),
+                                patch,
+                            })
+                            .is_some()
+                        {
+                            tally.done += 1;
+                        } else {
+                            tally.problems.push("Couldn't apply the Space color".into());
+                        }
+                    }
+                    Err(problem) => tally.problems.push(problem.into()),
                 }
             }
             if members.len() <= data_partition {
@@ -3041,7 +3049,9 @@ mod tests {
                 ..ImportPlan::default()
             },
             vec![ReadProfile {
-                space_color: Some(ardia_theme::ProfileColor::Green),
+                space_color: Some(crate::import::ardia::SpaceColor::preset(
+                    ardia_theme::ProfileColor::Green,
+                )),
                 ..ReadProfile::default()
             }],
         );
@@ -3050,6 +3060,85 @@ mod tests {
         assert_eq!(destination.color.preset(), ardia_theme::ProfileColor::Green);
         assert!(destination.theme.is_none());
         assert_eq!(app.import_progress().unwrap().stage(kind).unwrap().done, 1);
+    }
+
+    #[test]
+    fn ardia_space_color_only_reimports_into_the_selected_space_without_replacing_other_presets() {
+        use ardia_state::{Action, ProfilePatch};
+        use ardia_theme::{ProfileColor, ProfileTheme, RgbaColor};
+        let app = coordinator(|_| {});
+        let before = app.store().snapshot();
+        let target = before.last_active_profile();
+        let initial_tabs = before.tabs.len();
+        let initial_groups = before.groups.len();
+        let initial_profiles = before.profiles.len();
+        let other = Arc::new(ProfileTheme::starting(RgbaColor::hex(0x59242C)));
+        app.store()
+            .dispatch(Action::UpdateProfile {
+                profile: target.clone(),
+                patch: ProfilePatch {
+                    color: Some(ProfileColor::Red),
+                    theme: Some(Some(other.clone())),
+                    ..ProfilePatch::default()
+                },
+            })
+            .unwrap();
+        let source_theme: ProfileTheme = serde_json::from_value(json!({
+            "stops":[{"color":{"r":0.12,"g":0.9,"b":0.8,"a":1},"x":0.1,"y":0.1}],
+            "angle":42
+        }))
+        .unwrap();
+        let space_color = crate::import::ardia::SpaceColor::from_theme(&source_theme);
+        let kind = crate::import::ardia::SPACE_COLOR;
+        let plan = ImportPlan {
+            source_id: crate::import::ardia::SOURCE_ID.into(),
+            target: Some(target.clone()),
+            kinds: vec![kind.into()],
+            ..ImportPlan::default()
+        };
+        let read = || {
+            vec![ReadProfile {
+                space_color: Some(space_color.clone()),
+                ..ReadProfile::default()
+            }]
+        };
+        for _ in 0..2 {
+            apply(&app, plan.clone(), read());
+            let state = app.store().snapshot();
+            assert_eq!(state.tabs.len(), initial_tabs);
+            assert_eq!(state.groups.len(), initial_groups);
+            assert_eq!(state.profiles.len(), initial_profiles);
+            let current = state.profile(target.as_str()).unwrap();
+            let imported = current.theme.as_ref().unwrap();
+            assert_eq!(imported.look.angle, Some(42.0));
+            assert_eq!(imported.look.layer_alpha(), 1.0);
+            assert_eq!(
+                current.preset_themes.as_ref().unwrap().get("red"),
+                Some(&other)
+            );
+            assert_eq!(app.import_progress().unwrap().stage(kind).unwrap().done, 1);
+        }
+
+        let local = Arc::new(ProfileTheme::starting(RgbaColor::hex(0x405DAB)));
+        app.store()
+            .dispatch(Action::UpdateProfile {
+                profile: target.clone(),
+                patch: ProfilePatch {
+                    theme: Some(Some(local.clone())),
+                    ..ProfilePatch::default()
+                },
+            })
+            .unwrap();
+        apply(&app, plan, read());
+        let state = app.store().snapshot();
+        assert_eq!(
+            state.profile(target.as_str()).unwrap().theme.as_ref(),
+            Some(&local)
+        );
+        assert!(matches!(
+            app.import_progress().unwrap().stage(kind).unwrap().state,
+            StageState::Failed(ref problem) if problem.contains("Its theme was kept")
+        ));
     }
 
     #[test]

@@ -44,8 +44,8 @@ pub fn location_notice(access: SystemAccess) -> SettingsNotice {
         }
     } else {
         SettingsNotice {
-            title: "Ardia Needs Location Permission",
-            message: "You need to open System Settings to give Ardia permission to use your location.",
+            title: "Orlo Needs Location Permission",
+            message: "You need to open System Settings to give Orlo permission to use your location.",
             settings_url: LOCATION_SETTINGS.to_owned(),
         }
     }
@@ -53,8 +53,8 @@ pub fn location_notice(access: SystemAccess) -> SettingsNotice {
 
 pub fn notifications_notice(bundle_id: &str) -> SettingsNotice {
     SettingsNotice {
-        title: "Ardia Needs Notifications Permission",
-        message: "You need to open System Settings to give Ardia permission to show you Notifications.",
+        title: "Orlo Needs Notifications Permission",
+        message: "You need to open System Settings to give Orlo permission to show you Notifications.",
         settings_url: format!(
             "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id={bundle_id}"
         ),
@@ -387,7 +387,7 @@ mod tests {
         );
         assert_eq!(
             location_notice(SystemAccess::Denied).title,
-            "Ardia Needs Location Permission"
+            "Orlo Needs Location Permission"
         );
     }
 }

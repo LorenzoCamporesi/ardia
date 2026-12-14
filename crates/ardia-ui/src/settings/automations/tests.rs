@@ -259,7 +259,7 @@ fn testing_a_link_reads_like_the_old_preview(cx: &mut TestAppContext) {
     assert!(
         preview
             .detail
-            .starts_with("Ardia's usual routing. Opens in ")
+            .starts_with("Orlo's usual routing. Opens in ")
     );
     assert!(preview.detail.contains("(used last)"));
 }
@@ -398,7 +398,7 @@ fn calendar_rows_read_like_the_old_section() {
     let mut view = CalendarView::default();
     assert_eq!(access_line(&view), "Not connected");
     view.access = CalendarAccess::Denied;
-    assert!(access_line(&view).starts_with("Ardia isn't allowed"));
+    assert!(access_line(&view).starts_with("Orlo isn't allowed"));
     view.access = CalendarAccess::FullAccess;
     view.calendars = vec![Default::default()];
     assert_eq!(access_line(&view), "Connected \u{b7} 1 calendar");

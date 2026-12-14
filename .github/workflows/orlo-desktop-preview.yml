@@ -1,0 +1,122 @@
+name: Orlo Linux and Windows previews
+
+on:
+  push:
+    branches: [alpha]
+  pull_request:
+    branches: [alpha]
+    paths:
+      - '.github/workflows/orlo-desktop-preview.yml'
+      - 'branding/orlo.png'
+      - 'crates/**'
+      - 'engine/**'
+      - 'scripts/build-orlo-linux.sh'
+      - 'scripts/linux/**'
+      - 'scripts/windows/**'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orlo-desktop-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  linux:
+    name: Linux x64
+    if: >-
+      github.repository == 'LorenzoCamporesi/ardia' &&
+      (github.ref == 'refs/heads/alpha' ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CARGO_BUILD_JOBS: "3"
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_INCREMENTAL: "0"
+      ORLO_PREVIEW: "1"
+      ORLO_SYNC_SERVER_URL: ${{ vars.ORLO_SYNC_SERVER_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Free disk
+        run: scripts/ci/free-disk.sh
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "22"
+      - uses: ./.github/actions/ubo
+        id: ubo
+        with:
+          out_dir: ${{ runner.temp }}/orlo-ubo
+      - uses: ./.github/actions/rust-env
+        with:
+          cache_prefix: orlo-linux-x64-v1
+          lock_hash: ${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          linux_packages: "true"
+          use_lld: "true"
+      - name: Build and verify portable Orlo for Linux
+        env:
+          ORLO_UBO_DIR: ${{ steps.ubo.outputs.ext_dir }}
+        run: bash scripts/build-orlo-linux.sh "$RUNNER_TEMP/dist-linux"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: orlo-linux-x64
+          path: ${{ runner.temp }}/dist-linux/
+          if-no-files-found: error
+          retention-days: 7
+  windows-x64:
+    name: Windows x64 portable preview
+    if: >-
+      github.repository == 'LorenzoCamporesi/ardia' &&
+      (github.ref == 'refs/heads/alpha' ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: windows-2025
+    timeout-minutes: 120
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      ORLO_PREVIEW: "1"
+      ORLO_SYNC_SERVER_URL: ${{ vars.ORLO_SYNC_SERVER_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - id: ubo
+        uses: ./.github/actions/ubo
+        with:
+          out_dir: ${{ runner.temp }}/orlo-win-ubo
+      - uses: ./.github/actions/rust-env
+        with:
+          cache_prefix: orlo-win-x64
+          lock_hash: ${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          target: x86_64-pc-windows-msvc
+          use_lld: "true"
+      - name: Install Windows packaging dependencies
+        shell: pwsh
+        run: |
+          python -m pip install "Pillow==12.2.0"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build and verify the portable preview
+        id: package
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/windows/build-orlo-preview.ps1 -Out "$env:RUNNER_TEMP\orlo-win-dist" -UboDir "${{ steps.ubo.outputs.ext_dir }}"
+      - name: Verify the launcher opens the isolated profile
+        shell: pwsh
+        run: ./scripts/windows/smoke-orlo-preview.ps1 -Archive "$env:RUNNER_TEMP\orlo-win-dist\Orlo-windows-x64.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        with:
+          name: orlo-windows-x64
+          path: ${{ runner.temp }}/orlo-win-dist/
+          if-no-files-found: error
+          retention-days: 3

@@ -1,0 +1,278 @@
+openapi: 3.1.0
+info:
+  title: Orlo Sync API
+  version: 0.1.0-alpha
+servers:
+  - url: http://127.0.0.1:8090/api/v1
+security:
+  - deviceBearer: []
+paths:
+  /devices:
+    get:
+      operationId: listDevices
+      responses:
+        '200':
+          description: Active devices for this account
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [devices]
+                properties:
+                  devices:
+                    type: array
+                    items: {$ref: '#/components/schemas/Device'}
+        default: {$ref: '#/components/responses/Error'}
+  /devices/{device}:
+    parameters:
+      - name: device
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Identifier'}
+    delete:
+      operationId: revokeDevice
+      responses:
+        '200': {$ref: '#/components/responses/Epoch'}
+        default: {$ref: '#/components/responses/Error'}
+  /sync/push:
+    post:
+      operationId: pushEncryptedEvents
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [events]
+              properties:
+                events:
+                  type: array
+                  minItems: 1
+                  maxItems: 16
+                  items: {$ref: '#/components/schemas/PushEvent'}
+      responses:
+        '200':
+          description: Commit cursor for each event, in input order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [receipts]
+                properties:
+                  receipts:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, cursor]
+                      properties:
+                        id: {$ref: '#/components/schemas/Identifier'}
+                        cursor: {$ref: '#/components/schemas/Cursor'}
+        default: {$ref: '#/components/responses/Error'}
+  /sync/pull:
+    get:
+      operationId: pullEncryptedEvents
+      parameters:
+        - {$ref: '#/components/parameters/After'}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 16, default: 16}
+      responses:
+        '200':
+          description: Ordered page and safe replay cursor
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events, cursor, more, key_epoch]
+                properties:
+                  cursor: {$ref: '#/components/schemas/Cursor'}
+                  more: {type: boolean}
+                  key_epoch: {type: integer, format: int64, minimum: 1}
+                  events:
+                    type: array
+                    items: {$ref: '#/components/schemas/PulledEvent'}
+        default: {$ref: '#/components/responses/Error'}
+  /pairings:
+    post:
+      operationId: createPairing
+      security: []
+      responses:
+        '201':
+          description: Pairing ID and distinct role capabilities, valid for five minutes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, desktop_token, phone_token, expires_at]
+                properties:
+                  id: {$ref: '#/components/schemas/Identifier'}
+                  desktop_token: {$ref: '#/components/schemas/Identifier'}
+                  phone_token: {$ref: '#/components/schemas/Identifier'}
+                  expires_at: {type: string, format: date-time}
+        default: {$ref: '#/components/responses/Error'}
+  /pairings/{pairing}/frames:
+    parameters:
+      - {$ref: '#/components/parameters/Pairing'}
+    get:
+      operationId: readPairingFrames
+      security:
+        - relayBearer: []
+      parameters:
+        - {$ref: '#/components/parameters/After'}
+      responses:
+        '200':
+          description: Frames posted by the other role only
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [frames]
+                properties:
+                  frames:
+                    type: array
+                    items: {$ref: '#/components/schemas/Frame'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: postPairingFrame
+      security:
+        - relayBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Frame'}
+      responses:
+        '204': {description: Frame stored or identical retry}
+        default: {$ref: '#/components/responses/Error'}
+  /pairings/{pairing}/approve:
+    parameters:
+      - {$ref: '#/components/parameters/Pairing'}
+    post:
+      operationId: approvePairing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [role_token, claim_digest]
+              properties:
+                role_token: {$ref: '#/components/schemas/Identifier'}
+                claim_digest:
+                  $ref: '#/components/schemas/Identifier'
+                  description: SHA-256 digest of the decoded claim secret
+      responses:
+        '200': {$ref: '#/components/responses/Epoch'}
+        default: {$ref: '#/components/responses/Error'}
+  /pairings/{pairing}/claim:
+    parameters:
+      - {$ref: '#/components/parameters/Pairing'}
+    post:
+      operationId: claimDevice
+      security:
+        - relayBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [claim_secret, device_name, device_token]
+              properties:
+                claim_secret: {$ref: '#/components/schemas/Identifier'}
+                device_name: {type: string, minLength: 1, maxLength: 100}
+                device_token: {$ref: '#/components/schemas/Identifier'}
+      responses:
+        '201':
+          description: Redeemed once. The device token is not echoed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [account_id, device_id, key_epoch]
+                properties:
+                  account_id: {$ref: '#/components/schemas/Identifier'}
+                  device_id: {$ref: '#/components/schemas/Identifier'}
+                  key_epoch: {type: integer, format: int64, minimum: 1}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    deviceBearer: {type: http, scheme: bearer}
+    relayBearer: {type: http, scheme: bearer}
+  parameters:
+    Pairing:
+      name: pairing
+      in: path
+      required: true
+      schema: {$ref: '#/components/schemas/Identifier'}
+    After:
+      name: after
+      in: query
+      schema: {type: integer, format: int64, minimum: 0, default: 0}
+  schemas:
+    Identifier:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{43}$'
+      description: 32 bytes encoded as canonical unpadded base64url
+    Cursor: {type: integer, format: int64, minimum: 0}
+    Device:
+      type: object
+      required: [id, name, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/Identifier'}
+        name: {type: string}
+        created_at: {type: string, format: date-time}
+    Frame:
+      type: object
+      additionalProperties: false
+      required: [sequence, body]
+      properties:
+        sequence: {type: integer, minimum: 1, maximum: 12}
+        body:
+          type: string
+          contentEncoding: base64
+          description: 16 to 8192 decoded bytes
+    PushEvent:
+      type: object
+      additionalProperties: false
+      required: [id, key_epoch, ciphertext]
+      properties:
+        id: {$ref: '#/components/schemas/Identifier'}
+        key_epoch: {type: integer, format: int64, minimum: 1}
+        ciphertext:
+          type: string
+          contentEncoding: base64
+          description: 16 to 65536 decoded bytes
+    PulledEvent:
+      type: object
+      required: [id, device_id, cursor, key_epoch, ciphertext]
+      properties:
+        id: {$ref: '#/components/schemas/Identifier'}
+        device_id: {$ref: '#/components/schemas/Identifier'}
+        cursor: {$ref: '#/components/schemas/Cursor'}
+        key_epoch: {type: integer, format: int64, minimum: 1}
+        ciphertext: {type: string, contentEncoding: base64}
+  responses:
+    Epoch:
+      description: Current account key epoch
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [key_epoch]
+            properties:
+              key_epoch: {type: integer, format: int64, minimum: 1}
+    Error:
+      description: Invalid input, unauthorized, missing, conflict, exhausted quota, or internal error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: string
+                enum: [invalid_request, unauthorized, not_found, conflict, key_epoch_mismatch, limit_reached, internal_error]

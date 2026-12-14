@@ -722,6 +722,9 @@ pub fn read_plan_reading(
             ..ReadProfile::default()
         }]);
     }
+    if plan.source_id == crate::import::ardia::SOURCE_ID {
+        return crate::import::ardia::read(plan, home, cancel);
+    }
     let chromium_based = family(plan) != Family::Firefox;
     let mut key = match unlocked {
         Some(key) => Some(Ok(key)),

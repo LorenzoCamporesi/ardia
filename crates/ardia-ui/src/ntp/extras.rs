@@ -1,4 +1,4 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::primitives::a11y::Accessible;
@@ -11,8 +11,8 @@ use ardia_state::ntp_extras::{
 use ardia_theme::RgbaColor;
 use gpui::{
     Animation, AnimationExt, AnyElement, App, ElementId, Entity, FontWeight, Hsla, Image,
-    ImageFormat, IntoElement, MouseButton, ParentElement, RenderOnce, SharedString, Styled, Window,
-    div, img, linear_color_stop, linear_gradient, prelude::*, rgba,
+    IntoElement, MouseButton, ParentElement, RenderOnce, SharedString, Styled, Window, div, img,
+    linear_color_stop, linear_gradient, prelude::*, rgba,
 };
 
 use crate::host::UiHost;
@@ -113,15 +113,8 @@ fn ntp_ink(dark: bool) -> NtpInk {
 }
 
 pub fn app_icon() -> Arc<Image> {
-    static ICON: OnceLock<Arc<Image>> = OnceLock::new();
-    Arc::clone(ICON.get_or_init(|| {
-        Arc::new(Image::from_bytes(
-            ImageFormat::Png,
-            include_bytes!("../../assets/app-icon.png").to_vec(),
-        ))
-    }))
+    crate::ntp::mark_image()
 }
-
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PeekOverlaps {
     pub left: f32,
@@ -748,7 +741,7 @@ fn postcard(
             .child(
                 div()
                     .id("ntp-postcard-card")
-                    .a11y_button("What's new in Ardia")
+                    .a11y_button("What's new in Orlo")
                     .w(px(card.w))
                     .h(px(card.h))
                     .rounded(px(CARD_RADIUS))

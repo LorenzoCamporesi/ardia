@@ -196,6 +196,11 @@ fn read_session(dir: &DataDir, name: &str) -> Result<Option<ReadSession>, &'stat
     upgraded(value).map(|(doc, from)| Some((doc, from, bytes)))
 }
 
+pub fn read_import_session(dir: &DataDir) -> Result<Option<SessionData>, &'static str> {
+    Ok(read_session(dir, SESSION)?
+        .map(|(doc, _, _)| session_from_doc(doc, LoadOptions::default()).0))
+}
+
 fn rows<T: DeserializeOwned>(
     doc: &mut Map<String, Value>,
     key: &str,

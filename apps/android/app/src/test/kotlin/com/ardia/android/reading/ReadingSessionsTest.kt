@@ -1,16 +1,33 @@
 package com.ardia.android.reading
 
+import com.ardia.android.OrloResourceCatalog
+import com.ardia.android.orloStringLookup
 import com.ardia.browser.ReadableContent
 import com.ardia.research.ResearchLink
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReadingSessionsTest {
+    private lateinit var previousStrings: (Int, Array<out Any?>) -> String
+
+    @Before
+    fun loadEnglishAndroidResources() {
+        previousStrings = orloStringLookup
+        orloStringLookup = OrloResourceCatalog::english
+    }
+
+    @After
+    fun restoreAndroidResources() {
+        orloStringLookup = previousStrings
+    }
+
     private val article = listOf(
         "Sourdough bread rises because wild yeast and lactic acid bacteria ferment the flour over many hours.",
         "Bakers keep a starter alive by feeding it equal weights of flour and water every day at room temperature.",

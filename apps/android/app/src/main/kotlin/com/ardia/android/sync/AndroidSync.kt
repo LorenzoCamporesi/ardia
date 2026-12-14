@@ -1,5 +1,7 @@
 package com.ardia.android.sync
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
@@ -223,13 +225,13 @@ class AndroidSync(
                 false
             }
         }
-        if (!kept) return fail("Ardia can’t keep access to this folder. Choose another.")
+        if (!kept) return fail(orloText(R.string.orlo_orlo_can_t_keep_access_to_this_folder_choose_another_6b6494))
         stateFlow.update { it.copy(connecting = true, problem = null) }
         try {
             val place = io { DocumentSyncFolder.locate(resolver, tree) }
             if (place == null) {
                 releaseUnless(tree)
-                return fail("Ardia can’t read this folder. Choose another.")
+                return fail(orloText(R.string.orlo_orlo_can_t_read_this_folder_choose_another_bfda4b))
             }
             return connect(SyncLocation.Folder(place))
         } finally {
@@ -243,7 +245,7 @@ class AndroidSync(
             return null
         }
         if (stateFlow.value.pairing == null && pendingEntropy == null) {
-            fail("Add your recovery phrase first.")
+            fail(orloText(R.string.orlo_add_your_recovery_phrase_first_158940))
             return null
         }
         if (stateFlow.value.pairing == null) previousAppRefusal()?.let {
@@ -259,7 +261,7 @@ class AndroidSync(
             }
             DriveSignIn.Failed -> {
                 stateFlow.update { it.copy(connecting = false) }
-                fail("Google Drive sign-in couldn’t open. Try again.")
+                fail(orloText(R.string.orlo_google_drive_sign_in_couldn_t_open_try_again_679601))
                 null
             }
         }
@@ -291,7 +293,7 @@ class AndroidSync(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                return fail("Google Drive sign-in couldn’t finish. Try again.")
+                return fail(orloText(R.string.orlo_google_drive_sign_in_couldn_t_finish_try_again_04bf96))
             }
             return connect(SyncLocation.Drive(account))
         } finally {
@@ -307,19 +309,19 @@ class AndroidSync(
                 is SyncKeyRead.Found -> return reconnect(location, pairing, key.entropy, restarting = current != null)
                 SyncKeyRead.Unavailable -> {
                     discard(location)
-                    return fail("The sync key is temporarily unavailable. Try again.")
+                    return fail(orloText(R.string.orlo_the_sync_key_is_temporarily_unavailable_try_again_402178))
                 }
                 SyncKeyRead.Missing, SyncKeyRead.Damaged -> {
                     discard(location)
                     showHealth(SyncHealth.NeedsReset)
-                    return fail("Ardia lost this phone’s sync key. Stop syncing, then connect again with your recovery phrase.")
+                    return fail(orloText(R.string.orlo_orlo_lost_this_phone_s_sync_key_stop_syncing_then_co_d9beb6))
                 }
             }
         }
         val entropy = pendingEntropy
         if (entropy == null) {
             discard(location)
-            return fail("Add your recovery phrase first.")
+            return fail(orloText(R.string.orlo_add_your_recovery_phrase_first_158940))
         }
         return pair(location, entropy)
     }
@@ -334,7 +336,7 @@ class AndroidSync(
                 stateFlow.update { it.copy(pairing = updated) }
                 cycleNow()
             } else {
-                fail("Ardia couldn’t save the new name. Try again.")
+                fail(orloText(R.string.orlo_orlo_couldn_t_save_the_new_name_try_again_8068df))
             }
         }
     }
@@ -439,7 +441,7 @@ class AndroidSync(
                 if (!io { hasAccessTo(pairing.location) }) {
                     Arrays.fill(key.entropy, 0)
                     val problem = when {
-                        !pairing.usesDrive -> "Ardia lost access to the sync folder. Choose it again."
+                        !pairing.usesDrive -> orloText(R.string.orlo_orlo_lost_access_to_the_sync_folder_choose_it_again_c9e947)
                         DriveAuthorization.configured -> DRIVE_RECONNECT
                         else -> DRIVE_NOT_BUILT
                     }
@@ -809,7 +811,7 @@ class AndroidSync(
         retirePending()
         stateFlow.value.legacySyncProblem?.let { discard(location); return fail(it) }
         val previous = stateFlow.value.pairing
-        val localState = stateStore() ?: return fail("Ardia couldn’t finish connecting. Try again.")
+        val localState = stateStore() ?: return fail(orloText(R.string.orlo_orlo_couldn_t_finish_connecting_try_again_6dfa59))
         val paired = io {
             val deviceId = try {
                 syncNewDeviceId()
@@ -848,7 +850,7 @@ class AndroidSync(
         }
         if (paired == null) {
             discard(location)
-            return fail("Ardia couldn’t finish connecting. Try again.")
+            return fail(orloText(R.string.orlo_orlo_couldn_t_finish_connecting_try_again_6dfa59))
         }
         val copy = entropy.copyOf()
         forgetPhrase()
@@ -868,7 +870,7 @@ class AndroidSync(
         if (!io { pairingStore.save(updated) }) {
             Arrays.fill(entropy, 0)
             discard(location)
-            return fail("Ardia couldn’t save the folder. Try again.")
+            return fail(orloText(R.string.orlo_orlo_couldn_t_save_the_folder_try_again_1c2e4d))
         }
         if (restarting) {
             cancelCycle()
@@ -969,16 +971,16 @@ class AndroidSync(
         if (location is SyncLocation.Drive) {
             return when (check) {
                 FolderCheck.MATCHES -> null
-                FolderCheck.NO_SYNC_DATA -> "There’s no sync data in this Google account yet. Set up Google Drive sync on your Mac first."
-                FolderCheck.MISMATCH -> "This recovery phrase doesn’t match the Google Drive sync data. Check the phrase and Google account on your Mac."
+                FolderCheck.NO_SYNC_DATA -> orloText(R.string.orlo_there_s_no_sync_data_in_this_google_account_yet_set_81e5b4)
+                FolderCheck.MISMATCH -> orloText(R.string.orlo_this_recovery_phrase_doesn_t_match_the_google_drive_73728c)
                 FolderCheck.UNAVAILABLE -> if (probe.accessLost) DRIVE_WRONG_ACCOUNT else DRIVE_UNREACHABLE
             }
         }
-        if (!fresh) return if (check == FolderCheck.MATCHES) null else "This folder doesn’t have your Mac’s sync data."
+        if (!fresh) return if (check == FolderCheck.MATCHES) null else orloText(R.string.orlo_this_folder_doesn_t_have_your_mac_s_sync_data_702062)
         return when (check) {
             FolderCheck.MATCHES, FolderCheck.NO_SYNC_DATA -> null
-            FolderCheck.MISMATCH -> "This folder belongs to a different recovery phrase."
-            FolderCheck.UNAVAILABLE -> "Ardia can’t read this folder. Make sure it’s on this phone."
+            FolderCheck.MISMATCH -> orloText(R.string.orlo_this_folder_belongs_to_a_different_recovery_phrase_6502e3)
+            FolderCheck.UNAVAILABLE -> orloText(R.string.orlo_orlo_can_t_read_this_folder_make_sure_it_s_on_this_p_a2a706)
         }
     }
 
@@ -1047,10 +1049,10 @@ class AndroidSync(
 
     companion object {
         private const val TAG = "ArdiaSync"
-        private const val DRIVE_NOT_BUILT = "Google Drive isn’t available in this build."
-        private const val DRIVE_RECONNECT = "Reconnect Google Drive to keep syncing."
-        private const val DRIVE_WRONG_ACCOUNT = "Choose the Google account you originally used for sync."
-        private const val DRIVE_UNREACHABLE = "Google Drive couldn’t be reached. Check your connection and try again."
+        private val DRIVE_NOT_BUILT get() = orloText(R.string.orlo_google_drive_isn_t_available_in_this_build_e89111)
+        private val DRIVE_RECONNECT get() = orloText(R.string.orlo_reconnect_google_drive_to_keep_syncing_465427)
+        private val DRIVE_WRONG_ACCOUNT get() = orloText(R.string.orlo_choose_the_google_account_you_originally_used_for_sy_d1f671)
+        private val DRIVE_UNREACHABLE get() = orloText(R.string.orlo_google_drive_couldn_t_be_reached_check_your_connecti_e499f9)
         const val FOREGROUND_INTERVAL_MS = 60_000L
         private const val MOST_RECEIVED = 64
         private const val MOST_PHRASE_CHARS = 1024

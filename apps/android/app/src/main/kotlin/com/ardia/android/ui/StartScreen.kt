@@ -1,5 +1,7 @@
 package com.ardia.android.ui
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -120,9 +122,9 @@ fun StartScreen(browser: Browser) {
     )
     val lookOf = { space: ViewProfile? -> space?.let { spaceLook(colorChoice, it) } ?: appLook }
     val leading = when {
-        hasTabs -> StartLeading(StartGlyphs.tabs, "Tabs", browser::showDeck)
-        syncState?.isEnabled == true -> StartLeading(StartGlyphs.laptop, "Spaces") { spacesOpen = true }
-        else -> StartLeading(StartGlyphs.archive, "Archive", browser::openArchive)
+        hasTabs -> StartLeading(StartGlyphs.tabs, orloText(R.string.orlo_tabs_8e5ea5), browser::showDeck)
+        syncState?.isEnabled == true -> StartLeading(StartGlyphs.laptop, orloText(R.string.orlo_spaces_077a29)) { spacesOpen = true }
+        else -> StartLeading(StartGlyphs.archive, orloText(R.string.orlo_archive_66f480), browser::openArchive)
     }
     BoxWithConstraints(Modifier.fillMaxSize().testTag("startPage")) {
         val navigationInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -231,11 +233,11 @@ private fun SpacePager(
         modifier = Modifier
             .fillMaxSize()
             .semantics {
-                contentDescription = "Space ${index + 1} of ${spaces.size}"
+                contentDescription = orloText(R.string.orlo_space_of_e8d0d3, index + 1, spaces.size)
                 stateDescription = spaces.getOrNull(index)?.name.orEmpty()
                 customActions = listOf(
-                    CustomAccessibilityAction("Next Space") { step(1) },
-                    CustomAccessibilityAction("Previous Space") { step(-1) },
+                    CustomAccessibilityAction(orloText(R.string.orlo_next_space_c31984)) { step(1) },
+                    CustomAccessibilityAction(orloText(R.string.orlo_previous_space_d708dd)) { step(-1) },
                 )
             },
         key = { spaces[it].syncId },
@@ -292,31 +294,31 @@ private fun StartButtons(
                         indication = null,
                         enabled = !searching,
                         role = Role.Button,
-                        onLongClickLabel = "More Options",
+                        onLongClickLabel = orloText(R.string.orlo_more_options_6285ce),
                         onLongClick = { menu = true },
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
                             browser.newTab()
                         },
                     )
-                    .semantics { contentDescription = if (incognito) "New Incognito Tab" else "New Tab" },
+                    .semantics { contentDescription = if (incognito) orloText(R.string.orlo_new_incognito_tab_1f1be3) else orloText(R.string.orlo_new_tab_b2f8fd) },
                 contentAlignment = Alignment.Center,
             ) {
                 Symbol(StartGlyphs.add, size = StartLayout.plusGlyph, tint = ink, modifier = Modifier.graphicsLayer { alpha = if (pressed) StartLayout.GLYPH_PRESSED_ALPHA else 1f })
             }
             DropdownMenu(expanded = menu && !searching, onDismissRequest = { menu = false }, shape = RoundedCornerShape(16.dp)) {
                 if (incognito) {
-                    DropdownMenuItem(text = { Text("New Tab") }, leadingIcon = { Symbol(ArdiaSymbols.plus) }, onClick = { menu = false; browser.newRegularTab() })
-                    DropdownMenuItem(text = { Text("New Incognito Tab") }, leadingIcon = { Symbol(ArdiaSymbols.eyes) }, onClick = { menu = false; browser.newTab() })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_new_tab_b2f8fd)) }, leadingIcon = { Symbol(ArdiaSymbols.plus) }, onClick = { menu = false; browser.newRegularTab() })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_new_incognito_tab_1f1be3)) }, leadingIcon = { Symbol(ArdiaSymbols.eyes) }, onClick = { menu = false; browser.newTab() })
                 } else {
-                    DropdownMenuItem(text = { Text("New Incognito Tab") }, leadingIcon = { Symbol(ArdiaSymbols.eyes) }, onClick = { menu = false; browser.newIncognitoTab() })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_new_incognito_tab_1f1be3)) }, leadingIcon = { Symbol(ArdiaSymbols.eyes) }, onClick = { menu = false; browser.newIncognitoTab() })
                 }
                 if (canReopen) {
-                    DropdownMenuItem(text = { Text("Reopen Closed Tab") }, leadingIcon = { Symbol(ArdiaSymbols.arrowUturnBackward) }, onClick = { menu = false; browser.reopenLastClosed() })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_reopen_closed_tab_c5a521)) }, leadingIcon = { Symbol(ArdiaSymbols.arrowUturnBackward) }, onClick = { menu = false; browser.reopenLastClosed() })
                 }
             }
         }
-        StartCircle(StartGlyphs.settings, "Settings", plate, ink, enabled = !searching) {
+        StartCircle(StartGlyphs.settings, orloText(R.string.orlo_settings_74a883), plate, ink, enabled = !searching) {
             haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
             browser.openSettings()
         }

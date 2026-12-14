@@ -1,5 +1,7 @@
 package com.ardia.android.sync
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import android.Manifest
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -92,16 +94,16 @@ fun SyncCodeScanner(sync: AndroidSync, onDone: () -> Unit) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDone) {
-                        Icon(ArdiaSymbols.xmark, contentDescription = "Close", tint = Color.White)
+                        Icon(ArdiaSymbols.xmark, contentDescription = orloText(R.string.orlo_close_7d9eb7), tint = Color.White)
                     }
-                    Text("Scan the code on your Mac", style = MaterialType.titleMedium, color = Color.White)
+                    Text(orloText(R.string.orlo_scan_the_code_on_your_mac_49c7d8), style = MaterialType.titleMedium, color = Color.White)
                 }
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     when (access) {
-                        CameraAccess.Denied -> Blocked("Ardia needs the camera to scan the code. You can turn it on in Settings, or type the 24 words instead.") {
-                            Button(onClick = { context.startActivity(CameraAccessCheck.appSettings(context)) }) { Text("Open Settings") }
+                        CameraAccess.Denied -> Blocked(orloText(R.string.orlo_orlo_needs_the_camera_to_scan_the_code_you_can_turn_493503)) {
+                            Button(onClick = { context.startActivity(CameraAccessCheck.appSettings(context)) }) { Text(orloText(R.string.orlo_open_settings_3f9401)) }
                         }
-                        CameraAccess.Unsupported -> Blocked("This phone’s camera isn’t available. Type the 24 words instead.")
+                        CameraAccess.Unsupported -> Blocked(orloText(R.string.orlo_this_phone_s_camera_isn_t_available_type_the_24_word_79b397))
                         else -> Unit
                     }
                 }
@@ -213,21 +215,21 @@ internal fun OrloPairingScanner(origin: String, onCode: (OrloPairingCode) -> Uni
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDone) {
-                        Icon(ArdiaSymbols.xmark, contentDescription = "Close", tint = Color.White)
+                        Icon(ArdiaSymbols.xmark, contentDescription = orloText(R.string.orlo_close_7d9eb7), tint = Color.White)
                     }
-                    Text("Scan the code from Orlo on your Mac", color = Color.White)
+                    Text(orloText(R.string.orlo_scan_the_code_from_orlo_on_your_mac_cb6b01), color = Color.White)
                 }
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     when (access) {
                         CameraAccess.Ready -> Box(Modifier.size(248.dp).border(3.dp, Color.White, RoundedCornerShape(28.dp)))
-                        CameraAccess.Denied -> Blocked("Allow camera access to scan the Mac's pairing code.") {
-                            Button(onClick = { context.startActivity(CameraAccessCheck.appSettings(context)) }) { Text("Open Settings") }
+                        CameraAccess.Denied -> Blocked(orloText(R.string.orlo_allow_camera_access_to_scan_the_mac_s_pairing_code_027186)) {
+                            Button(onClick = { context.startActivity(CameraAccessCheck.appSettings(context)) }) { Text(orloText(R.string.orlo_open_settings_3f9401)) }
                         }
-                        CameraAccess.Unsupported -> Blocked("This phone's camera is unavailable.")
+                        CameraAccess.Unsupported -> Blocked(orloText(R.string.orlo_this_phone_s_camera_is_unavailable_540326))
                         else -> Unit
                     }
                 }
-                if (rejected) Text("This code isn't for the Orlo server saved on this phone.", color = Color.White)
+                if (rejected) Text(orloText(R.string.orlo_this_code_isn_t_for_the_orlo_server_saved_on_this_ph_0a9c4e), color = Color.White)
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.ardia.android.ui
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -262,7 +264,7 @@ fun TabDeck(browser: Browser) {
                     onRename = renameFolder,
                     onDissolve = dissolveFolder,
                 )
-                DeckSearch(query, { query = it }, if (restrictedToGroups && folder == null) "Search Tab Groups" else "Search Tabs")
+                DeckSearch(query, { query = it }, if (restrictedToGroups && folder == null) orloText(R.string.orlo_search_tab_groups_d8f9fe) else orloText(R.string.orlo_search_tabs_ee3c6a))
                 if (!incognito) {
                     DeckSectionPicker(
                         state = sections,
@@ -346,26 +348,26 @@ fun TabDeck(browser: Browser) {
     }
     if (!incognito) {
         when (val shown = prompt) {
-            is GroupPrompt.New -> DeckNameDialog("New Tab Group", "", { prompt = null }) { name ->
+            is GroupPrompt.New -> DeckNameDialog(orloText(R.string.orlo_new_tab_group_06fc7c), "", { prompt = null }) { name ->
                 browser.tabFolders.create(name, shown.tabId)?.let { folderId = it }
                 prompt = null
             }
-            is GroupPrompt.Rename -> DeckNameDialog("Rename Tab Group", shown.group.name, { prompt = null }) { name ->
+            is GroupPrompt.Rename -> DeckNameDialog(orloText(R.string.orlo_rename_tab_group_da3068), shown.group.name, { prompt = null }) { name ->
                 browser.tabFolders.rename(shown.group.id, name)
                 prompt = null
             }
             is GroupPrompt.Dissolve -> AlertDialog(
                 onDismissRequest = { prompt = null },
-                title = { Text("Ungroup tabs?") },
-                text = { Text("The group is removed. Its tabs stay open.") },
+                title = { Text(orloText(R.string.orlo_ungroup_tabs_98ec9c)) },
+                text = { Text(orloText(R.string.orlo_the_group_is_removed_its_tabs_stay_open_1786f3)) },
                 confirmButton = {
                     TextButton(onClick = {
                         if (folderId == shown.group.id) folderId = null
                         browser.tabFolders.unfolder(shown.group.id)
                         prompt = null
-                    }) { Text("Ungroup") }
+                    }) { Text(orloText(R.string.orlo_ungroup_b57ef4)) }
                 },
-                dismissButton = { TextButton(onClick = { prompt = null }) { Text("Cancel") } },
+                dismissButton = { TextButton(onClick = { prompt = null }) { Text(orloText(R.string.orlo_cancel_19766e)) } },
             )
             null -> Unit
         }
@@ -373,14 +375,14 @@ fun TabDeck(browser: Browser) {
     if (!incognito) {
         when (val shown = sectionPrompt) {
             SectionPrompt.New -> DeckNameDialog(
-                "New Section", "", { sectionPrompt = null }, fieldLabel = "Section Name",
+                orloText(R.string.orlo_new_section_6394c7), "", { sectionPrompt = null }, fieldLabel = orloText(R.string.orlo_section_name_32fe9f),
                 existingNames = sections.sections.map { it.name },
             ) { name ->
                 browser.createSection(name)?.let { folderId = null }
                 sectionPrompt = null
             }
             is SectionPrompt.Rename -> DeckNameDialog(
-                "Rename Section", shown.section.name, { sectionPrompt = null }, fieldLabel = "Section Name",
+                orloText(R.string.orlo_rename_section_eaf0e4), shown.section.name, { sectionPrompt = null }, fieldLabel = orloText(R.string.orlo_section_name_32fe9f),
                 existingNames = sections.sections.filterNot { it.id == shown.section.id }.map { it.name },
             ) { name ->
                 browser.tabSections.rename(shown.section.id, name)
@@ -388,16 +390,16 @@ fun TabDeck(browser: Browser) {
             }
             is SectionPrompt.Remove -> AlertDialog(
                 onDismissRequest = { sectionPrompt = null },
-                title = { Text("Remove section?") },
-                text = { Text("Its tabs move to the default environment. Website sessions do not move with them.") },
+                title = { Text(orloText(R.string.orlo_remove_section_7f2ebf)) },
+                text = { Text(orloText(R.string.orlo_its_tabs_move_to_the_default_environment_website_ses_8a3628)) },
                 confirmButton = {
                     TextButton(onClick = {
                         folderId = null
                         browser.removeSection(shown.section.id)
                         sectionPrompt = null
-                    }) { Text("Remove Section") }
+                    }) { Text(orloText(R.string.orlo_remove_section_e97824)) }
                 },
-                dismissButton = { TextButton(onClick = { sectionPrompt = null }) { Text("Cancel") } },
+                dismissButton = { TextButton(onClick = { sectionPrompt = null }) { Text(orloText(R.string.orlo_cancel_19766e)) } },
             )
             is SectionPrompt.Assign -> AssignSectionDialog(
                 tab = shown.tab,
@@ -440,7 +442,7 @@ private fun DeckToolbar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (folder != null) {
-            BarIconButton(ArdiaSymbols.chevronLeft, "Back to Tab Groups", onBack)
+            BarIconButton(ArdiaSymbols.chevronLeft, orloText(R.string.orlo_back_to_tab_groups_87682d), onBack)
             Text(
                 folder.name,
                 modifier = Modifier.weight(1f),
@@ -451,10 +453,10 @@ private fun DeckToolbar(
             )
         }
         val addLabel = when {
-            folder != null -> "New Tab in ${folder.name}"
-            groupsOnly -> "New Tab Group"
-            incognito -> "New Incognito Tab"
-            else -> "New Tab"
+            folder != null -> orloText(R.string.orlo_new_tab_in_558b15, folder.name)
+            groupsOnly -> orloText(R.string.orlo_new_tab_group_06fc7c)
+            incognito -> orloText(R.string.orlo_new_incognito_tab_1f1be3)
+            else -> orloText(R.string.orlo_new_tab_b2f8fd)
         }
         Surface(color = scheme.primaryContainer, shape = RoundedCornerShape(16.dp)) {
             BarIconButton(ArdiaSymbols.plus, addLabel, onAdd, tint = scheme.onPrimaryContainer)
@@ -469,7 +471,7 @@ private fun DeckToolbar(
                         .selectableGroup(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    DeckModeButton(label = "Tabs, $count", active = !incognito && !groupsOnly, onSelect = onRegular) {
+                    DeckModeButton(label = orloText(R.string.orlo_tabs_1610e2, count), active = !incognito && !groupsOnly, onSelect = onRegular) {
                         Box(
                             Modifier.size(26.dp),
                             contentAlignment = Alignment.Center,
@@ -477,38 +479,38 @@ private fun DeckToolbar(
                             Text(tabCountLabel(count), style = MaterialType.labelLarge, color = scheme.onSurface)
                         }
                     }
-                    DeckModeButton("Tab Groups", !incognito && groupsOnly, onGroups) {
+                    DeckModeButton(orloText(R.string.orlo_tab_groups_3ab595), !incognito && groupsOnly, onGroups) {
                         Symbol(ArdiaSymbols.folderFill, tint = scheme.onSurface)
                     }
-                    DeckModeButton("Incognito Tabs, $privateCount", incognito, onPrivate) {
+                    DeckModeButton(orloText(R.string.orlo_incognito_tabs_4de8f0, privateCount), incognito, onPrivate) {
                         Symbol(ArdiaSymbols.eyes, tint = scheme.onSurface)
                     }
                 }
             }
         }
         Box {
-            BarIconButton(ArdiaSymbols.ellipsis, "Tab Manager Menu", { menu = true }, modifier = Modifier.rotate(90f))
+            BarIconButton(ArdiaSymbols.ellipsis, orloText(R.string.orlo_tab_manager_menu_080456), { menu = true }, modifier = Modifier.rotate(90f))
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 if (folder != null) {
-                    DropdownMenuItem(text = { Text("Rename Group") }, onClick = { menu = false; onRename(folder) })
-                    DropdownMenuItem(text = { Text("Ungroup Tabs") }, onClick = { menu = false; onDissolve(folder) })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_rename_group_42096a)) }, onClick = { menu = false; onRename(folder) })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_ungroup_tabs_7ad2a0)) }, onClick = { menu = false; onDissolve(folder) })
                 } else {
                     if (incognito) {
-                        DropdownMenuItem(text = { Text("Close All Incognito Tabs") }, onClick = { menu = false; browser.closeIncognito() }, enabled = privateCount > 0)
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_close_all_incognito_tabs_e87515)) }, onClick = { menu = false; browser.closeIncognito() }, enabled = privateCount > 0)
                     } else {
-                        DropdownMenuItem(text = { Text("New Tab Group") }, onClick = { menu = false; onNewFolder() })
-                        DropdownMenuItem(text = { Text("New Incognito Tab") }, onClick = { menu = false; browser.newIncognitoTab() })
-                        DropdownMenuItem(text = { Text("Reopen Closed Tab") }, onClick = { menu = false; browser.reopenLastClosed() }, enabled = canReopen)
-                        DropdownMenuItem(text = { Text("Close All Tabs") }, onClick = { menu = false; browser.closeAll() }, enabled = count > 0 && canCloseAllRegular)
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_new_tab_group_06fc7c)) }, onClick = { menu = false; onNewFolder() })
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_new_incognito_tab_1f1be3)) }, onClick = { menu = false; browser.newIncognitoTab() })
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_reopen_closed_tab_c5a521)) }, onClick = { menu = false; browser.reopenLastClosed() }, enabled = canReopen)
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_close_all_tabs_8ef6db)) }, onClick = { menu = false; browser.closeAll() }, enabled = count > 0 && canCloseAllRegular)
                         HorizontalDivider()
-                        DropdownMenuItem(text = { Text("Archive") }, onClick = { menu = false; browser.openArchive() })
-                        DropdownMenuItem(text = { Text("History") }, onClick = { menu = false; browser.openLibrary(LibrarySection.History) })
-                        DropdownMenuItem(text = { Text("Saved Links") }, onClick = { menu = false; browser.openSavedLinks() })
-                        DropdownMenuItem(text = { Text("Bookmarks") }, onClick = { menu = false; browser.openLibrary(LibrarySection.Bookmarks) })
-                        DropdownMenuItem(text = { Text("Downloads") }, onClick = { menu = false; browser.openLibrary(LibrarySection.Downloads) })
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_archive_66f480)) }, onClick = { menu = false; browser.openArchive() })
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_history_0e7696)) }, onClick = { menu = false; browser.openLibrary(LibrarySection.History) })
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_saved_links_527bc6)) }, onClick = { menu = false; browser.openSavedLinks() })
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_bookmarks_96316f)) }, onClick = { menu = false; browser.openLibrary(LibrarySection.Bookmarks) })
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_downloads_d5fdc1)) }, onClick = { menu = false; browser.openLibrary(LibrarySection.Downloads) })
                     }
                     HorizontalDivider()
-                    DropdownMenuItem(text = { Text("Settings") }, onClick = { menu = false; browser.openSettings() })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_settings_74a883)) }, onClick = { menu = false; browser.openSettings() })
                 }
             }
         }
@@ -556,7 +558,7 @@ private fun DeckSearch(query: String, onChange: (String) -> Unit, label: String)
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
             )
         }
-        if (query.isNotEmpty()) BarIconButton(ArdiaSymbols.xmark, "Clear Tab Search", { onChange("") }, size = 17.dp)
+        if (query.isNotEmpty()) BarIconButton(ArdiaSymbols.xmark, orloText(R.string.orlo_clear_tab_search_0f515a), { onChange("") }, size = 17.dp)
     }
 }
 
@@ -577,7 +579,7 @@ private fun DeckTabCard(
     onDrop: (DeckTabDrop) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val title = tab.title.ifBlank { shownHost(tab.url).ifBlank { "Untitled Tab" } }
+    val title = tab.title.ifBlank { shownHost(tab.url).ifBlank { orloText(R.string.orlo_untitled_tab_d7aa73) } }
     val current = folders.firstOrNull { tab.id in it.tabIds }
     var menu by remember { mutableStateOf(false) }
     val color = if (active) scheme.primaryContainer else scheme.surfaceContainerHigh
@@ -608,7 +610,7 @@ private fun DeckTabCard(
                 if (tab.isPrivate) Symbol(ArdiaSymbols.eyes, size = 16.dp, tint = ink) else Favicon(tab.faviconUrl, tab.url, 18.dp)
                 Text(title, style = MaterialType.labelLarge, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            BarIconButton(ArdiaSymbols.xmark, "Close Tab: $title", { browser.closeTab(tab.id) }, tint = ink, size = 16.dp)
+            BarIconButton(ArdiaSymbols.xmark, orloText(R.string.orlo_close_tab_ba38aa, title), { browser.closeTab(tab.id) }, tint = ink, size = 16.dp)
         }
         Box(
             Modifier
@@ -622,19 +624,19 @@ private fun DeckTabCard(
             DeckPreview(browser, tab, pictureRevision)
             if (!tab.isPrivate) {
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Move to New Group") }, onClick = { menu = false; onNewFolder() })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_move_to_new_group_960ef6)) }, onClick = { menu = false; onNewFolder() })
                     folders.filter { it.id != current?.id }.forEach { folder ->
                         DropdownMenuItem(
-                            text = { Text("Move to ${folder.name}", maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                            text = { Text(orloText(R.string.orlo_move_to_f620d9, folder.name), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                             onClick = { menu = false; browser.tabFolders.move(tab.id, folder.id) },
                         )
                     }
                     if (current != null) {
-                        DropdownMenuItem(text = { Text("Remove from Group") }, onClick = { menu = false; browser.tabFolders.move(tab.id, null) })
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_remove_from_group_227d03)) }, onClick = { menu = false; browser.tabFolders.move(tab.id, null) })
                     }
                     if (canAssignSection) {
                         HorizontalDivider()
-                        DropdownMenuItem(text = { Text("Move to Section") }, onClick = { menu = false; onAssignSection() })
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_move_to_section_64dcd4)) }, onClick = { menu = false; onAssignSection() })
                     }
                 }
             }
@@ -656,7 +658,7 @@ private fun DeckGroupCard(
     val scheme = MaterialTheme.colorScheme
     val color = if (active) scheme.primaryContainer else scheme.secondaryContainer
     val ink = if (active) scheme.onPrimaryContainer else scheme.onSecondaryContainer
-    val count = if (group.tabs.size == 1) "1 tab" else "${group.tabs.size} tabs"
+    val count = if (group.tabs.size == 1) orloText(R.string.orlo_1_tab_ed36be) else orloText(R.string.orlo_tabs_7240fd, group.tabs.size)
     var menu by remember { mutableStateOf(false) }
     val target = dragState.targetKey == group.key
     DeckCardSurface(
@@ -673,7 +675,7 @@ private fun DeckGroupCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                Modifier.weight(1f).fillMaxHeight().combinedClickable(role = Role.Button, onClickLabel = "Open Tab Group", onClick = onOpen),
+                Modifier.weight(1f).fillMaxHeight().combinedClickable(role = Role.Button, onClickLabel = orloText(R.string.orlo_open_tab_group_f6ffad), onClick = onOpen),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -684,10 +686,10 @@ private fun DeckGroupCard(
                 }
             }
             Box {
-                BarIconButton(ArdiaSymbols.ellipsis, "Options for ${group.folder.name}", { menu = true }, modifier = Modifier.rotate(90f), tint = ink, size = 16.dp)
+                BarIconButton(ArdiaSymbols.ellipsis, orloText(R.string.orlo_options_for_8a6055, group.folder.name), { menu = true }, modifier = Modifier.rotate(90f), tint = ink, size = 16.dp)
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Rename Group") }, onClick = { menu = false; onRename() })
-                    DropdownMenuItem(text = { Text("Ungroup Tabs") }, onClick = { menu = false; onDissolve() })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_rename_group_42096a)) }, onClick = { menu = false; onRename() })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_ungroup_tabs_7ad2a0)) }, onClick = { menu = false; onDissolve() })
                 }
             }
         }
@@ -697,7 +699,7 @@ private fun DeckGroupCard(
                 .weight(1f)
                 .padding(start = 4.dp, end = 4.dp, bottom = 4.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .combinedClickable(role = Role.Button, onClickLabel = "Open Tab Group", onClick = onOpen)
+                .combinedClickable(role = Role.Button, onClickLabel = orloText(R.string.orlo_open_tab_group_f6ffad), onClick = onOpen)
                 .semantics { contentDescription = "${group.folder.name}, $count"; selected = active },
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -783,7 +785,7 @@ private fun DeckPreview(browser: Browser, tab: Tab, pictureRevision: Long, minia
             Favicon(tab.faviconUrl, tab.url, 24.dp)
         }
     } else {
-        TabFace(tab, tab.title.ifBlank { shownHost(tab.url).ifBlank { "Untitled Tab" } }, tone)
+        TabFace(tab, tab.title.ifBlank { shownHost(tab.url).ifBlank { orloText(R.string.orlo_untitled_tab_d7aa73) } }, tone)
     }
 }
 
@@ -810,7 +812,7 @@ private fun DeckNameDialog(
     title: String,
     initial: String,
     onDismiss: () -> Unit,
-    fieldLabel: String = "Group Name",
+    fieldLabel: String = orloText(R.string.orlo_group_name_8e7526),
     existingNames: List<String> = emptyList(),
     onConfirm: (String) -> Unit,
 ) {
@@ -825,13 +827,13 @@ private fun DeckNameDialog(
                 onValueChange = { name = it.take(80) },
                 label = { Text(fieldLabel) },
                 isError = duplicate,
-                supportingText = if (duplicate) ({ Text("This name is already in use.") }) else null,
+                supportingText = if (duplicate) ({ Text(orloText(R.string.orlo_this_name_is_already_in_use_b1912f)) }) else null,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
         },
-        confirmButton = { TextButton(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank() && !duplicate) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank() && !duplicate) { Text(orloText(R.string.orlo_save_1509f5)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(orloText(R.string.orlo_cancel_19766e)) } },
     )
 }
 
@@ -853,7 +855,7 @@ private fun DeckSectionPicker(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DeckSectionPill("All Tabs", null, current == null, dragState) { onSelect(null) }
+        DeckSectionPill(orloText(R.string.orlo_all_tabs_c1310e), null, current == null, dragState) { onSelect(null) }
         Row(
             Modifier.weight(1f).clipToBounds().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -866,19 +868,19 @@ private fun DeckSectionPicker(
             }
         }
         Box {
-            BarIconButton(ArdiaSymbols.ellipsis, "Manage Sections", { open = true }, size = 17.dp)
+            BarIconButton(ArdiaSymbols.ellipsis, orloText(R.string.orlo_manage_sections_5c2d58), { open = true }, size = 17.dp)
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 DropdownMenuItem(
-                    text = { Text("New Section") },
+                    text = { Text(orloText(R.string.orlo_new_section_6394c7)) },
                     onClick = { open = false; onCreate() },
                     enabled = state.sections.size < TabSectionState.MAX_SECTIONS,
                 )
                 if (canAssign && state.sections.isNotEmpty()) {
-                    DropdownMenuItem(text = { Text("Move Current Tab to Section") }, onClick = { open = false; onAssign() })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_move_current_tab_to_section_d8b76c)) }, onClick = { open = false; onAssign() })
                 }
                 if (current != null) {
-                    DropdownMenuItem(text = { Text("Rename Section") }, onClick = { open = false; onRename(current) })
-                    DropdownMenuItem(text = { Text("Remove Section") }, onClick = { open = false; onRemove(current) })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_rename_section_eaf0e4)) }, onClick = { open = false; onRename(current) })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_remove_section_e97824)) }, onClick = { open = false; onRemove(current) })
                 }
             }
         }
@@ -910,11 +912,11 @@ private fun AssignSectionDialog(tab: Tab, state: TabSectionState, onDismiss: () 
     val selected = state.assignments[tab.id]
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Move Tab to Section") },
+        title = { Text(orloText(R.string.orlo_move_tab_to_section_e3943e)) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
                 DropdownMenuItem(
-                    text = { Text("No Section") },
+                    text = { Text(orloText(R.string.orlo_no_section_78acb7)) },
                     trailingIcon = if (selected == null) ({ Symbol(ArdiaSymbols.checkmark) }) else null,
                     onClick = { onSelect(null) },
                 )
@@ -927,7 +929,7 @@ private fun AssignSectionDialog(tab: Tab, state: TabSectionState, onDismiss: () 
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(orloText(R.string.orlo_cancel_19766e)) } },
     )
 }
 
@@ -935,12 +937,12 @@ private fun AssignSectionDialog(tab: Tab, state: TabSectionState, onDismiss: () 
 private fun DeckEmpty(searching: Boolean, incognito: Boolean, groupsOnly: Boolean, inFolder: Boolean, inSection: Boolean, onArchive: () -> Unit, onAdd: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val title = when {
-        searching -> "No Results"
-        inFolder -> "No Tabs in This Group"
-        groupsOnly -> "No Tab Groups"
-        inSection -> "No Tabs in This Section"
-        incognito -> "No Incognito Tabs"
-        else -> "No Open Tabs"
+        searching -> orloText(R.string.orlo_no_results_ed805f)
+        inFolder -> orloText(R.string.orlo_no_tabs_in_this_group_208f8f)
+        groupsOnly -> orloText(R.string.orlo_no_tab_groups_ad881f)
+        inSection -> orloText(R.string.orlo_no_tabs_in_this_section_4af44d)
+        incognito -> orloText(R.string.orlo_no_incognito_tabs_6c1260)
+        else -> orloText(R.string.orlo_no_open_tabs_1759fb)
     }
     Column(
         modifier,
@@ -950,11 +952,11 @@ private fun DeckEmpty(searching: Boolean, incognito: Boolean, groupsOnly: Boolea
         Text(title, style = MaterialType.titleLarge, color = scheme.onSurface, textAlign = TextAlign.Center)
         if (!searching) {
             when {
-                inFolder -> TextButton(onClick = onAdd) { Text("New Tab in Group") }
-                groupsOnly -> TextButton(onClick = onAdd) { Text("New Tab Group") }
-                inSection -> TextButton(onClick = onAdd) { Text("New Tab in Section") }
-                incognito -> Text("Private tabs appear here only.", style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                else -> TextButton(onClick = onArchive) { Text("Open Archive") }
+                inFolder -> TextButton(onClick = onAdd) { Text(orloText(R.string.orlo_new_tab_in_group_82c4b4)) }
+                groupsOnly -> TextButton(onClick = onAdd) { Text(orloText(R.string.orlo_new_tab_group_06fc7c)) }
+                inSection -> TextButton(onClick = onAdd) { Text(orloText(R.string.orlo_new_tab_in_section_340dfc)) }
+                incognito -> Text(orloText(R.string.orlo_private_tabs_appear_here_only_487957), style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                else -> TextButton(onClick = onArchive) { Text(orloText(R.string.orlo_open_archive_907929)) }
             }
         }
     }

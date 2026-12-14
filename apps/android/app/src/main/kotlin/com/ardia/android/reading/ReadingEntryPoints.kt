@@ -1,5 +1,7 @@
 package com.ardia.android.reading
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -70,9 +72,9 @@ fun ReadingMenuRows(reading: Reading, page: Page?, dismiss: (() -> Unit) -> Unit
     val summariesOn by reading.choices.summariesOn.collectAsState()
     val state = page?.state?.collectAsState()?.value
     val readable = page != null && state != null && BrowserUrl.isWeb(state.url) && state.failure == null
-    MenuRow(ArdiaSymbols.docPlaintext, "Reader", enabled = readable) { dismiss { page?.let(reading::openReader) } }
+    MenuRow(ArdiaSymbols.docPlaintext, orloText(R.string.orlo_reader_d85542), enabled = readable) { dismiss { page?.let(reading::openReader) } }
     if (summariesOn) {
-        MenuRow(ArdiaSymbols.sparkles, "Summarize Page", enabled = readable && state?.isLoading == false) {
+        MenuRow(ArdiaSymbols.sparkles, orloText(R.string.orlo_summarize_page_1d1b42), enabled = readable && state?.isLoading == false) {
             dismiss { page?.let { reading.summarize(it, PageSummary.Trigger.Menu) } }
         }
     }
@@ -96,9 +98,9 @@ fun BrowseForMeRow(query: String, isPrivate: Boolean, onBrowse: () -> Unit, modi
     ) {
         Symbol(ArdiaSymbols.sparkles, tint = scheme.onSecondaryContainer)
         Column(Modifier.weight(1f)) {
-            Text("Browse for Me", style = MaterialType.bodyLarge, color = scheme.onSecondaryContainer)
+            Text(orloText(R.string.orlo_browse_for_me_4e7957), style = MaterialType.bodyLarge, color = scheme.onSecondaryContainer)
             Text(
-                if (isPrivate) "Reads the web for “$typed” and stays on this phone" else "Reads the web for “$typed” and writes an answer",
+                if (isPrivate) orloText(R.string.orlo_reads_the_web_for_and_stays_on_this_phone_a07950, typed) else orloText(R.string.orlo_reads_the_web_for_and_writes_an_answer_f87c8a, typed),
                 style = MaterialType.bodyMedium,
                 color = scheme.onSecondaryContainer.copy(alpha = 0.8f),
                 maxLines = 1,
@@ -119,19 +121,19 @@ fun ReadingSettings(reading: Reading) {
     LaunchedEffect(reading) { readiness = reading.modelReadiness() }
     SettingsCard {
         SettingsLine(
-            title = "Pinch to Summarize",
-            detail = "Pinch in on a page, or use Summarize Page in the menu, for a short summary.",
+            title = orloText(R.string.orlo_pinch_to_summarize_011f30),
+            detail = orloText(R.string.orlo_pinch_in_on_a_page_or_use_summarize_page_in_the_menu_c5efac),
             onClick = { reading.turnSummaries(!summariesOn) },
         ) { Switch(checked = summariesOn, onCheckedChange = reading::turnSummaries) }
     }
-    Text("Write summaries with", modifier = Modifier.padding(start = 32.dp, top = 16.dp, bottom = 8.dp), style = MaterialType.titleSmall, color = scheme.primary)
+    Text(orloText(R.string.orlo_write_summaries_with_5778f1), modifier = Modifier.padding(start = 32.dp, top = 16.dp, bottom = 8.dp), style = MaterialType.titleSmall, color = scheme.primary)
     SettingsCard {
-        SettingsLine(title = "This phone", detail = modelDetail(reading.model.name, readiness), enabled = summariesOn, onClick = { reading.chooseWriter(SummaryWriterChoice.OnDevice) }) {
+        SettingsLine(title = orloText(R.string.orlo_this_phone_154bf5), detail = modelDetail(reading.model.name, readiness), enabled = summariesOn, onClick = { reading.chooseWriter(SummaryWriterChoice.OnDevice) }) {
             RadioButton(selected = writer == SummaryWriterChoice.OnDevice, onClick = { reading.chooseWriter(SummaryWriterChoice.OnDevice) }, enabled = summariesOn)
         }
         SettingsLine(
             title = "ChatGPT",
-            detail = if (cloudConnected) "Uses your ChatGPT plan. Incognito pages still stay on this phone unless you ask." else "Connect ChatGPT to use your plan.",
+            detail = if (cloudConnected) orloText(R.string.orlo_uses_your_chatgpt_plan_incognito_pages_still_stay_on_40e160) else orloText(R.string.orlo_connect_chatgpt_to_use_your_plan_d7e243),
             enabled = summariesOn && cloudConnected,
             onClick = { reading.chooseWriter(SummaryWriterChoice.ChatGPT) },
         ) {
@@ -139,7 +141,7 @@ fun ReadingSettings(reading: Reading) {
         }
     }
     Text(
-        "When no model can write, Ardia shows the page’s own key lines instead. Browse for Me reads pages without your cookies or logins.",
+        orloText(R.string.orlo_when_no_model_can_write_orlo_shows_the_page_s_own_ke_532486),
         modifier = Modifier.padding(horizontal = 32.dp, vertical = 12.dp),
         style = MaterialType.bodySmall,
         color = scheme.onSurfaceVariant,
@@ -147,9 +149,9 @@ fun ReadingSettings(reading: Reading) {
 }
 
 private fun modelDetail(name: String, readiness: ModelReadiness?): String = when (readiness) {
-    null -> "Checking $name…"
-    ModelReadiness.Ready -> "$name is ready. Nothing leaves the phone."
-    is ModelReadiness.Missing -> if (readiness.isDownloading) "$name is downloading. Until then, you’ll see the page’s key lines." else "${readiness.reason}. You’ll see the page’s key lines instead."
+    null -> orloText(R.string.orlo_checking_16e2ee, name)
+    ModelReadiness.Ready -> orloText(R.string.orlo_is_ready_nothing_leaves_the_phone_c3c8f4, name)
+    is ModelReadiness.Missing -> if (readiness.isDownloading) orloText(R.string.orlo_is_downloading_until_then_you_ll_see_the_page_s_key_9f12ba, name) else orloText(R.string.orlo_you_ll_see_the_page_s_key_lines_instead_218a67, readiness.reason)
 }
 
 @Composable

@@ -1,5 +1,8 @@
 package com.ardia.android.ui
 
+import com.ardia.android.R
+import com.ardia.android.orloQuantity
+import com.ardia.android.orloText
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -181,7 +184,7 @@ fun PageBar(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = ripple(bounded = false, radius = 20.dp),
                     )
-                    .semantics { contentDescription = "Tabs, ${model.tabCount} ${if (model.tabCount == 1) "tab" else "tabs"}" },
+                    .semantics { contentDescription = orloQuantity(R.plurals.orlo_tab_count_accessibility, model.tabCount, model.tabCount) },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -203,11 +206,11 @@ fun PageBar(
                     })
                 }
                 if (recentTabs.isNotEmpty()) HorizontalDivider()
-                DropdownMenuItem(text = { Text(if (model.isPrivate) "New Incognito Tab" else "New Tab") }, leadingIcon = { Symbol(ArdiaSymbols.plus) }, onClick = {
+                DropdownMenuItem(text = { Text(if (model.isPrivate) orloText(R.string.orlo_new_incognito_tab_1f1be3) else orloText(R.string.orlo_new_tab_b2f8fd)) }, leadingIcon = { Symbol(ArdiaSymbols.plus) }, onClick = {
                     tabsMenu = false
                     onNewTab()
                 })
-                DropdownMenuItem(text = { Text("Close Tab") }, leadingIcon = { Symbol(ArdiaSymbols.xmark) }, onClick = {
+                DropdownMenuItem(text = { Text(orloText(R.string.orlo_close_tab_f27189)) }, leadingIcon = { Symbol(ArdiaSymbols.xmark) }, onClick = {
                     tabsMenu = false
                     onCloseTab()
                 })
@@ -246,7 +249,7 @@ fun PageBar(
                         onMenu()
                     },
                 )
-                .semantics { contentDescription = "Address, ${model.host}" },
+                .semantics { contentDescription = orloText(R.string.orlo_address_1e8844, model.host) },
         ) {
             LoadWash(model.progress, model.loading, Modifier.matchParentSize())
             Row(
@@ -263,12 +266,12 @@ fun PageBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                BarIconButton(ArdiaSymbols.ellipsis, "Page Menu", onMenu, size = Bar.fieldIcon, modifier = Modifier.rotate(90f), width = 40.dp)
+                BarIconButton(ArdiaSymbols.ellipsis, orloText(R.string.orlo_page_menu_2b7757), onMenu, size = Bar.fieldIcon, modifier = Modifier.rotate(90f), width = 40.dp)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BarIconButton(ArdiaSymbols.chevronLeft, "Back", onBack, enabled = model.canGoBack, width = if (model.canGoForward) 40.dp else Bar.touchTarget)
-            if (model.canGoForward) BarIconButton(ArdiaSymbols.chevronRight, "Forward", onForward, width = 40.dp)
+            BarIconButton(ArdiaSymbols.chevronLeft, orloText(R.string.orlo_back_76900f), onBack, enabled = model.canGoBack, width = if (model.canGoForward) 40.dp else Bar.touchTarget)
+            if (model.canGoForward) BarIconButton(ArdiaSymbols.chevronRight, orloText(R.string.orlo_forward_f1c65e), onForward, width = 40.dp)
         }
     }
 }
@@ -300,7 +303,7 @@ fun BarPill(model: PageBarModel, onExpand: () -> Unit, onMenu: () -> Unit, modif
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onMenu()
                 })
-                .semantics { contentDescription = "Show Toolbar, ${model.host}" },
+                .semantics { contentDescription = orloText(R.string.orlo_show_toolbar_6db611, model.host) },
         ) {
             LoadWash(model.progress, model.loading, Modifier.matchParentSize())
             Row(
@@ -396,13 +399,13 @@ fun DeckBar(
                             incognitoMenu = true
                         }) else null,
                     )
-                    .semantics { contentDescription = "Incognito, ${if (incognito) "On" else "Off"}" },
+                    .semantics { contentDescription = orloText(if (incognito) R.string.orlo_incognito_on_d89c29 else R.string.orlo_incognito_off_844163) },
                 contentAlignment = Alignment.Center,
             ) {
                 Symbol(ArdiaSymbols.eyes, tint = if (incognito) scheme.primary else scheme.onSurfaceVariant)
             }
             DropdownMenu(expanded = incognitoMenu, onDismissRequest = { incognitoMenu = false }, shape = RoundedCornerShape(16.dp)) {
-                DropdownMenuItem(text = { Text("Close Incognito Tabs", color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.xmark, tint = scheme.error) }, onClick = {
+                DropdownMenuItem(text = { Text(orloText(R.string.orlo_close_incognito_tabs_ac8e09), color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.xmark, tint = scheme.error) }, onClick = {
                     incognitoMenu = false
                     onCloseIncognito()
                 })
@@ -420,7 +423,7 @@ fun DeckBar(
         ) {
             Symbol(ArdiaSymbols.magnifyingglass, tint = scheme.onSurfaceVariant)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) Text("Search Tabs", style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1)
+                if (query.isEmpty()) Text(orloText(R.string.orlo_search_tabs_ee3c6a), style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1)
                 BasicTextField(
                     value = query,
                     onValueChange = onQuery,
@@ -429,10 +432,10 @@ fun DeckBar(
                     cursorBrush = SolidColor(scheme.secondary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { }),
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Search Tabs" },
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = orloText(R.string.orlo_search_tabs_ee3c6a) },
                 )
             }
-            if (query.isNotEmpty()) BarIconButton(ArdiaSymbols.xmark, "Clear Text", { onQuery("") }, width = 40.dp)
+            if (query.isNotEmpty()) BarIconButton(ArdiaSymbols.xmark, orloText(R.string.orlo_clear_text_9d9389), { onQuery("") }, width = 40.dp)
         }
         Box {
             Box(
@@ -443,19 +446,19 @@ fun DeckBar(
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         plusMenu = true
                     })
-                    .semantics { contentDescription = if (incognito) "New Incognito Tab" else "New Tab" },
+                    .semantics { contentDescription = if (incognito) orloText(R.string.orlo_new_incognito_tab_1f1be3) else orloText(R.string.orlo_new_tab_b2f8fd) },
                 contentAlignment = Alignment.Center,
             ) {
                 Symbol(ArdiaSymbols.plus, tint = scheme.onSurfaceVariant)
             }
             DropdownMenu(expanded = plusMenu, onDismissRequest = { plusMenu = false }, shape = RoundedCornerShape(16.dp)) {
                 if (incognito) {
-                    DropdownMenuItem(text = { Text("New Tab") }, leadingIcon = { Symbol(ArdiaSymbols.plus) }, onClick = { plusMenu = false; onNewRegularTab() })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_new_tab_b2f8fd)) }, leadingIcon = { Symbol(ArdiaSymbols.plus) }, onClick = { plusMenu = false; onNewRegularTab() })
                 } else {
-                    DropdownMenuItem(text = { Text("New Incognito Tab") }, leadingIcon = { Symbol(ArdiaSymbols.eyes) }, onClick = { plusMenu = false; onNewIncognitoTab() })
+                    DropdownMenuItem(text = { Text(orloText(R.string.orlo_new_incognito_tab_1f1be3)) }, leadingIcon = { Symbol(ArdiaSymbols.eyes) }, onClick = { plusMenu = false; onNewIncognitoTab() })
                 }
-                if (canReopen && !incognito) DropdownMenuItem(text = { Text("Reopen Closed Tab") }, leadingIcon = { Symbol(ArdiaSymbols.arrowUturnBackward) }, onClick = { plusMenu = false; onReopen() })
-                DropdownMenuItem(text = { Text(if (incognito) "Close All Incognito Tabs" else "Close All Tabs", color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.xmark, tint = scheme.error) }, onClick = { plusMenu = false; onCloseAll() })
+                if (canReopen && !incognito) DropdownMenuItem(text = { Text(orloText(R.string.orlo_reopen_closed_tab_c5a521)) }, leadingIcon = { Symbol(ArdiaSymbols.arrowUturnBackward) }, onClick = { plusMenu = false; onReopen() })
+                DropdownMenuItem(text = { Text(if (incognito) orloText(R.string.orlo_close_all_incognito_tabs_e87515) else orloText(R.string.orlo_close_all_tabs_8ef6db), color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.xmark, tint = scheme.error) }, onClick = { plusMenu = false; onCloseAll() })
             }
         }
     }

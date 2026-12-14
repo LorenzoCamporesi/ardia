@@ -1,5 +1,7 @@
 package com.ardia.android.reading
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import com.ardia.phone.OnDeviceWriter
 import kotlinx.coroutines.flow.StateFlow
 
@@ -47,12 +49,12 @@ object GeminiNano : OnDeviceModel {
     override suspend fun stream(instructions: String, prompt: String, onText: (String) -> Unit) = OnDeviceWriter.stream(instructions, prompt, onText)
 
     override fun writingFailed(error: Exception?): ModelReadiness.Missing =
-        missing(OnDeviceWriter.Availability.ofWriting(error)) ?: ModelReadiness.Missing("$name couldn’t answer this one", "write_failed", isMomentary = true)
+        missing(OnDeviceWriter.Availability.ofWriting(error)) ?: ModelReadiness.Missing(orloText(R.string.orlo_couldn_t_answer_this_one_625b41, name), "write_failed", isMomentary = true)
 
     private fun missing(availability: OnDeviceWriter.Availability): ModelReadiness.Missing? {
         if (availability == OnDeviceWriter.Availability.Available) return null
         return ModelReadiness.Missing(
-            reason = availability.reason ?: "$name didn’t start",
+            reason = availability.reason ?: orloText(R.string.orlo_didn_t_start_f83d34, name),
             telemetry = availability.telemetry,
             isMomentary = availability.isMomentary,
             isDownloading = availability == OnDeviceWriter.Availability.Downloading,

@@ -1,5 +1,7 @@
 package com.ardia.android.ui
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
@@ -51,24 +53,26 @@ import com.ardia.android.telemetry.WhatsSentPane
 import com.ardia.design.ArdiaSymbols
 import kotlinx.coroutines.delay
 
-internal enum class SettingsPane(val title: String) {
-    Root("Settings"),
-    Sync("Sync With Mac"),
-    OrloSync("Sync"),
-    General("General"),
-    Passwords(PasswordsWords.title),
-    Tabs("Tabs"),
-    Appearance("Appearance"),
-    Search("Search"),
-    SearchEngine("Search Engine"),
-    PictureInPicture("Picture in Picture"),
-    SiteSettings("Site Settings"),
-    Experimental("Experimental"),
-    BrowseForMe("Browse for Me"),
-    PinchToSummarize("Pinch to Summarize"),
-    ClearData("Clear Browsing Data"),
-    About("About Orlo"),
-    WhatsSent(TelemetryWords.whatsSent),
+internal enum class SettingsPane(private val localizedTitle: () -> String) {
+    Root({ orloText(R.string.orlo_settings_74a883) }),
+    Sync({ orloText(R.string.orlo_sync_with_mac_27d2d7) }),
+    OrloSync({ orloText(R.string.orlo_sync_8d261a) }),
+    General({ orloText(R.string.orlo_general_c910d4) }),
+    Passwords({ PasswordsWords.title }),
+    Tabs({ orloText(R.string.orlo_tabs_8e5ea5) }),
+    Appearance({ orloText(R.string.orlo_appearance_3907fa) }),
+    Search({ orloText(R.string.orlo_search_49c266) }),
+    SearchEngine({ orloText(R.string.orlo_search_engine_ba6901) }),
+    PictureInPicture({ orloText(R.string.orlo_picture_in_picture_d55e9e) }),
+    SiteSettings({ orloText(R.string.orlo_site_settings_11fe1a) }),
+    Experimental({ orloText(R.string.orlo_experimental_3dc9f5) }),
+    BrowseForMe({ orloText(R.string.orlo_browse_for_me_4e7957) }),
+    PinchToSummarize({ orloText(R.string.orlo_pinch_to_summarize_011f30) }),
+    ClearData({ orloText(R.string.orlo_clear_browsing_data_22bb46) }),
+    About({ orloText(R.string.orlo_about_orlo_c83b6e) }),
+    WhatsSent({ TelemetryWords.whatsSent });
+
+    val title: String get() = localizedTitle()
 }
 
 private data class ShownPane(val pane: SettingsPane, val depth: Int)
@@ -149,7 +153,7 @@ private val rootGroups = listOf(
 private fun RootPane(sync: AndroidSync?, open: (SettingsPane) -> Unit) {
     if (BuildConfig.APPLICATION_ID == OrloSyncServer.APP_ID) {
         SettingsGroup {
-            SettingsNavRow(title = "Sync", leading = { SymbolTile(ArdiaSymbols.globe, SettingsTint.blue) }) {
+            SettingsNavRow(title = orloText(R.string.orlo_sync_8d261a), leading = { SymbolTile(ArdiaSymbols.globe, SettingsTint.blue) }) {
                 open(SettingsPane.OrloSync)
             }
         }
@@ -183,9 +187,9 @@ private fun RootTile(entry: RootEntry) {
 private data class SyncLine(val text: String, val isWarning: Boolean)
 
 private fun syncLine(state: SyncState, now: Long): SyncLine = when (state.health) {
-    SyncHealth.Off -> if (state.legacySyncProblem != null) SyncLine("Sync Paused", true) else SyncLine("Every tab, anywhere.", false)
+    SyncHealth.Off -> if (state.legacySyncProblem != null) SyncLine(orloText(R.string.orlo_sync_paused_521c32), true) else SyncLine(orloText(R.string.orlo_every_tab_anywhere_b03da8), false)
     SyncHealth.FolderProblem -> SyncLine(syncProblemTitle(state), true)
-    SyncHealth.NeedsReset -> SyncLine("Out of Sync", true)
+    SyncHealth.NeedsReset -> SyncLine(orloText(R.string.orlo_out_of_sync_82cb9e), true)
     SyncHealth.ChainMissing -> SyncLine(syncStatusWords(state, now), true)
     else -> SyncLine(syncStatusWords(state, now), false)
 }

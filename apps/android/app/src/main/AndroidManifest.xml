@@ -27,6 +27,7 @@
         android:roundIcon="@mipmap/orlo_launcher"
         android:label="${ardiaLabel}"
         android:supportsRtl="true"
+        android:localeConfig="@xml/orlo_locales"
         android:usesCleartextTraffic="true"
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/ArdiaRust">

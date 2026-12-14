@@ -1,5 +1,7 @@
 package com.ardia.android.ui
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -146,9 +148,9 @@ fun SyncedSpacesScreen(browser: Browser, onClose: () -> Unit) {
         if (tone != null) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tone.copy(alpha = 0.22f), scheme.surface))))
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             Row(Modifier.fillMaxWidth().height(Bar.topAppBar).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                BarIconButton(ArdiaSymbols.arrowRight, "Close Spaces", onClose, flipped = true, tint = scheme.onSurface)
-                Text(profile?.name ?: "Spaces", modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() }, style = MaterialType.titleLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                BarIconButton(ArdiaSymbols.archivebox, "Archive", { browser.openArchive() })
+                BarIconButton(ArdiaSymbols.arrowRight, orloText(R.string.orlo_close_spaces_9869ee), onClose, flipped = true, tint = scheme.onSurface)
+                Text(profile?.name ?: orloText(R.string.orlo_spaces_077a29), modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() }, style = MaterialType.titleLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BarIconButton(ArdiaSymbols.archivebox, orloText(R.string.orlo_archive_66f480), { browser.openArchive() })
             }
             syncBanner(state)?.let { (text, needsAction) ->
                 Row(
@@ -190,9 +192,9 @@ private fun SpacesUnavailable(isOff: Boolean, onSync: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
         Symbol(ArdiaSymbols.macbookAndIphone, size = 48.dp, tint = scheme.onSurfaceVariant)
-        Text("Your Mac’s Spaces", style = MaterialType.titleLarge, color = scheme.onSurface, textAlign = TextAlign.Center)
-        Text(if (isOff) "Every tab, anywhere." else "Waiting for your Mac.", style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        FilledTonalButton(onClick = onSync) { Text("Sync") }
+        Text(orloText(R.string.orlo_your_mac_s_spaces_11c4f7), style = MaterialType.titleLarge, color = scheme.onSurface, textAlign = TextAlign.Center)
+        Text(if (isOff) orloText(R.string.orlo_every_tab_anywhere_b03da8) else orloText(R.string.orlo_waiting_for_your_mac_c389c1), style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        FilledTonalButton(onClick = onSync) { Text(orloText(R.string.orlo_sync_8d261a)) }
     }
 }
 
@@ -244,16 +246,16 @@ private fun SpacePage(browser: Browser, sync: AndroidSync?, profile: ViewProfile
         spaceOpenMemory[profile.syncId] = now.copy(expanded = now.expanded + deviceId)
     }
     fun open(url: String, title: String, pinnedKey: String?) {
-        if (openSynced(browser, url, title, profile.syncId, pinnedKey)) onOpened() else browser.notice("This link can’t open here")
+        if (openSynced(browser, url, title, profile.syncId, pinnedKey)) onOpened() else browser.notice(orloText(R.string.orlo_this_link_can_t_open_here_e8dd3c))
     }
     val actions = LinkActions(
         open = ::open,
         openInBackground = { url, title, pinnedKey ->
-            if (openSynced(browser, url, title, profile.syncId, pinnedKey, select = false)) browser.notice("Opened in a new tab") else browser.notice("This link can’t open here")
+            if (openSynced(browser, url, title, profile.syncId, pinnedKey, select = false)) browser.notice(orloText(R.string.orlo_opened_in_a_new_tab_d6f5c3)) else browser.notice(orloText(R.string.orlo_this_link_can_t_open_here_e8dd3c))
         },
         copy = { url ->
             copyLink(context, url)
-            browser.notice("Link Copied")
+            browser.notice(orloText(R.string.orlo_link_copied_93f102))
         },
         share = { url, title -> runCatching { shareLink(context, url, title) } },
     )
@@ -281,7 +283,7 @@ private fun SpacePage(browser: Browser, sync: AndroidSync?, profile: ViewProfile
                     is SpaceRow.Folder -> DisclosureRow(row.title, row.depth, row.isOpen, ArdiaSymbols.folderFill, null) { toggle(row.key) }
                     is SpaceRow.Header -> SpaceHeader(row)
                     is SpaceRow.ShowAll -> TextButton(onClick = { showAll(row.deviceId) }, modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp)) {
-                        Text("Show All ${row.count}", style = MaterialType.labelLarge)
+                        Text(orloText(R.string.orlo_show_all_9d2941, row.count), style = MaterialType.labelLarge)
                     }
                     is SpaceRow.Empty -> SpaceEmpty(row.name)
                 }
@@ -300,11 +302,11 @@ private class LinkActions(
 @Composable
 private fun LinkMenu(expanded: Boolean, url: String, title: String, pinnedKey: String?, actions: LinkActions, onDismiss: () -> Unit) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, shape = RoundedCornerShape(16.dp)) {
-        DropdownMenuItem(text = { Text("Open") }, leadingIcon = { Symbol(ArdiaSymbols.arrowUpForward) }, onClick = { onDismiss(); actions.open(url, title, pinnedKey) })
-        DropdownMenuItem(text = { Text("Open in New Tab") }, leadingIcon = { Symbol(ArdiaSymbols.plus) }, onClick = { onDismiss(); actions.openInBackground(url, title, pinnedKey) })
+        DropdownMenuItem(text = { Text(orloText(R.string.orlo_open_ed077f)) }, leadingIcon = { Symbol(ArdiaSymbols.arrowUpForward) }, onClick = { onDismiss(); actions.open(url, title, pinnedKey) })
+        DropdownMenuItem(text = { Text(orloText(R.string.orlo_open_in_new_tab_35e74c)) }, leadingIcon = { Symbol(ArdiaSymbols.plus) }, onClick = { onDismiss(); actions.openInBackground(url, title, pinnedKey) })
         if (isWebUrl(url)) {
-            DropdownMenuItem(text = { Text("Copy Link") }, leadingIcon = { Symbol(ArdiaSymbols.docOnDoc) }, onClick = { onDismiss(); actions.copy(url) })
-            DropdownMenuItem(text = { Text("Share") }, leadingIcon = { Symbol(ArdiaSymbols.squareAndArrowUp) }, onClick = { onDismiss(); actions.share(url, title) })
+            DropdownMenuItem(text = { Text(orloText(R.string.orlo_copy_link_724e78)) }, leadingIcon = { Symbol(ArdiaSymbols.docOnDoc) }, onClick = { onDismiss(); actions.copy(url) })
+            DropdownMenuItem(text = { Text(orloText(R.string.orlo_share_29887a)) }, leadingIcon = { Symbol(ArdiaSymbols.squareAndArrowUp) }, onClick = { onDismiss(); actions.share(url, title) })
         }
     }
 }
@@ -343,7 +345,7 @@ private fun DisclosureRow(title: String, depth: Int, isOpen: Boolean, symbol: Im
             .combinedClickableCompat(onClick = onToggle)
             .heightIn(min = 48.dp)
             .padding(start = 16.dp + spaceIndent * depth, end = 16.dp)
-            .semantics { stateDescription = if (isOpen) "Expanded" else "Collapsed" },
+            .semantics { stateDescription = if (isOpen) orloText(R.string.orlo_expanded_e72d5d) else orloText(R.string.orlo_collapsed_b322b6) },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -371,8 +373,8 @@ private fun SpaceEmpty(name: String) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(top = 96.dp, start = 32.dp, end = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Symbol(ArdiaSymbols.squareStack, size = 40.dp, tint = scheme.onSurfaceVariant)
-        Text("Nothing Here Yet", style = MaterialType.titleMedium, color = scheme.onSurface, textAlign = TextAlign.Center)
-        Text("Pinned and open tabs from $name show up here.", style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(orloText(R.string.orlo_nothing_here_yet_dce5ce), style = MaterialType.titleMedium, color = scheme.onSurface, textAlign = TextAlign.Center)
+        Text(orloText(R.string.orlo_pinned_and_open_tabs_from_show_up_here_c42e35, name), style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
@@ -409,7 +411,7 @@ private fun PinnedTile(tile: ViewPinnedTile, modifier: Modifier, menu: String?, 
                     onClick = { if (folder != null) onMenu(key) else actions.open(tab.url, title, tab.key) },
                     onLongClick = { onMenu(key) },
                 )
-                .semantics(mergeDescendants = true) { contentDescription = if (folder != null) "$title, folder, ${folder.size} tabs" else title },
+                .semantics(mergeDescendants = true) { contentDescription = if (folder != null) orloText(R.string.orlo_folder_tabs_96860a, title, folder.size) else title },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {

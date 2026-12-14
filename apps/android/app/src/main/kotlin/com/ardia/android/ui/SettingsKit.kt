@@ -1,5 +1,7 @@
 package com.ardia.android.ui
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -216,8 +218,8 @@ private fun BackCircle(onClick: () -> Unit, modifier: Modifier) {
             .clip(CircleShape)
             .background(ink.barFill)
             .border(hairline(), ink.barRim, CircleShape)
-            .clickable(role = Role.Button, onClickLabel = "Back", onClick = onClick)
-            .semantics { contentDescription = "Back" },
+            .clickable(role = Role.Button, onClickLabel = orloText(R.string.orlo_back_76900f), onClick = onClick)
+            .semantics { contentDescription = orloText(R.string.orlo_back_76900f) },
         contentAlignment = Alignment.Center,
     ) {
         Symbol(ArdiaSymbols.chevronLeft, size = SettingsLayout.barGlyph, tint = ink.barGlyph)
@@ -235,7 +237,7 @@ private fun DoneButton(onClick: () -> Unit, modifier: Modifier) {
             .padding(horizontal = SettingsLayout.barSide),
         contentAlignment = Alignment.Center,
     ) {
-        Text("Done", style = SettingsType.bodyStrong, color = ink.barTint)
+        Text(orloText(R.string.orlo_done_11a676), style = SettingsType.bodyStrong, color = ink.barTint)
     }
 }
 

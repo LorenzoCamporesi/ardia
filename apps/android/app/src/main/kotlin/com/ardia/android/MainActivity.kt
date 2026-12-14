@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                         })
                     } catch (_: ActivityNotFoundException) {
-                        ready.notice("Voice search is unavailable")
+                        ready.notice(orloText(R.string.orlo_voice_search_is_unavailable_a302ab))
                     }
                 }
             }
@@ -162,7 +162,7 @@ class MainActivity : ComponentActivity() {
                     if (checked != null) {
                         ready.openSharedLinkDraft(checked.url, intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty().take(240))
                     } else {
-                        ready.notice("No web link to save.")
+                        ready.notice(orloText(R.string.orlo_no_web_link_to_save_61824f))
                     }
                     return
                 }

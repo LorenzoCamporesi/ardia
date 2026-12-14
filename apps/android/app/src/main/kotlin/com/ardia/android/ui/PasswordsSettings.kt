@@ -1,5 +1,7 @@
 package com.ardia.android.ui
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,31 +36,31 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal object PasswordsWords {
-    const val title = "Passwords"
-    const val autofill = "Fill Passwords from Your Desktop"
-    const val fillFooter = "Only in Ardia, including private tabs. Requires biometrics or your screen lock."
-    const val offerToSave = "Offer to Save Passwords"
-    const val offerToSaveFooter = "Saved passwords sync to your desktop. No prompts in private tabs."
-    const val clearNeverSaved = "Clear Never-Saved Sites"
-    const val syncOffTitle = "Sync Is Off"
-    const val syncOffDetail = "Turn on Sync to fill passwords saved on your desktop in Ardia’s tabs."
-    const val setUpSync = "Set Up Sync"
-    const val syncUnavailableDetail = "Passwords come from your desktop through Sync, which isn’t available in this build."
-    const val unsupportedTitle = "Passwords Unavailable"
-    const val unsupportedDetail = "Filling passwords from your desktop isn’t supported on this phone."
-    const val unreadDetail = "Password settings aren’t available yet. If this continues, reopen Passwords to try again."
-    const val leftTitle = "Passwords Are Still on This Phone"
-    const val leftFooter = "Ardia couldn’t remove your desktop’s passwords from this phone. Removing them also turns off filling passwords from your desktop."
-    const val leftAction = "Remove Passwords"
-    const val leftOnPhone = "Passwords are still on this phone. Remove them below."
-    const val saveFailed = "Ardia couldn’t save this setting, so filling is still off. Try again."
-    const val offNotSaved = "Ardia couldn’t save this setting. Passwords stay off, and Ardia keeps trying to save it."
-    const val needsScreenLock = "Set a screen lock on this phone to fill passwords."
-    const val lockUnavailable = "Your fingerprint and screen lock can’t be checked right now. Try again later."
+    val title get() = orloText(R.string.orlo_passwords_be146b)
+    val autofill get() = orloText(R.string.orlo_fill_passwords_from_your_desktop_588e8e)
+    val fillFooter get() = orloText(R.string.orlo_only_in_orlo_including_private_tabs_requires_biometr_b43d11)
+    val offerToSave get() = orloText(R.string.orlo_offer_to_save_passwords_f46f37)
+    val offerToSaveFooter get() = orloText(R.string.orlo_saved_passwords_sync_to_your_desktop_no_prompts_in_p_bb0af5)
+    val clearNeverSaved get() = orloText(R.string.orlo_clear_never_saved_sites_6e2f4c)
+    val syncOffTitle get() = orloText(R.string.orlo_sync_is_off_d92561)
+    val syncOffDetail get() = orloText(R.string.orlo_turn_on_sync_to_fill_passwords_saved_on_your_desktop_57d193)
+    val setUpSync get() = orloText(R.string.orlo_set_up_sync_b4faa2)
+    val syncUnavailableDetail get() = orloText(R.string.orlo_passwords_come_from_your_desktop_through_sync_which_37d0e1)
+    val unsupportedTitle get() = orloText(R.string.orlo_passwords_unavailable_e23ec9)
+    val unsupportedDetail get() = orloText(R.string.orlo_filling_passwords_from_your_desktop_isn_t_supported_98334d)
+    val unreadDetail get() = orloText(R.string.orlo_password_settings_aren_t_available_yet_if_this_conti_cb0955)
+    val leftTitle get() = orloText(R.string.orlo_passwords_are_still_on_this_phone_b625bb)
+    val leftFooter get() = orloText(R.string.orlo_orlo_couldn_t_remove_your_desktop_s_passwords_from_t_7f28c5)
+    val leftAction get() = orloText(R.string.orlo_remove_passwords_0e7949)
+    val leftOnPhone get() = orloText(R.string.orlo_passwords_are_still_on_this_phone_remove_them_below_989e15)
+    val saveFailed get() = orloText(R.string.orlo_orlo_couldn_t_save_this_setting_so_filling_is_still_34fe8f)
+    val offNotSaved get() = orloText(R.string.orlo_orlo_couldn_t_save_this_setting_passwords_stay_off_a_4340aa)
+    val needsScreenLock get() = orloText(R.string.orlo_set_a_screen_lock_on_this_phone_to_fill_passwords_d4b15d)
+    val lockUnavailable get() = orloText(R.string.orlo_your_fingerprint_and_screen_lock_can_t_be_checked_ri_40df1e)
 
     fun neverSaved(count: Int): String = when (count) {
         0 -> ""
-        1 -> "1 site is never offered."
+        1 -> orloText(R.string.orlo_1_site_is_never_offered_89e94c)
         else -> "%,d sites are never offered.".format(java.util.Locale.US, count)
     }
 }

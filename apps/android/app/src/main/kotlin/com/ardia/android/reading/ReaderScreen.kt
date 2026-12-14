@@ -1,5 +1,7 @@
 package com.ardia.android.reading
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -96,23 +98,23 @@ private object ReaderLayout {
 }
 
 private object ReaderWords {
-    const val close = "Close Reader"
-    const val appearance = "Text Appearance"
-    const val smaller = "Smaller Text"
-    const val larger = "Larger Text"
-    const val serif = "Serif"
-    const val sans = "Sans Serif"
-    const val loading = "Loading Article…"
-    const val noArticle = "No Article Found"
-    const val tryAgain = "Try Again"
+    val close get() = orloText(R.string.orlo_close_reader_3b4b00)
+    val appearance get() = orloText(R.string.orlo_text_appearance_8f3ceb)
+    val smaller get() = orloText(R.string.orlo_smaller_text_f691bb)
+    val larger get() = orloText(R.string.orlo_larger_text_d70bff)
+    val serif get() = orloText(R.string.orlo_serif_1b5e74)
+    val sans get() = orloText(R.string.orlo_sans_serif_465b0d)
+    val loading get() = orloText(R.string.orlo_loading_article_07d88e)
+    val noArticle get() = orloText(R.string.orlo_no_article_found_d93cbc)
+    val tryAgain get() = orloText(R.string.orlo_try_again_df0fe9)
 
     fun theme(theme: ReaderTheme) = when (theme) {
-        ReaderTheme.Light -> "Light"
-        ReaderTheme.Sepia -> "Sepia"
-        ReaderTheme.Dark -> "Dark"
+        ReaderTheme.Light -> orloText(R.string.orlo_light_dbcd5e)
+        ReaderTheme.Sepia -> orloText(R.string.orlo_sepia_7464e2)
+        ReaderTheme.Dark -> orloText(R.string.orlo_dark_60acc5)
     }
 
-    fun minutes(count: Int) = "$count min read"
+    fun minutes(count: Int) = orloText(R.string.orlo_min_read_30c00c, count)
 }
 
 @Composable

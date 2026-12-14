@@ -1,5 +1,7 @@
 package com.ardia.android.ui
 
+import com.ardia.android.orloList
+import com.ardia.android.orloText
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
@@ -58,45 +60,45 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Calendar
 
-private val archiveChoices = listOf(
-    "oneHour" to "After 1 hour",
-    "fourHours" to "After 4 hours",
-    "twelveHours" to "After 12 hours",
-    "day" to "After 1 day",
-    "threeDays" to "After 3 days",
-    "week" to "After 7 days",
-    "never" to "Never",
+private val archiveChoices get() = listOf(
+    "oneHour" to orloText(R.string.orlo_after_1_hour_57cc7b),
+    "fourHours" to orloText(R.string.orlo_after_4_hours_114660),
+    "twelveHours" to orloText(R.string.orlo_after_12_hours_73e92f),
+    "day" to orloText(R.string.orlo_after_1_day_1029ab),
+    "threeDays" to orloText(R.string.orlo_after_3_days_21b626),
+    "week" to orloText(R.string.orlo_after_7_days_a16601),
+    "never" to orloText(R.string.orlo_never_6300ef),
 )
 
-private val swipeChoices = listOf(
-    "screenEdges" to "Edges",
-    "anywhere" to "Anywhere",
-    "disabled" to "Off",
+private val swipeChoices get() = listOf(
+    "screenEdges" to orloText(R.string.orlo_edges_658b15),
+    "anywhere" to orloText(R.string.orlo_anywhere_911b14),
+    "disabled" to orloText(R.string.orlo_off_ca7981),
 )
 
-private val skipChoices = listOf(10, 15, 30).map { it to "$it seconds" }
+private val skipChoices get() = listOf(10, 15, 30).map { it to orloText(R.string.orlo_seconds_f444fd, it) }
 
 private val colorNames = listOf("plum", "blue", "purple", "pink", "red", "orange", "yellow", "green", "neutral")
 
-private val schemeChoices = listOf("system" to "System", "light" to "Light", "dark" to "Dark")
+private val schemeChoices get() = listOf("system" to orloText(R.string.orlo_system_6725e7), "light" to orloText(R.string.orlo_light_dbcd5e), "dark" to orloText(R.string.orlo_dark_60acc5))
 
 private object PictureInPictureWords {
-    const val keepsPlaying = "Keep playing in the background"
-    const val keepsPlayingFooter = "Videos and music keep playing when you switch tabs or leave Orlo."
-    const val skipLength = "Skip length"
-    const val skipLengthFooter = "How far the skip buttons move."
+    val keepsPlaying get() = orloText(R.string.orlo_keep_playing_in_the_background_81b007)
+    val keepsPlayingFooter get() = orloText(R.string.orlo_videos_and_music_keep_playing_when_you_switch_tabs_o_354684)
+    val skipLength get() = orloText(R.string.orlo_skip_length_fe5f5c)
+    val skipLengthFooter get() = orloText(R.string.orlo_how_far_the_skip_buttons_move_8b98f8)
 }
 
 private object PinchWords {
-    const val title = "Pinch to Summarize"
-    const val subtitle = "Pinch in on a page, or choose Summarize Page in the page menu, for a short summary over the page you’re reading."
-    const val onDevice = "On This Phone"
-    const val onDeviceDetail = "Gemini Nano, on phones that have it"
+    val title get() = orloText(R.string.orlo_pinch_to_summarize_011f30)
+    val subtitle get() = orloText(R.string.orlo_pinch_in_on_a_page_or_choose_summarize_page_in_the_p_ad87a4)
+    val onDevice get() = orloText(R.string.orlo_on_this_phone_13f0c3)
+    val onDeviceDetail get() = orloText(R.string.orlo_gemini_nano_on_phones_that_have_it_0a80af)
     const val chatGPT = "ChatGPT"
-    const val chatGPTDetail = "Your ChatGPT Plus or Pro plan"
-    const val onDeviceFooter = "By default, the page’s text stays on this phone."
-    const val chatGPTFooter = "Choosing ChatGPT sends the text Orlo extracts from each regular page you summarize straight from this phone to OpenAI on your plan, never through a server of ours. Incognito pages stay on this phone unless you tap Summarize with ChatGPT on the summary card. Usage counts toward your ChatGPT limits."
-    const val offFooter = "Off until you turn it on. Orlo reads a page only when you pinch in or choose Summarize Page."
+    val chatGPTDetail get() = orloText(R.string.orlo_your_chatgpt_plus_or_pro_plan_4cf19b)
+    val onDeviceFooter get() = orloText(R.string.orlo_by_default_the_page_s_text_stays_on_this_phone_f23752)
+    val chatGPTFooter get() = orloText(R.string.orlo_choosing_chatgpt_sends_the_text_orlo_extracts_from_e_318037)
+    val offFooter get() = orloText(R.string.orlo_off_until_you_turn_it_on_orlo_reads_a_page_only_when_068f39)
 }
 
 @Composable
@@ -123,31 +125,31 @@ internal fun GeneralPane(browser: Browser, open: (SettingsPane) -> Unit) {
     }
     val clearsOnExit = settingFlag(browser, SettingKey.CLEAR_DATA_ON_EXIT, false)
     if (roles != null && !isDefault) {
-        SettingsGroup(header = "Default browser") {
-            SettingsNavRow("Default browser", detail = "Make Orlo your default browser.") {
+        SettingsGroup(header = orloText(R.string.orlo_default_browser_2b61c9)) {
+            SettingsNavRow(orloText(R.string.orlo_default_browser_2b61c9), detail = orloText(R.string.orlo_make_orlo_your_default_browser_76d39a)) {
                 askDefault.launch(roles.createRequestRoleIntent(RoleManager.ROLE_BROWSER))
             }
         }
     }
-    SettingsGroup(header = "Privacy") {
-        SettingsNavRow("Clear browsing data", detail = "History, cookies and cached files.", divider = true) { open(SettingsPane.ClearData) }
+    SettingsGroup(header = orloText(R.string.orlo_privacy_54a57c)) {
+        SettingsNavRow(orloText(R.string.orlo_clear_browsing_data_935b6a), detail = orloText(R.string.orlo_history_cookies_and_cached_files_5dc23a), divider = true) { open(SettingsPane.ClearData) }
         SettingsToggleRow(
-            "Clear data on exit",
+            orloText(R.string.orlo_clear_data_on_exit_051a58),
             clearsOnExit,
-            detail = "Closes all tabs and clears history, archived tabs, cookies and cached files when you leave Orlo.",
+            detail = orloText(R.string.orlo_closes_all_tabs_and_clears_history_archived_tabs_coo_86471c),
             divider = true,
         ) { browser.store.setFlag(SettingKey.CLEAR_DATA_ON_EXIT, it) }
         if (NativeTelemetry.isAvailable) {
             UsageSharingRows(browser) { open(SettingsPane.WhatsSent) }
         }
     }
-    SettingsGroup(header = "About") {
-        SettingsNavRow("Set up Orlo again", detail = "Shows the welcome screens again.", chevron = false, divider = true) {
+    SettingsGroup(header = orloText(R.string.orlo_about_4efca0)) {
+        SettingsNavRow(orloText(R.string.orlo_set_up_orlo_again_89dde8), detail = orloText(R.string.orlo_shows_the_welcome_screens_again_e59d8c), chevron = false, divider = true) {
             browser.store.set(SettingKey.ONBOARDING_STEP, SettingValue.Unset)
             browser.store.setFlag(SettingKey.FINISHED_ONBOARDING, false)
             browser.closeSettings()
         }
-        SettingsNavRow("About Orlo") { open(SettingsPane.About) }
+        SettingsNavRow(orloText(R.string.orlo_about_orlo_c83b6e)) { open(SettingsPane.About) }
     }
 }
 
@@ -155,28 +157,28 @@ internal fun GeneralPane(browser: Browser, open: (SettingsPane) -> Unit) {
 internal fun TabsPane(browser: Browser) {
     val context = LocalContext.current
     val interval = settingText(browser, SettingKey.AUTO_ARCHIVE_INTERVAL, "day")
-    SettingsGroup(header = "Clean up", footer = "Moves tabs you haven't used in this long to the Archive.") {
-        SettingsPickerRow("Archive inactive tabs", archiveChoices, interval) {
+    SettingsGroup(header = orloText(R.string.orlo_clean_up_f938c3), footer = orloText(R.string.orlo_moves_tabs_you_haven_t_used_in_this_long_to_the_arch_62e221)) {
+        SettingsPickerRow(orloText(R.string.orlo_archive_inactive_tabs_37e909), archiveChoices, interval) {
             browser.store.setText(SettingKey.AUTO_ARCHIVE_INTERVAL, it)
             browser.runAutoArchive()
         }
     }
-    SettingsGroup(header = "Export") {
-        SettingsNavRow("Export open tabs", detail = "Share a list of every open tab.", chevron = false) { exportOpenTabs(context, browser) }
+    SettingsGroup(header = orloText(R.string.orlo_export_366489)) {
+        SettingsNavRow(orloText(R.string.orlo_export_open_tabs_a35876), detail = orloText(R.string.orlo_share_a_list_of_every_open_tab_7b75f4), chevron = false) { exportOpenTabs(context, browser) }
     }
 }
 
 private fun exportOpenTabs(context: Context, browser: Browser) {
     val urls = browser.visibleTabs(privately = false).map { it.url }.filter { it.startsWith("https://") || it.startsWith("http://") }
     if (urls.isEmpty()) {
-        browser.notice("No Open Tabs")
+        browser.notice(orloText(R.string.orlo_no_open_tabs_1759fb))
         return
     }
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
-        .putExtra(Intent.EXTRA_SUBJECT, "Open Tabs from Orlo")
+        .putExtra(Intent.EXTRA_SUBJECT, orloText(R.string.orlo_open_tabs_from_orlo_43cd4d))
         .putExtra(Intent.EXTRA_TEXT, urls.joinToString("\n"))
-    runCatching { context.startActivity(Intent.createChooser(send, "Open Tabs from Orlo")) }
+    runCatching { context.startActivity(Intent.createChooser(send, orloText(R.string.orlo_open_tabs_from_orlo_43cd4d))) }
 }
 
 @Composable
@@ -200,9 +202,9 @@ internal fun SearchPane(browser: Browser, open: (SettingsPane) -> Unit) {
     val engineId = settingText(browser, SettingKey.SEARCH_ENGINE, "google")
     val suggestions = settingFlag(browser, SettingKey.SEARCH_SUGGESTIONS, true)
     val engineName = remember(engineId) { browser.store.omnibox.currentEngine().name }
-    SettingsGroup(header = "Search engine") {
-        SettingsNavRow("Search engine", value = engineName, divider = true) { open(SettingsPane.SearchEngine) }
-        SettingsToggleRow("Search suggestions", suggestions, detail = "Suggestions from your search engine as you type.") {
+    SettingsGroup(header = orloText(R.string.orlo_search_engine_39c05e)) {
+        SettingsNavRow(orloText(R.string.orlo_search_engine_39c05e), value = engineName, divider = true) { open(SettingsPane.SearchEngine) }
+        SettingsToggleRow(orloText(R.string.orlo_search_suggestions_a39a69), suggestions, detail = orloText(R.string.orlo_suggestions_from_your_search_engine_as_you_type_ea6ba0)) {
             browser.store.setFlag(SettingKey.SEARCH_SUGGESTIONS, it)
         }
     }
@@ -223,26 +225,26 @@ internal fun SearchEnginePane(browser: Browser) {
 }
 
 private object BlockingWords {
-    const val header = "Content blocking"
-    const val ads = "Block Ads"
-    const val trackers = "Block Trackers"
-    const val cookieBanners = "Block Cookie Banners"
-    const val turnOn = "Turn On Content Blocking"
-    const val offFooter = "Content blocking is off, so ads, trackers and cookie banners load on every site."
-    const val update = "Update Filter Lists"
-    const val trustedHeader = "Trusted sites"
-    const val trustedFooter = "Ads, trackers and cookie banners load on these sites."
-    const val unblock = "Block Again"
-    const val offline = "You’re offline. Filter lists update when you’re back online."
+    val header get() = orloText(R.string.orlo_content_blocking_32c7f8)
+    val ads get() = orloText(R.string.orlo_block_ads_c4bd17)
+    val trackers get() = orloText(R.string.orlo_block_trackers_7bb507)
+    val cookieBanners get() = orloText(R.string.orlo_block_cookie_banners_6ce9e2)
+    val turnOn get() = orloText(R.string.orlo_turn_on_content_blocking_b807ea)
+    val offFooter get() = orloText(R.string.orlo_content_blocking_is_off_so_ads_trackers_and_cookie_b_236040)
+    val update get() = orloText(R.string.orlo_update_filter_lists_6471eb)
+    val trustedHeader get() = orloText(R.string.orlo_trusted_sites_ce8970)
+    val trustedFooter get() = orloText(R.string.orlo_ads_trackers_and_cookie_banners_load_on_these_sites_8fd73d)
+    val unblock get() = orloText(R.string.orlo_block_again_a448e8)
+    val offline get() = orloText(R.string.orlo_you_re_offline_filter_lists_update_when_you_re_back_d8d36b)
 }
 
 private fun listsFooter(overview: BlockingOverview, now: Long): String {
     val numbers = NumberFormat.getIntegerInstance()
-    val lists = if (overview.listCount == 1) "1 filter list" else "${numbers.format(overview.listCount)} filter lists"
-    val rules = if (overview.ruleCount == 1) "1 rule" else "${numbers.format(overview.ruleCount)} rules"
+    val lists = if (overview.listCount == 1) orloText(R.string.orlo_1_filter_list_959077) else orloText(R.string.orlo_filter_lists_619b4d, numbers.format(overview.listCount))
+    val rules = if (overview.ruleCount == 1) orloText(R.string.orlo_1_rule_343bb3) else orloText(R.string.orlo_rules_a0c236, numbers.format(overview.ruleCount))
     val updated = when {
-        overview.isUpdating -> "Updating…"
-        overview.lastUpdated != null -> "Updated ${DateUtils.getRelativeTimeSpanString(overview.lastUpdated, now, DateUtils.MINUTE_IN_MILLIS)}."
+        overview.isUpdating -> orloText(R.string.orlo_updating_dfe40e)
+        overview.lastUpdated != null -> orloText(R.string.orlo_updated_c41acf, DateUtils.getRelativeTimeSpanString(overview.lastUpdated, now, DateUtils.MINUTE_IN_MILLIS))
         else -> null
     }
     val trouble = overview.problem ?: if (overview.isOffline) BlockingWords.offline else null
@@ -280,18 +282,18 @@ internal fun SiteSettingsPane(browser: Browser) {
     val swipe = settingText(browser, SettingKey.SWIPE_NAVIGATION, "screenEdges")
     val collapses = settingFlag(browser, SettingKey.COLLAPSE_BOTTOM_BAR, true)
     ContentBlockingGroups(browser.blocking)
-    SettingsGroup(header = "Browsing") {
+    SettingsGroup(header = orloText(R.string.orlo_browsing_bd6eb3)) {
         SettingsPickerRow(
-            "Swipe to Navigate",
+            orloText(R.string.orlo_swipe_to_navigate_2082ab),
             swipeChoices,
             swipe,
             leading = { SymbolTile(ArdiaSymbols.handDrawFill, SettingsTint.swipe) },
             divider = true,
         ) { browser.store.setText(SettingKey.SWIPE_NAVIGATION, it) }
         SettingsToggleRow(
-            "Collapse Address Bar",
+            orloText(R.string.orlo_collapse_address_bar_3eea33),
             collapses,
-            detail = "Show a compact bar while scrolling down, at the top or bottom.",
+            detail = orloText(R.string.orlo_show_a_compact_bar_while_scrolling_down_at_the_top_o_3f6304),
             leading = { SymbolTile(ArdiaSymbols.platterFilledBottomAndArrowDownIphone, SettingsTint.bottomBar) },
         ) { browser.store.setFlag(SettingKey.COLLAPSE_BOTTOM_BAR, it) }
     }
@@ -300,7 +302,7 @@ internal fun SiteSettingsPane(browser: Browser) {
 @Composable
 internal fun ExperimentalPane(browser: Browser, open: (SettingsPane) -> Unit) {
     SettingsGroup {
-        SettingsNavRow("Browse for Me", value = com.ardia.android.reading.browseForMeRowValue(browser.reading), divider = true) { open(SettingsPane.BrowseForMe) }
+        SettingsNavRow(orloText(R.string.orlo_browse_for_me_4e7957), value = com.ardia.android.reading.browseForMeRowValue(browser.reading), divider = true) { open(SettingsPane.BrowseForMe) }
         SettingsNavRow(PinchWords.title, value = pinchRowValue(browser)) { open(SettingsPane.PinchToSummarize) }
     }
 }
@@ -313,8 +315,8 @@ private fun pinchRowValue(browser: Browser): String {
     val cloud by reading.cloud.collectAsState()
     val connected = cloud?.isConnected?.collectAsState()?.value == true
     return when {
-        !on -> "Off"
-        writer == SummaryWriterChoice.ChatGPT && cloud != null -> if (connected) PinchWords.chatGPT else "ChatGPT, Not Connected"
+        !on -> orloText(R.string.orlo_off_ca7981)
+        writer == SummaryWriterChoice.ChatGPT && cloud != null -> if (connected) PinchWords.chatGPT else orloText(R.string.orlo_chatgpt_not_connected_49801c)
         else -> PinchWords.onDevice
     }
 }
@@ -353,17 +355,17 @@ internal fun PinchToSummarizePane(browser: Browser) {
 }
 
 private fun readinessNote(name: String, readiness: ModelReadiness?): String? = when (readiness) {
-    is ModelReadiness.Missing -> if (readiness.isDownloading) "$name is downloading. Until then, you’ll see the page’s key lines." else "${readiness.reason}. You’ll see the page’s key lines instead."
+    is ModelReadiness.Missing -> if (readiness.isDownloading) orloText(R.string.orlo_is_downloading_until_then_you_ll_see_the_page_s_key_9f12ba, name) else orloText(R.string.orlo_you_ll_see_the_page_s_key_lines_instead_218a67, readiness.reason)
     else -> null
 }
 
 @Composable
 internal fun AppearancePane(browser: Browser) {
     val addressBar by browser.addressBar.position.collectAsState()
-    SettingsGroup(header = "Toolbar") {
+    SettingsGroup(header = orloText(R.string.orlo_toolbar_451aa5)) {
         SettingsPickerRow(
-            "Address Bar Position",
-            listOf(AddressBarPosition.Top to "Top", AddressBarPosition.Bottom to "Bottom"),
+            orloText(R.string.orlo_address_bar_position_3d783b),
+            listOf(AddressBarPosition.Top to orloText(R.string.orlo_top_d5cdfc), AddressBarPosition.Bottom to orloText(R.string.orlo_bottom_479ad2)),
             addressBar,
         ) { browser.addressBar.set(it) }
     }
@@ -376,9 +378,9 @@ internal fun AppearancePane(browser: Browser) {
     )
     val wallpaper = choice.usesWallpaper()
     val offersWallpaper = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    SettingsGroup(header = "Color", footer = if (wallpaper) "Uses your device wallpaper colors." else null) {
+    SettingsGroup(header = orloText(R.string.orlo_color_6b7319), footer = if (wallpaper) orloText(R.string.orlo_uses_your_device_wallpaper_colors_f63717) else null) {
         if (offersWallpaper) {
-            SettingsToggleRow("Dynamic Colors", wallpaper, divider = !wallpaper) { on ->
+            SettingsToggleRow(orloText(R.string.orlo_dynamic_colors_b1d0a5), wallpaper, divider = !wallpaper) { on ->
                 browser.store.setFlag(SettingKey.DYNAMIC_COLORS, on)
                 if (!on && choice.color !in colorNames) browser.store.setText(SettingKey.COLOR, "plum")
             }
@@ -397,18 +399,21 @@ internal fun AppearancePane(browser: Browser) {
         }
     }
     val scheme = if (choice.scheme == "matchMac") "system" else choice.scheme
-    SettingsGroup(header = "Light or dark", footer = "System follows this device.") {
+    SettingsGroup(header = orloText(R.string.orlo_light_or_dark_9c2599), footer = orloText(R.string.orlo_system_follows_this_device_bd04b9)) {
         schemeChoices.forEachIndexed { index, (id, title) ->
             SettingsCheckRow(title, scheme == id, divider = index < schemeChoices.lastIndex) { browser.store.setText(SettingKey.SCHEME_CHOICE, id) }
         }
     }
 }
 
-private enum class ClearRange(val title: String, val phrase: String) {
-    LastHour("Last Hour", "from the last hour"),
-    Today("Today", "from today"),
-    TodayAndYesterday("Today and Yesterday", "from today and yesterday"),
-    AllTime("All Time", "from all time"),
+private enum class ClearRange(@androidx.annotation.StringRes private val label: Int, @androidx.annotation.StringRes private val timePhrase: Int) {
+    LastHour(R.string.orlo_last_hour_fb4408, R.string.orlo_from_the_last_hour_193459),
+    Today(R.string.orlo_today_2b065c, R.string.orlo_from_today_7e5b81),
+    TodayAndYesterday(R.string.orlo_today_and_yesterday_80bb55, R.string.orlo_from_today_and_yesterday_f16da0),
+    AllTime(R.string.orlo_all_time_476adf, R.string.orlo_from_all_time_577f9f);
+
+    val title: String get() = orloText(label)
+    val phrase: String get() = orloText(timePhrase)
 }
 
 private fun ClearRange.since(now: Long): Long? {
@@ -431,42 +436,38 @@ private data class ClearChoice(val history: Boolean, val cache: Boolean, val coo
     val isEmpty: Boolean get() = !history && !cache && !cookies && !archive
 }
 
-private fun joinList(items: List<String>): String = when (items.size) {
-    0, 1 -> items.joinToString("")
-    2 -> "${items[0]} and ${items[1]}"
-    else -> "${items.dropLast(1).joinToString(", ")}, and ${items.last()}"
-}
+private fun joinList(items: List<String>): String = orloList(items)
 
 private fun clearNames(choice: ClearChoice): List<String> = buildList {
-    if (choice.history) add("History")
-    if (choice.cache) add("Cache")
-    if (choice.cookies) add("Cookies")
-    if (choice.archive) add("Archived Tabs")
+    if (choice.history) add(orloText(R.string.orlo_history_0e7696))
+    if (choice.cache) add(orloText(R.string.orlo_cache_a76ce8))
+    if (choice.cookies) add(orloText(R.string.orlo_cookies_141395))
+    if (choice.archive) add(orloText(R.string.orlo_archived_tabs_69bf56))
 }
 
 private fun websiteDataIgnoresRange(choice: ClearChoice, range: ClearRange) = range != ClearRange.AllTime && (choice.cache || choice.cookies)
 
 private fun clearTitle(choice: ClearChoice, range: ClearRange): String {
-    if (!websiteDataIgnoresRange(choice, range)) return "Clear ${joinList(clearNames(choice))} ${range.phrase}?"
+    if (!websiteDataIgnoresRange(choice, range)) return orloText(R.string.orlo_clear_b2b6d0, joinList(clearNames(choice)), range.phrase)
     val websiteData = buildList {
-        if (choice.cache) add("Cache")
-        if (choice.cookies) add("Cookies")
+        if (choice.cache) add(orloText(R.string.orlo_cache_a76ce8))
+        if (choice.cookies) add(orloText(R.string.orlo_cookies_141395))
     }
-    val allTime = "${joinList(websiteData)} from all time"
-    return if (choice.history) "Clear History ${range.phrase}, and $allTime?" else "Clear $allTime?"
+    val allTime = orloText(R.string.orlo_from_all_time_c25503, joinList(websiteData))
+    return if (choice.history) orloText(R.string.orlo_clear_history_and_ac4dfa, range.phrase, allTime) else orloText(R.string.orlo_clear_996f95, allTime)
 }
 
 private fun clearMessage(choice: ClearChoice) =
-    if (choice.cookies) "You’ll be signed out of websites. Open tabs stay open." else "Open tabs stay open, and you stay signed in to websites."
+    if (choice.cookies) orloText(R.string.orlo_you_ll_be_signed_out_of_websites_open_tabs_stay_open_579ada) else orloText(R.string.orlo_open_tabs_stay_open_and_you_stay_signed_in_to_websit_a0653f)
 
 private fun clearFooter(choice: ClearChoice, range: ClearRange, syncOffered: Boolean): String {
-    if (choice.isEmpty) return "Choose what to clear."
+    if (choice.isEmpty) return orloText(R.string.orlo_choose_what_to_clear_028ed4)
     val lines = mutableListOf<String>()
-    if (choice.history) lines += if (syncOffered) "History clears from this phone. Your Mac’s history stays on your Mac." else "History clears from this phone."
-    lines += if (choice.cookies) "Clearing cookies signs you out of websites." else "You’ll stay signed in to websites."
+    if (choice.history) lines += if (syncOffered) orloText(R.string.orlo_history_clears_from_this_phone_your_mac_s_history_st_0772fa) else orloText(R.string.orlo_history_clears_from_this_phone_23a5d1)
+    lines += if (choice.cookies) orloText(R.string.orlo_clearing_cookies_signs_you_out_of_websites_a5244c) else orloText(R.string.orlo_you_ll_stay_signed_in_to_websites_b2ac26)
     if (websiteDataIgnoresRange(choice, range)) {
-        val names = listOfNotNull(if (choice.cache) "the cache" else null, if (choice.cookies) "cookies and site data" else null)
-        lines += "This phone can only clear ${joinList(names)} entirely, so ${if (names.size > 1) "they clear" else "it clears"} from all time."
+        val names = listOfNotNull(if (choice.cache) orloText(R.string.orlo_the_cache_06d89d) else null, if (choice.cookies) orloText(R.string.orlo_cookies_and_site_data_a39cf7) else null)
+        lines += orloText(R.string.orlo_clear_full_period, joinList(names))
     }
     return lines.joinToString(" ")
 }
@@ -484,16 +485,16 @@ internal fun ClearDataPane(browser: Browser, syncOffered: Boolean, done: () -> U
     var confirming by remember { mutableStateOf(false) }
     val choice = ClearChoice(history, cache, cookies, archive && range == ClearRange.AllTime)
     SettingsGroup {
-        SettingsPickerRow("Time Range", ClearRange.entries.map { it to it.title }, range) { range = it }
+        SettingsPickerRow(orloText(R.string.orlo_time_range_b8fde6), ClearRange.entries.map { it to it.title }, range) { range = it }
     }
-    SettingsGroup(header = "Clear", footer = clearFooter(choice, range, syncOffered)) {
-        SettingsToggleRow("History", history, divider = true) { history = it }
-        SettingsToggleRow("Cache", cache, divider = true) { cache = it }
-        SettingsToggleRow("Cookies and Site Data", cookies, divider = range == ClearRange.AllTime) { cookies = it }
-        if (range == ClearRange.AllTime) SettingsToggleRow("Archived Tabs", archive) { archive = it }
+    SettingsGroup(header = orloText(R.string.orlo_clear_83b12c), footer = clearFooter(choice, range, syncOffered)) {
+        SettingsToggleRow(orloText(R.string.orlo_history_0e7696), history, divider = true) { history = it }
+        SettingsToggleRow(orloText(R.string.orlo_cache_a76ce8), cache, divider = true) { cache = it }
+        SettingsToggleRow(orloText(R.string.orlo_cookies_and_site_data_652165), cookies, divider = range == ClearRange.AllTime) { cookies = it }
+        if (range == ClearRange.AllTime) SettingsToggleRow(orloText(R.string.orlo_archived_tabs_69bf56), archive) { archive = it }
     }
     SettingsGroup {
-        SettingsButtonRow("Clear Data…", destructive = true, enabled = !choice.isEmpty, busy = clearing) { confirming = true }
+        SettingsButtonRow(orloText(R.string.orlo_clear_data_a69151), destructive = true, enabled = !choice.isEmpty, busy = clearing) { confirming = true }
     }
     if (confirming) {
         AlertDialog(
@@ -509,19 +510,19 @@ internal fun ClearDataPane(browser: Browser, syncOffered: Boolean, done: () -> U
                         browser.clearBrowsingData(from, choice.history, choice.cookies, choice.cache)
                         if (choice.archive) browser.clearArchive()
                         clearing = false
-                        browser.notice("Cleared Browsing Data")
+                        browser.notice(orloText(R.string.orlo_cleared_browsing_data_66f042))
                         done()
                     }
-                }) { Text("Clear Data", color = ink.destructive) }
+                }) { Text(orloText(R.string.orlo_clear_data_b3f9fe), color = ink.destructive) }
             },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(orloText(R.string.orlo_cancel_19766e)) } },
         )
     }
 }
 
-private val aboutLinks = listOf(
-    Triple("Based on Ardia", "https://ardia.dev", ArdiaSymbols.globe),
-    Triple("Source Code", "https://github.com/LorenzoCamporesi/ardia", ArdiaSymbols.chevronLeftForwardslashChevronRight),
+private val aboutLinks get() = listOf(
+    Triple(orloText(R.string.orlo_based_on_ardia_150ffa), "https://ardia.dev", ArdiaSymbols.globe),
+    Triple(orloText(R.string.orlo_source_code_bc47da), "https://github.com/LorenzoCamporesi/ardia", ArdiaSymbols.chevronLeftForwardslashChevronRight),
 )
 
 @Composable
@@ -531,10 +532,10 @@ internal fun AboutPane(browser: Browser, syncOffered: Boolean) {
         Image(painterResource(R.drawable.orlo_logo), contentDescription = null, modifier = Modifier.size(88.dp))
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text("Orlo", modifier = Modifier.semantics { heading() }, style = SettingsType.title, color = ink.label)
-            Text("Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = SettingsType.subheadline, color = ink.secondary)
+            Text(orloText(R.string.orlo_version_838a8b, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), style = SettingsType.subheadline, color = ink.secondary)
         }
     }
-    SettingsGroup(footer = if (syncOffered) "No accounts. Your data stays on your devices and in the sync folder you choose." else "No accounts. Your data stays on this phone.") {
+    SettingsGroup(footer = if (syncOffered) orloText(R.string.orlo_no_accounts_your_data_stays_on_your_devices_and_in_t_4f4ad4) else orloText(R.string.orlo_no_accounts_your_data_stays_on_this_phone_ef83f2)) {
         aboutLinks.forEachIndexed { index, (title, url, vector) ->
             SettingsNavRow(
                 title,

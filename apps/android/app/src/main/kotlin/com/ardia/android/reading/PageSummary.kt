@@ -1,5 +1,7 @@
 package com.ardia.android.reading
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -184,7 +186,7 @@ class PageSummary(
                     }
                     if (!isCurrent()) return
                     if (streamed.isNotBlank()) {
-                        finish(streamed, Writer.ChatGPT(modelName), "Written by ChatGPT ($modelName) on your plan from this page’s text. Check the page for anything important.")
+                        finish(streamed, Writer.ChatGPT(modelName), orloText(R.string.orlo_written_by_chatgpt_on_your_plan_from_this_page_s_tex_f3ae44, modelName))
                         return
                     }
                     problem = CLOUD_EMPTY
@@ -248,19 +250,19 @@ class PageSummary(
         if (!isCurrent()) return
         val lines = PageExcerpts.lines(extracted)
         if (lines.isBlank()) return fail(listOfNotNull(problem, "$reason.").joinToString(" "))
-        val stayed = if (sentToCloud) null else "Nothing left the phone."
+        val stayed = if (sentToCloud) null else orloText(R.string.orlo_nothing_left_the_phone_7bf222)
         text = lines
         writer = Writer.Excerpts
-        note = listOfNotNull(problem, "$reason, so here are the page’s key lines.", stayed).joinToString(" ")
+        note = listOfNotNull(problem, orloText(R.string.orlo_so_here_are_the_page_s_key_lines_5f3217, reason), stayed).joinToString(" ")
         phase = Phase.Done
         onSettled?.invoke(this)
     }
 
     private fun onDeviceNote(problem: String?): String = when {
-        isPrivate && sentToCloud -> "ChatGPT couldn’t finish, so ${model.name} wrote this on your phone."
-        isPrivate -> "This summary was written on your phone by ${model.name}."
-        problem != null -> "$problem ${model.name} summarized the page on this phone instead."
-        else -> "Written on this phone by ${model.name}. The page’s text didn’t leave the phone."
+        isPrivate && sentToCloud -> orloText(R.string.orlo_chatgpt_couldn_t_finish_so_wrote_this_on_your_phone_07b4e9, model.name)
+        isPrivate -> orloText(R.string.orlo_this_summary_was_written_on_your_phone_by_cae665, model.name)
+        problem != null -> orloText(R.string.orlo_summarized_the_page_on_this_phone_instead_4412ec, problem, model.name)
+        else -> orloText(R.string.orlo_written_on_this_phone_by_the_page_s_text_didn_t_leav_f7527b, model.name)
     }
 
     private fun finish(written: String, by: Writer, explained: String) {
@@ -280,12 +282,12 @@ class PageSummary(
 
     companion object {
         const val CLOUD_CHARACTER_BUDGET = 24_000
-        const val COULD_NOT_READ = "Couldn’t read this page."
-        const val NOT_ENOUGH_TEXT = "There isn’t enough text on this page to summarize."
-        const val CLOUD_NOT_CONNECTED = "ChatGPT isn’t connected, so this summary stayed on your phone."
-        const val CLOUD_EMPTY = "ChatGPT didn’t write a summary."
-        const val CLOUD_FAILED = "ChatGPT couldn’t answer."
-        const val CLOUD_DISCONNECTED = "ChatGPT was disconnected."
-        const val INCOMPLETE = "Stopped before finishing, so this summary is incomplete."
+        val COULD_NOT_READ get() = orloText(R.string.orlo_couldn_t_read_this_page_1f5ed5)
+        val NOT_ENOUGH_TEXT get() = orloText(R.string.orlo_there_isn_t_enough_text_on_this_page_to_summarize_565500)
+        val CLOUD_NOT_CONNECTED get() = orloText(R.string.orlo_chatgpt_isn_t_connected_so_this_summary_stayed_on_yo_c2a441)
+        val CLOUD_EMPTY get() = orloText(R.string.orlo_chatgpt_didn_t_write_a_summary_627e2c)
+        val CLOUD_FAILED get() = orloText(R.string.orlo_chatgpt_couldn_t_answer_1f1949)
+        val CLOUD_DISCONNECTED get() = orloText(R.string.orlo_chatgpt_was_disconnected_3c4ff5)
+        val INCOMPLETE get() = orloText(R.string.orlo_stopped_before_finishing_so_this_summary_is_incomple_b65a18)
     }
 }

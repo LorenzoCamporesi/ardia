@@ -43,6 +43,7 @@ class ArdiaRustApp : Application(), SyncOwner {
 
     override fun onCreate() {
         super.onCreate()
+        installOrloStrings(this)
         com.ardia.logins.NativeLogins.install(this)
         open()
     }
@@ -60,14 +61,14 @@ class ArdiaRustApp : Application(), SyncOwner {
                 browser.start()
                 NativeTelemetry.start(this@ArdiaRustApp, store, scope)
                 if (store.expoUpgrade.expoDataLeftBehind) {
-                    browser.notice("Ardia couldn’t import your previous browser data. The original files are still on this phone.")
+                    browser.notice(orloText(R.string.orlo_orlo_couldn_t_import_your_previous_browser_data_the_dfc2b9))
                 }
                 val deviceName = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
                 val sync = AndroidSync(this@ArdiaRustApp, store, scope, deviceName)
                 syncState.value = sync
                 SyncProcessWatch(sync).attach()
                 scope.launch {
-                    sync.received.collect { notices -> browser.notice(if (notices.size == 1) "Tab from ${notices[0].device}" else "${notices.size} tabs from your devices") }
+                    sync.received.collect { notices -> browser.notice(if (notices.size == 1) orloText(R.string.orlo_tab_from_c231b2, notices[0].device) else orloText(R.string.orlo_tabs_from_your_devices_4383bf, notices.size)) }
                 }
                 scope.launch { store.maintain() }
                 Launch.Ready(browser)

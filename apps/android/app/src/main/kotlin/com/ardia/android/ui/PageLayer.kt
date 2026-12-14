@@ -1,5 +1,7 @@
 package com.ardia.android.ui
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -223,7 +225,7 @@ fun FindBar(page: Page, onClose: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     BarSurface {
-        BarIconButton(ArdiaSymbols.arrowRight, "Done", onClose, flipped = true, tint = scheme.onSurface)
+        BarIconButton(ArdiaSymbols.arrowRight, orloText(R.string.orlo_done_11a676), onClose, flipped = true, tint = scheme.onSurface)
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -235,7 +237,7 @@ fun FindBar(page: Page, onClose: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (text.isEmpty()) Text("Find on Page", style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant)
+                if (text.isEmpty()) Text(orloText(R.string.orlo_find_on_page_a8df32), style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant)
                 BasicTextField(
                     value = text,
                     onValueChange = {
@@ -260,8 +262,8 @@ fun FindBar(page: Page, onClose: () -> Unit) {
             }
         }
         Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-            BarIconButton(ArdiaSymbols.chevronUp, "Previous", { page.findPrevious() }, enabled = (result?.total ?: 0) > 0, width = 40.dp)
-            BarIconButton(ArdiaSymbols.chevronDown, "Next", { page.findNext() }, enabled = (result?.total ?: 0) > 0, width = 40.dp)
+            BarIconButton(ArdiaSymbols.chevronUp, orloText(R.string.orlo_previous_a57b08), { page.findPrevious() }, enabled = (result?.total ?: 0) > 0, width = 40.dp)
+            BarIconButton(ArdiaSymbols.chevronDown, orloText(R.string.orlo_next_1ff57a), { page.findNext() }, enabled = (result?.total ?: 0) > 0, width = 40.dp)
         }
     }
 }

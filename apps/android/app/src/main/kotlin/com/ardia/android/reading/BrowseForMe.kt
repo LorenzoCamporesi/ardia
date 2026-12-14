@@ -1,5 +1,7 @@
 package com.ardia.android.reading
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -298,7 +300,7 @@ class BrowseForMe(
                 if (stoppedEarly) return
                 if (answer.isNotBlank()) {
                     writer = Writer.OnDevice
-                    if (problem != null) note = "$problem ${model.name} answered on this phone instead."
+                    if (problem != null) note = orloText(R.string.orlo_answered_on_this_phone_instead_b0ad38, problem, model.name)
                     return
                 }
             } catch (cancelled: CancellationException) {
@@ -319,7 +321,7 @@ class BrowseForMe(
     private fun unanswered(problem: String?, missing: ModelReadiness.Missing) {
         if (stoppedEarly) return
         val reason = when {
-            missing.isDownloading -> "${model.name} is still downloading to this phone."
+            missing.isDownloading -> orloText(R.string.orlo_is_still_downloading_to_this_phone_1b1f1a, model.name)
             !missing.isOffered -> null
             else -> "${missing.reason}."
         }
@@ -351,12 +353,12 @@ class BrowseForMe(
     companion object {
         const val READ_CONCURRENCY = 3
         const val CLOUD_CHARACTER_BUDGET = 24_000
-        const val NO_PAGES = "Couldn’t find pages for this search."
-        const val NOTHING_READABLE = "Couldn’t read any of the pages for this search."
-        const val UNREACHABLE = "Couldn’t reach the web. Check your connection and try again."
-        const val CLOUD_EMPTY = "ChatGPT didn’t answer."
-        const val CLOUD_FAILED = "ChatGPT couldn’t answer."
-        const val EXCERPTS_NOTE = "Here are the closest lines from each page."
-        const val TRY_AGAIN = "Try again."
+        val NO_PAGES get() = orloText(R.string.orlo_couldn_t_find_pages_for_this_search_49c67d)
+        val NOTHING_READABLE get() = orloText(R.string.orlo_couldn_t_read_any_of_the_pages_for_this_search_eed884)
+        val UNREACHABLE get() = orloText(R.string.orlo_couldn_t_reach_the_web_check_your_connection_and_try_cd29de)
+        val CLOUD_EMPTY get() = orloText(R.string.orlo_chatgpt_didn_t_answer_80f29e)
+        val CLOUD_FAILED get() = orloText(R.string.orlo_chatgpt_couldn_t_answer_1f1949)
+        val EXCERPTS_NOTE get() = orloText(R.string.orlo_here_are_the_closest_lines_from_each_page_a3d452)
+        val TRY_AGAIN get() = orloText(R.string.orlo_try_again_a0c2cc)
     }
 }

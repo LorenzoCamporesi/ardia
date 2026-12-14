@@ -1,5 +1,7 @@
 package com.ardia.android.ui
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import android.content.Intent
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
@@ -81,10 +83,10 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.TimeZone
 
-private val sectionNames = mapOf(
-    LibrarySection.History to "History",
-    LibrarySection.Bookmarks to "Bookmarks",
-    LibrarySection.Downloads to "Downloads",
+private val sectionNames get() = mapOf(
+    LibrarySection.History to orloText(R.string.orlo_history_0e7696),
+    LibrarySection.Bookmarks to orloText(R.string.orlo_bookmarks_96316f),
+    LibrarySection.Downloads to orloText(R.string.orlo_downloads_d5fdc1),
 )
 
 
@@ -93,8 +95,8 @@ fun dayTitle(dayStartMs: Long, now: Long = System.currentTimeMillis()): String {
     val day = localDayStart(dayStartMs)
     val daysAgo = Math.round((today - day) / DateUtils.DAY_IN_MILLIS.toDouble())
     return when {
-        daysAgo <= 0L -> "Today"
-        daysAgo == 1L -> "Yesterday"
+        daysAgo <= 0L -> orloText(R.string.orlo_today_2b065c)
+        daysAgo == 1L -> orloText(R.string.orlo_yesterday_566181)
         daysAgo < 7L -> java.text.SimpleDateFormat("EEEE", java.util.Locale.getDefault()).format(Date(day))
         else -> DateFormat.getDateInstance(DateFormat.LONG).format(Date(day))
     }
@@ -124,27 +126,27 @@ fun LibraryScreen(browser: Browser, section: LibrarySection) {
             val focus = remember { FocusRequester() }
             LaunchedEffect(Unit) { focus.requestFocus() }
             Row(Modifier.fillMaxWidth().height(Bar.topAppBar).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                BarIconButton(ArdiaSymbols.arrowRight, "Close Search", { searching = false; query = "" }, flipped = true, tint = scheme.onSurface)
+                BarIconButton(ArdiaSymbols.arrowRight, orloText(R.string.orlo_close_search_713e78), { searching = false; query = "" }, flipped = true, tint = scheme.onSurface)
                 Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text(if (section == LibrarySection.Bookmarks) "Search Bookmarks" else "Search History", style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant)
+                    if (query.isEmpty()) Text(if (section == LibrarySection.Bookmarks) orloText(R.string.orlo_search_bookmarks_f50214) else orloText(R.string.orlo_search_history_66d7e4), style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant)
                     BasicTextField(query, { query = it }, singleLine = true, textStyle = MaterialType.bodyLarge.copy(color = scheme.onSurface), cursorBrush = SolidColor(scheme.primary), modifier = Modifier.fillMaxWidth().focusRequester(focus))
                 }
-                if (query.isNotEmpty()) BarIconButton(ArdiaSymbols.xmark, "Clear Text", { query = "" })
+                if (query.isNotEmpty()) BarIconButton(ArdiaSymbols.xmark, orloText(R.string.orlo_clear_text_9d9389), { query = "" })
             }
         } else {
-            val title = if (section == LibrarySection.Bookmarks && folders.isNotEmpty()) folders.last().title.ifBlank { "Untitled Folder" } else sectionNames.getValue(section)
+            val title = if (section == LibrarySection.Bookmarks && folders.isNotEmpty()) folders.last().title.ifBlank { orloText(R.string.orlo_untitled_folder_c25ba4) } else sectionNames.getValue(section)
             Row(Modifier.fillMaxWidth().height(Bar.topAppBar).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                BarIconButton(ArdiaSymbols.arrowRight, if (folders.isNotEmpty()) "Back" else "Close Library", {
+                BarIconButton(ArdiaSymbols.arrowRight, if (folders.isNotEmpty()) orloText(R.string.orlo_back_76900f) else orloText(R.string.orlo_close_library_b5b817), {
                     if (section == LibrarySection.Bookmarks && folders.isNotEmpty()) folders = folders.dropLast(1) else browser.closeLibrary()
                 }, flipped = true, tint = scheme.onSurface)
                 Text(title, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialType.titleLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (section != LibrarySection.Downloads) BarIconButton(ArdiaSymbols.magnifyingglass, "Search", { searching = true })
+                if (section != LibrarySection.Downloads) BarIconButton(ArdiaSymbols.magnifyingglass, orloText(R.string.orlo_search_49c266), { searching = true })
                 if (section == LibrarySection.Downloads) {
                     Box {
                         var menu by remember { mutableStateOf(false) }
-                        BarIconButton(ArdiaSymbols.ellipsis, "More", { menu = true })
+                        BarIconButton(ArdiaSymbols.ellipsis, orloText(R.string.orlo_more_d47d7c), { menu = true })
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(16.dp)) {
-                            DropdownMenuItem(text = { Text("Delete All", color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = { menu = false; confirmDeleteAll = true })
+                            DropdownMenuItem(text = { Text(orloText(R.string.orlo_delete_all_ef85af), color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = { menu = false; confirmDeleteAll = true })
                         }
                     }
                 }
@@ -294,9 +296,9 @@ private fun rememberLibraryProfile(browser: Browser): ViewProfile? {
 private fun openSyncedLink(browser: Browser, profile: ViewProfile?, url: String, title: String, select: Boolean = true) {
     val opened = openSynced(browser, url, title, profile?.syncId, select = select)
     when {
-        !opened -> browser.notice("This link can’t open here")
+        !opened -> browser.notice(orloText(R.string.orlo_this_link_can_t_open_here_e8dd3c))
         select -> browser.closeLibrary()
-        else -> browser.notice("Opened in a new tab")
+        else -> browser.notice(orloText(R.string.orlo_opened_in_a_new_tab_d6f5c3))
     }
 }
 
@@ -310,7 +312,7 @@ private fun LoadFailedRow(message: String, onRetry: () -> Unit) {
     ) {
         Symbol(ArdiaSymbols.exclamationmarkTriangleFill, size = 18.dp, tint = scheme.onSurfaceVariant)
         Text(message, modifier = Modifier.weight(1f), style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant)
-        TextButton(onClick = onRetry) { Text("Try Again") }
+        TextButton(onClick = onRetry) { Text(orloText(R.string.orlo_try_again_df0fe9)) }
     }
 }
 
@@ -359,8 +361,8 @@ private fun HistoryList(browser: Browser, query: String) {
     }
     if (days.isEmpty()) {
         when {
-            failed -> EmptyState(ArdiaSymbols.exclamationmarkTriangleFill, "Couldn’t Load History", action = { FilledTonalButton(onClick = retry) { Text("Try Again") } })
-            done -> EmptyState(ArdiaSymbols.clockArrowCirclepath, if (query.isBlank()) "No History" else "No Results", if (query.isBlank()) "Pages you visit show up here." else "Nothing matches “${query.trim()}”.")
+            failed -> EmptyState(ArdiaSymbols.exclamationmarkTriangleFill, orloText(R.string.orlo_couldn_t_load_history_7005d8), action = { FilledTonalButton(onClick = retry) { Text(orloText(R.string.orlo_try_again_df0fe9)) } })
+            done -> EmptyState(ArdiaSymbols.clockArrowCirclepath, if (query.isBlank()) orloText(R.string.orlo_no_history_aa51a8) else orloText(R.string.orlo_no_results_ed805f), if (query.isBlank()) orloText(R.string.orlo_pages_you_visit_show_up_here_0fb0d3) else orloText(R.string.orlo_nothing_matches_a189c3, query.trim()))
         }
         return
     }
@@ -384,23 +386,23 @@ private fun HistoryList(browser: Browser, query: String) {
                         onLongClick = { menu = entry.key },
                     )
                     DropdownMenu(expanded = menu == entry.key, onDismissRequest = { menu = null }, shape = RoundedCornerShape(16.dp)) {
-                        DropdownMenuItem(text = { Text("Open in New Tab") }, leadingIcon = { Symbol(ArdiaSymbols.plus) }, onClick = {
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_open_in_new_tab_35e74c)) }, leadingIcon = { Symbol(ArdiaSymbols.plus) }, onClick = {
                             menu = null
                             if (isSynced) openSyncedLink(browser, profile, entry.url, entry.title, select = false) else {
                                 browser.openTab(entry.url, TabOrigin.TYPED, isPrivate = false, select = false)
-                                browser.notice("Opened in a new tab")
+                                browser.notice(orloText(R.string.orlo_opened_in_a_new_tab_d6f5c3))
                             }
                         })
-                        DropdownMenuItem(text = { Text("Copy Link") }, leadingIcon = { Symbol(ArdiaSymbols.docOnDoc) }, onClick = {
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_copy_link_724e78)) }, leadingIcon = { Symbol(ArdiaSymbols.docOnDoc) }, onClick = {
                             menu = null
                             copyLink(context, entry.url)
                         })
                         if (entry is HistoryEntry.Local) {
-                            DropdownMenuItem(text = { Text("Delete", color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = {
+                            DropdownMenuItem(text = { Text(orloText(R.string.orlo_delete_e2d0a5), color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = {
                                 menu = null
                                 scope.launch { runCatching { browser.store.history.deleteVisits(listOf(entry.visit.id)) } }
                             })
-                            DropdownMenuItem(text = { Text("Delete All Visits to This Site", color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = {
+                            DropdownMenuItem(text = { Text(orloText(R.string.orlo_delete_all_visits_to_this_site_b30367), color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = {
                                 menu = null
                                 scope.launch { runCatching { browser.store.history.deleteUrls(listOf(entry.url), HistoryScope.Everywhere) } }
                             })
@@ -409,7 +411,7 @@ private fun HistoryList(browser: Browser, query: String) {
                 }
             }
         }
-        if (failed) item(key = "history-failed") { LoadFailedRow("Couldn’t load more history.", retry) }
+        if (failed) item(key = "history-failed") { LoadFailedRow(orloText(R.string.orlo_couldn_t_load_more_history_663368), retry) }
     }
 }
 
@@ -470,7 +472,7 @@ private fun BookmarkList(browser: Browser, query: String, folder: BookmarkFolder
                         group.items.forEach { add(BookmarkRow.SyncedItem(it)) }
                     }
                     val phone = localOrder(withoutSynced(local.orEmpty()))
-                    if (groups.isNotEmpty() && phone.isNotEmpty()) add(BookmarkRow.Header("header-local", "On This Phone"))
+                    if (groups.isNotEmpty() && phone.isNotEmpty()) add(BookmarkRow.Header("header-local", orloText(R.string.orlo_on_this_phone_13f0c3)))
                     phone.forEach { add(BookmarkRow.LocalItem(it)) }
                 }
             }
@@ -481,8 +483,8 @@ private fun BookmarkList(browser: Browser, query: String, folder: BookmarkFolder
     if (rows.isEmpty()) {
         when {
             waiting -> Unit
-            loadFailed -> EmptyState(ArdiaSymbols.exclamationmarkTriangleFill, "Couldn’t Load Bookmarks", action = { FilledTonalButton(onClick = retry) { Text("Try Again") } })
-            else -> EmptyState(ArdiaSymbols.star, if (query.isNotBlank()) "No Results" else if (folder != null) "Empty Folder" else "No Bookmarks", if (query.isBlank() && folder == null) "Pages you bookmark show up here." else null)
+            loadFailed -> EmptyState(ArdiaSymbols.exclamationmarkTriangleFill, orloText(R.string.orlo_couldn_t_load_bookmarks_5d629c), action = { FilledTonalButton(onClick = retry) { Text(orloText(R.string.orlo_try_again_df0fe9)) } })
+            else -> EmptyState(ArdiaSymbols.star, if (query.isNotBlank()) orloText(R.string.orlo_no_results_ed805f) else if (folder != null) orloText(R.string.orlo_empty_folder_f503ef) else orloText(R.string.orlo_no_bookmarks_cae3e0), if (query.isBlank() && folder == null) orloText(R.string.orlo_pages_you_bookmark_show_up_here_f5b083) else null)
         }
         return
     }
@@ -494,7 +496,7 @@ private fun BookmarkList(browser: Browser, query: String, folder: BookmarkFolder
                     val item = row.item
                     val url = item.url
                     if (url == null) {
-                        val title = item.title.ifBlank { "Untitled Folder" }
+                        val title = item.title.ifBlank { orloText(R.string.orlo_untitled_folder_c25ba4) }
                         ListItemRow(
                             leading = { Symbol(ArdiaSymbols.folderFill, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                             headline = title,
@@ -508,7 +510,7 @@ private fun BookmarkList(browser: Browser, query: String, folder: BookmarkFolder
                             onClick = { openSyncedLink(browser, profile, url, item.title) },
                             onLongClick = {
                                 copyLink(context, url)
-                                browser.notice("Link Copied")
+                                browser.notice(orloText(R.string.orlo_link_copied_93f102))
                             },
                         )
                     }
@@ -519,7 +521,7 @@ private fun BookmarkList(browser: Browser, query: String, folder: BookmarkFolder
                     if (item.kind == BookmarkKind.FOLDER) {
                         ListItemRow(
                             leading = { Symbol(ArdiaSymbols.folderFill, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                            headline = item.title.ifBlank { "Untitled Folder" },
+                            headline = item.title.ifBlank { orloText(R.string.orlo_untitled_folder_c25ba4) },
                             onClick = { onFolder(BookmarkFolderRef.Local(item)) },
                         )
                     } else if (url != null) {
@@ -533,14 +535,14 @@ private fun BookmarkList(browser: Browser, query: String, folder: BookmarkFolder
                             },
                             onLongClick = {
                                 copyLink(context, url)
-                                browser.notice("Link Copied")
+                                browser.notice(orloText(R.string.orlo_link_copied_93f102))
                             },
                         )
                     }
                 }
             }
         }
-        if (loadFailed) item(key = "bookmarks-failed") { LoadFailedRow("Couldn’t load bookmarks on this phone.", retry) }
+        if (loadFailed) item(key = "bookmarks-failed") { LoadFailedRow(orloText(R.string.orlo_couldn_t_load_bookmarks_on_this_phone_bae8a8), retry) }
     }
 }
 
@@ -558,31 +560,31 @@ private fun DownloadList(browser: Browser, confirmDeleteAll: Boolean, onConfirme
     if (confirmDeleteAll) {
         AlertDialog(
             onDismissRequest = onConfirmed,
-            title = { Text("Delete All Downloads?") },
-            text = { Text("They’re removed from this list. Files stay in your Downloads folder.") },
+            title = { Text(orloText(R.string.orlo_delete_all_downloads_788a18)) },
+            text = { Text(orloText(R.string.orlo_they_re_removed_from_this_list_files_stay_in_your_do_dc304d)) },
             confirmButton = {
                 TextButton(onClick = {
                     onConfirmed()
                     val ids = records.orEmpty().map { it.id }
                     scope.launch { runCatching { browser.store.downloads.remove(ids) } }
-                }) { Text("Delete All", color = scheme.error) }
+                }) { Text(orloText(R.string.orlo_delete_all_ef85af), color = scheme.error) }
             },
-            dismissButton = { TextButton(onClick = onConfirmed) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = onConfirmed) { Text(orloText(R.string.orlo_cancel_19766e)) } },
         )
     }
     val finished = records.orEmpty().filter { it.state != DownloadState.RUNNING }
     if (records != null && finished.isEmpty() && running.isEmpty()) {
-        EmptyState(ArdiaSymbols.arrowDownCircleFill, "No Downloads", "Files you download show up here.")
+        EmptyState(ArdiaSymbols.arrowDownCircleFill, orloText(R.string.orlo_no_downloads_794c5a), orloText(R.string.orlo_files_you_download_show_up_here_92a4be))
         return
     }
     LazyColumn(Modifier.fillMaxSize()) {
         if (running.isNotEmpty()) {
-            item(key = "running") { SectionHeader("In Progress") }
+            item(key = "running") { SectionHeader(orloText(R.string.orlo_in_progress_b4cc4b)) }
             items(running, key = { "running-${it.id}" }) { progress ->
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(progress.fileName, modifier = Modifier.weight(1f), style = MaterialType.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        BarIconButton(ArdiaSymbols.xmark, "Cancel Download", { browser.downloads.cancel(progress.id) })
+                        BarIconButton(ArdiaSymbols.xmark, orloText(R.string.orlo_cancel_download_c0c05b), { browser.downloads.cancel(progress.id) })
                     }
                     val fraction = progress.fraction
                     if (fraction != null) LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth()) else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -592,7 +594,7 @@ private fun DownloadList(browser: Browser, confirmDeleteAll: Boolean, onConfirme
         val failed = finished.filter { it.state == DownloadState.FAILED || it.state == DownloadState.CANCELLED }
         val done = finished.filter { it.state == DownloadState.FINISHED }
         if (failed.isNotEmpty()) {
-            item(key = "failed") { SectionHeader("Failed Downloads") }
+            item(key = "failed") { SectionHeader(orloText(R.string.orlo_failed_downloads_1d04f4)) }
             items(failed, key = { it.id }) { record ->
                 ListItemRow(
                     leading = { Symbol(ArdiaSymbols.exclamationmarkTriangleFill, tint = scheme.error) },
@@ -604,13 +606,13 @@ private fun DownloadList(browser: Browser, confirmDeleteAll: Boolean, onConfirme
                         FilledTonalButton(onClick = {
                             browser.openTab(record.sourceUrl, TabOrigin.TYPED, isPrivate = false, select = false)
                             scope.launch { runCatching { browser.store.downloads.remove(listOf(record.id)) } }
-                        }) { Text("Retry") }
+                        }) { Text(orloText(R.string.orlo_retry_942087)) }
                     },
                 )
             }
         }
         if (done.isNotEmpty()) {
-            item(key = "done") { SectionHeader("Downloaded Files") }
+            item(key = "done") { SectionHeader(orloText(R.string.orlo_downloaded_files_324421)) }
             items(done, key = { it.id }) { record ->
                 ListItemRow(
                     leading = { Symbol(ArdiaSymbols.docText, tint = scheme.onSurfaceVariant) },
@@ -619,9 +621,9 @@ private fun DownloadList(browser: Browser, confirmDeleteAll: Boolean, onConfirme
                     trailing = record.finishedMs?.let { DateUtils.getRelativeTimeSpanString(it).toString() },
                     onClick = {
                         val uri = browser.downloads.locate(record.fileName)
-                        if (uri == null) browser.notice("This file isn’t in Downloads anymore") else {
+                        if (uri == null) browser.notice(orloText(R.string.orlo_this_file_isn_t_in_downloads_anymore_9de181)) else {
                             val open = Intent(Intent.ACTION_VIEW).setDataAndType(uri, record.mimeType ?: context.contentResolver.getType(uri)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                            runCatching { context.startActivity(open) }.onFailure { browser.notice("No app can open this file") }
+                            runCatching { context.startActivity(open) }.onFailure { browser.notice(orloText(R.string.orlo_no_app_can_open_this_file_c6c7a5)) }
                         }
                     },
                     onLongClick = { scope.launch { runCatching { browser.store.downloads.remove(listOf(record.id)) } } },
@@ -658,20 +660,20 @@ fun ArchiveScreen(browser: Browser) {
     BackHandler { if (searching) { searching = false; query = "" } else browser.closeArchive() }
     Column(Modifier.fillMaxSize().background(scheme.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         Row(Modifier.fillMaxWidth().height(Bar.topAppBar).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            BarIconButton(ArdiaSymbols.arrowRight, "Close Archive", { if (searching) { searching = false; query = "" } else browser.closeArchive() }, flipped = true, tint = scheme.onSurface)
+            BarIconButton(ArdiaSymbols.arrowRight, orloText(R.string.orlo_close_archive_20083e), { if (searching) { searching = false; query = "" } else browser.closeArchive() }, flipped = true, tint = scheme.onSurface)
             if (searching) {
                 Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text("Search Archive", style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant)
+                    if (query.isEmpty()) Text(orloText(R.string.orlo_search_archive_85e76c), style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant)
                     BasicTextField(query, { query = it }, singleLine = true, textStyle = MaterialType.bodyLarge.copy(color = scheme.onSurface), cursorBrush = SolidColor(scheme.primary), modifier = Modifier.fillMaxWidth())
                 }
             } else {
-                Text("Archive", modifier = Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialType.titleLarge, color = scheme.onSurface)
-                BarIconButton(ArdiaSymbols.magnifyingglass, "Search", { searching = true })
+                Text(orloText(R.string.orlo_archive_66f480), modifier = Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialType.titleLarge, color = scheme.onSurface)
+                BarIconButton(ArdiaSymbols.magnifyingglass, orloText(R.string.orlo_search_49c266), { searching = true })
                 Box {
                     var menu by remember { mutableStateOf(false) }
-                    BarIconButton(ArdiaSymbols.ellipsis, "More", { menu = true })
+                    BarIconButton(ArdiaSymbols.ellipsis, orloText(R.string.orlo_more_d47d7c), { menu = true })
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(16.dp)) {
-                        DropdownMenuItem(text = { Text("Clear Archive", color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = { menu = false; confirmClear = true })
+                        DropdownMenuItem(text = { Text(orloText(R.string.orlo_clear_archive_4e7394), color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = { menu = false; confirmClear = true })
                     }
                 }
             }
@@ -679,14 +681,14 @@ fun ArchiveScreen(browser: Browser) {
         if (confirmClear) {
             AlertDialog(
                 onDismissRequest = { confirmClear = false },
-                title = { Text("Clear Archive?") },
-                text = { Text("Every archived tab is deleted.") },
-                confirmButton = { TextButton(onClick = { confirmClear = false; browser.clearArchive() }) { Text("Clear", color = scheme.error) } },
-                dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+                title = { Text(orloText(R.string.orlo_clear_archive_4862bd)) },
+                text = { Text(orloText(R.string.orlo_every_archived_tab_is_deleted_a14729)) },
+                confirmButton = { TextButton(onClick = { confirmClear = false; browser.clearArchive() }) { Text(orloText(R.string.orlo_clear_83b12c), color = scheme.error) } },
+                dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(orloText(R.string.orlo_cancel_19766e)) } },
             )
         }
         if (tabs.isEmpty() && !loading) {
-            EmptyState(ArdiaSymbols.archivebox, if (query.isBlank()) "Archive Is Empty" else "No Results", if (query.isBlank()) "Tabs you haven’t used for a while move here." else null)
+            EmptyState(ArdiaSymbols.archivebox, if (query.isBlank()) orloText(R.string.orlo_archive_is_empty_bf6b1d) else orloText(R.string.orlo_no_results_ed805f), if (query.isBlank()) orloText(R.string.orlo_tabs_you_haven_t_used_for_a_while_move_here_446caf) else null)
             return@Column
         }
         val list = rememberLazyListState()

@@ -1,5 +1,7 @@
 package com.ardia.android.sync
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
@@ -170,7 +172,7 @@ internal class DriveAuthorization private constructor(private val context: Conte
         .setPrompt(if (selectAccount) AuthorizationRequest.Prompt.SELECT_ACCOUNT else AuthorizationRequest.Prompt.NOT_SET)
         .build()
 
-    private fun unavailable() = SyncStorageUnavailable("Google Drive authorization is unavailable.")
+    private fun unavailable() = SyncStorageUnavailable(orloText(R.string.orlo_google_drive_authorization_is_unavailable_093d29))
 
     companion object {
         private const val SCOPE = "https://www.googleapis.com/auth/drive.appdata"

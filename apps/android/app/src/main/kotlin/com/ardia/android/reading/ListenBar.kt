@@ -1,5 +1,7 @@
 package com.ardia.android.reading
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -93,7 +95,7 @@ fun ListenBar(session: BrowseForMe, talk: TalkToMe, modifier: Modifier = Modifie
                     .clickable { talk.toggleSpeaker(session.id) }
                     .semantics {
                         role = Role.Button
-                        contentDescription = if (aloud) "Pause" else "Play Out Loud"
+                        contentDescription = if (aloud) orloText(R.string.orlo_pause_858e4b) else orloText(R.string.orlo_play_out_loud_34ccd7)
                     },
                 contentAlignment = Alignment.Center,
             ) {

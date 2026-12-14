@@ -74,8 +74,13 @@ abstract class SharePhoneShortcuts : DefaultTask() {
     fun share() {
         files.sync {
             from(systemResources) {
-                include("drawable/shortcut_*.xml", "drawable/ic_shortcut_*.xml", "values/strings.xml", "values/colors.xml")
+                include("drawable/shortcut_*.xml", "drawable/ic_shortcut_*.xml", "values/colors.xml")
                 rename("colors.xml", "system_colors.xml")
+            }
+            from(systemResources) {
+                include("values/strings.xml")
+                // These are Android launcher and text-selection labels shown by the OS.
+                filter { line: String -> line.replace("Ardia", "Orlo") }
             }
             from(shortcuts) {
                 into("xml")

@@ -1,5 +1,7 @@
 package com.ardia.android.ui
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -172,9 +174,9 @@ fun SearchSheet(browser: Browser, session: SearchSession) {
                                 .padding(start = 4.dp, end = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            BarIconButton(ArdiaSymbols.eyes, if (incognito) "Incognito, On" else "Incognito, Off", browser::toggleSearchIncognito, tint = if (incognito) scheme.primary else scheme.onSurfaceVariant, width = 44.dp)
+                            BarIconButton(ArdiaSymbols.eyes, if (incognito) orloText(R.string.orlo_incognito_on_d89c29) else orloText(R.string.orlo_incognito_off_844163), browser::toggleSearchIncognito, tint = if (incognito) scheme.primary else scheme.onSurfaceVariant, width = 44.dp)
                             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                                if (field.text.isEmpty()) Text("Search or type address", style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1)
+                                if (field.text.isEmpty()) Text(orloText(R.string.orlo_search_or_type_address_bc8db0), style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1)
                                 BasicTextField(
                                     value = field,
                                     onValueChange = { next ->
@@ -196,11 +198,11 @@ fun SearchSheet(browser: Browser, session: SearchSession) {
                                     cursorBrush = SolidColor(scheme.secondary),
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
                                     keyboardActions = KeyboardActions(onGo = { submit(field.text) }),
-                                    modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Address" },
+                                    modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = orloText(R.string.orlo_address_56ef8f) },
                                 )
                             }
                             if (field.text.isNotEmpty()) {
-                                BarIconButton(ArdiaSymbols.xmarkCircleFill, "Clear Text", {
+                                BarIconButton(ArdiaSymbols.xmarkCircleFill, orloText(R.string.orlo_clear_text_9d9389), {
                                     typed = ""
                                     completion = ""
                                     field = TextFieldValue("")
@@ -216,7 +218,7 @@ fun SearchSheet(browser: Browser, session: SearchSession) {
                     if (incognito && typed.isBlank()) {
                         Row(Modifier.padding(horizontal = 28.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Symbol(ArdiaSymbols.eyes, size = 48.dp, tint = scheme.onSurfaceVariant)
-                            Text("You’re browsing Incognito", style = MaterialType.titleMedium, color = scheme.onSurfaceVariant)
+                            Text(orloText(R.string.orlo_you_re_browsing_incognito_a77464), style = MaterialType.titleMedium, color = scheme.onSurfaceVariant)
                         }
                     }
                     if (typed.isNotBlank()) {
@@ -301,14 +303,14 @@ fun SuggestionRow(row: Suggestion, shape: RoundedCornerShape, onActivate: () -> 
                 Favicon(row.favicon, row.url, 24.dp)
                 Column(Modifier.weight(1f)) {
                     Text(row.title.ifBlank { shownHost(row.url) }, style = MaterialType.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (row.tabId != null) "Switch to Tab · ${shownHost(row.url)}" else shownHost(row.url), style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (row.tabId != null) orloText(R.string.orlo_switch_to_tab_5944db, shownHost(row.url)) else shownHost(row.url), style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (row.tabId == null) BarIconButton(ArdiaSymbols.arrowUpForward, "Use ${shownHost(row.url)}", { onRefine(row.url) }, flipped = true)
+                if (row.tabId == null) BarIconButton(ArdiaSymbols.arrowUpForward, orloText(R.string.orlo_use_deaaeb, shownHost(row.url)), { onRefine(row.url) }, flipped = true)
             }
             is Suggestion.Search -> {
                 Symbol(ArdiaSymbols.magnifyingglass, tint = scheme.onSurfaceVariant)
                 Text(row.query, modifier = Modifier.weight(1f), style = MaterialType.bodyLarge, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                BarIconButton(ArdiaSymbols.arrowUpForward, "Use ${row.query}", { onRefine(row.query) }, flipped = true)
+                BarIconButton(ArdiaSymbols.arrowUpForward, orloText(R.string.orlo_use_a98c0e, row.query), { onRefine(row.query) }, flipped = true)
             }
             is Suggestion.Calc -> {
                 Symbol(ArdiaSymbols.equalCircleFill, tint = scheme.primary)

@@ -1,5 +1,7 @@
 package com.ardia.android.ui
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -57,7 +59,7 @@ import kotlinx.coroutines.launch
 
 fun copyLink(context: Context, url: String) {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("Link", url))
+    clipboard.setPrimaryClip(ClipData.newPlainText(orloText(R.string.orlo_link_a6a32d), url))
 }
 
 fun shareLink(context: Context, url: String, title: String?) {
@@ -107,60 +109,60 @@ fun PageMenuSheet(browser: Browser, tab: Tab, page: Page?) {
                     )
                     Text(shownHost(url), style = MaterialType.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1)
                 }
-                BarIconButton(ArdiaSymbols.chevronLeft, "Back", { page?.goBack() }, enabled = state.canGoBack)
-                BarIconButton(ArdiaSymbols.chevronRight, "Forward", { page?.goForward() }, enabled = state.canGoForward)
+                BarIconButton(ArdiaSymbols.chevronLeft, orloText(R.string.orlo_back_76900f), { page?.goBack() }, enabled = state.canGoBack)
+                BarIconButton(ArdiaSymbols.chevronRight, orloText(R.string.orlo_forward_f1c65e), { page?.goForward() }, enabled = state.canGoForward)
                 if (state.isLoading) {
-                    BarIconButton(ArdiaSymbols.xmark, "Stop Loading", { page?.stop() })
+                    BarIconButton(ArdiaSymbols.xmark, orloText(R.string.orlo_stop_loading_105b47), { page?.stop() })
                 } else {
-                    BarIconButton(ArdiaSymbols.arrowClockwise, "Reload", { dismiss { page?.reload() } })
+                    BarIconButton(ArdiaSymbols.arrowClockwise, orloText(R.string.orlo_reload_bdc090), { dismiss { page?.reload() } })
                 }
-                BarIconButton(ArdiaSymbols.star, "Add to Bookmarks", {
+                BarIconButton(ArdiaSymbols.star, orloText(R.string.orlo_add_to_bookmarks_d686cd), {
                     browser.addBookmark(tab)
-                    feedback = "Bookmark Saved"
+                    feedback = orloText(R.string.orlo_bookmark_saved_9a83b3)
                 }, enabled = !tab.isPrivate)
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TonalAction(ArdiaSymbols.docOnDoc, "Copy Link", Modifier.weight(1f)) {
+                TonalAction(ArdiaSymbols.docOnDoc, orloText(R.string.orlo_copy_link_724e78), Modifier.weight(1f)) {
                     copyLink(context, url)
-                    feedback = "Link Copied"
+                    feedback = orloText(R.string.orlo_link_copied_93f102)
                 }
-                TonalAction(ArdiaSymbols.squareAndArrowUp, "Share", Modifier.weight(1f)) {
+                TonalAction(ArdiaSymbols.squareAndArrowUp, orloText(R.string.orlo_share_29887a), Modifier.weight(1f)) {
                     dismiss { shareLink(context, url, state.title) }
                 }
-                TonalAction(ArdiaSymbols.textMagnifyingglass, "Find", Modifier.weight(1f)) {
+                TonalAction(ArdiaSymbols.textMagnifyingglass, orloText(R.string.orlo_find_822b2a), Modifier.weight(1f)) {
                     dismiss(browser::startFind)
                 }
             }
             MenuGroup {
-                MenuRow(ArdiaSymbols.plus, if (tab.isPrivate) "New Incognito Tab" else "New Tab") { dismiss(browser::newTab) }
-                if (!tab.isPrivate) MenuRow(ArdiaSymbols.eyes, "New Incognito Tab") { dismiss(browser::newIncognitoTab) }
+                MenuRow(ArdiaSymbols.plus, if (tab.isPrivate) orloText(R.string.orlo_new_incognito_tab_1f1be3) else orloText(R.string.orlo_new_tab_b2f8fd)) { dismiss(browser::newTab) }
+                if (!tab.isPrivate) MenuRow(ArdiaSymbols.eyes, orloText(R.string.orlo_new_incognito_tab_1f1be3)) { dismiss(browser::newIncognitoTab) }
                 if (blocking.isEnabled && page != null && com.ardia.browser.BrowserUrl.isWeb(url)) {
-                    MenuSwitchRow(ArdiaSymbols.handRaisedFill, "Content Blockers", browser.blocking.blockersEnabled(url, tab.isPrivate)) { enabled ->
+                    MenuSwitchRow(ArdiaSymbols.handRaisedFill, orloText(R.string.orlo_content_blockers_da8923), browser.blocking.blockersEnabled(url, tab.isPrivate)) { enabled ->
                         browser.blocking.setBlockersEnabled(url, enabled, tab.isPrivate)?.let { message ->
                             feedback = message
                             page.reload()
                         }
                     }
                 }
-                MenuSwitchRow(ArdiaSymbols.laptopcomputer, "Desktop Site", state.isDesktopSite) { page?.setDesktopSite(it) }
+                MenuSwitchRow(ArdiaSymbols.laptopcomputer, orloText(R.string.orlo_desktop_site_c0a65b), state.isDesktopSite) { page?.setDesktopSite(it) }
                 ZoomRow(state.pageZoom, onOut = { page?.zoomOut() }, onIn = { page?.zoomIn() }, onReset = { page?.setPageZoom(1.0) })
-                MenuRow(ArdiaSymbols.arrowUpForwardAppFill, "Open in App") { dismiss { browser.openExternally(url) } }
+                MenuRow(ArdiaSymbols.arrowUpForwardAppFill, orloText(R.string.orlo_open_in_app_0c8bf6)) { dismiss { browser.openExternally(url) } }
                 ReadingMenuRows(browser.reading, page, dismiss)
             }
             MenuGroup {
-                MenuRow(ArdiaSymbols.clockArrowCirclepath, "History") { dismiss { browser.openLibrary(com.ardia.android.browse.LibrarySection.History) } }
-                MenuRow(ArdiaSymbols.folderFill, "Bookmarks") { dismiss { browser.openLibrary(com.ardia.android.browse.LibrarySection.Bookmarks) } }
+                MenuRow(ArdiaSymbols.clockArrowCirclepath, orloText(R.string.orlo_history_0e7696)) { dismiss { browser.openLibrary(com.ardia.android.browse.LibrarySection.History) } }
+                MenuRow(ArdiaSymbols.folderFill, orloText(R.string.orlo_bookmarks_96316f)) { dismiss { browser.openLibrary(com.ardia.android.browse.LibrarySection.Bookmarks) } }
                 if (!tab.isPrivate) {
-                    MenuRow(ArdiaSymbols.link, "Save Link", enabled = com.ardia.browser.BrowserUrl.isWeb(url)) {
-                        feedback = if (browser.savePageLink(tab.id, url, state.title.ifBlank { tab.title })) "Link Saved" else "Couldn’t Save Link"
+                    MenuRow(ArdiaSymbols.link, orloText(R.string.orlo_save_link_f96d70), enabled = com.ardia.browser.BrowserUrl.isWeb(url)) {
+                        feedback = if (browser.savePageLink(tab.id, url, state.title.ifBlank { tab.title })) orloText(R.string.orlo_link_saved_1bc3b3) else orloText(R.string.orlo_couldn_t_save_link_5e3bf7)
                     }
-                    MenuRow(ArdiaSymbols.folderFill, "Saved Links") { dismiss(browser::openSavedLinks) }
+                    MenuRow(ArdiaSymbols.folderFill, orloText(R.string.orlo_saved_links_527bc6)) { dismiss(browser::openSavedLinks) }
                 }
-                MenuRow(ArdiaSymbols.arrowDownCircleFill, "Downloads") { dismiss { browser.openLibrary(com.ardia.android.browse.LibrarySection.Downloads) } }
-                MenuRow(ArdiaSymbols.gearshape, "Settings") { dismiss(browser::openSettings) }
+                MenuRow(ArdiaSymbols.arrowDownCircleFill, orloText(R.string.orlo_downloads_d5fdc1)) { dismiss { browser.openLibrary(com.ardia.android.browse.LibrarySection.Downloads) } }
+                MenuRow(ArdiaSymbols.gearshape, orloText(R.string.orlo_settings_74a883)) { dismiss(browser::openSettings) }
             }
         }
     }
@@ -228,10 +230,10 @@ private fun ZoomRow(zoom: Double, onOut: () -> Unit, onIn: () -> Unit, onReset: 
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Symbol(ArdiaSymbols.textformatSize, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Zoom", modifier = Modifier.weight(1f).padding(start = 8.dp), style = MaterialType.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-        BarIconButton(ArdiaSymbols.textformatSizeSmaller, "Zoom Out", onOut, enabled = PageZoom.previous(zoom) != null)
+        Text(orloText(R.string.orlo_zoom_509c51), modifier = Modifier.weight(1f).padding(start = 8.dp), style = MaterialType.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+        BarIconButton(ArdiaSymbols.textformatSizeSmaller, orloText(R.string.orlo_zoom_out_24649e), onOut, enabled = PageZoom.previous(zoom) != null)
         TextButton(onClick = onReset) { Text("${(zoom * 100).toInt()}%", style = MaterialType.labelLarge) }
-        BarIconButton(ArdiaSymbols.textformatSizeLarger, "Zoom In", onIn, enabled = PageZoom.next(zoom) != null)
+        BarIconButton(ArdiaSymbols.textformatSizeLarger, orloText(R.string.orlo_zoom_in_5a982c), onIn, enabled = PageZoom.next(zoom) != null)
     }
 }
 
@@ -258,24 +260,24 @@ fun LinkMenuSheet(browser: Browser, menu: LinkMenu) {
             )
             MenuGroup {
                 if (link != null) {
-                    MenuRow(ArdiaSymbols.plus, if (privately) "Open in New Incognito Tab" else "Open in New Tab") { browser.openLink(link, privately, background = true) }
-                    if (!privately) MenuRow(ArdiaSymbols.eyes, "Open in Incognito Tab") { browser.openLink(link, true, background = false) }
-                    MenuRow(ArdiaSymbols.docOnDoc, "Copy Link") {
+                    MenuRow(ArdiaSymbols.plus, if (privately) orloText(R.string.orlo_open_in_new_incognito_tab_94d88a) else orloText(R.string.orlo_open_in_new_tab_35e74c)) { browser.openLink(link, privately, background = true) }
+                    if (!privately) MenuRow(ArdiaSymbols.eyes, orloText(R.string.orlo_open_in_incognito_tab_7df212)) { browser.openLink(link, true, background = false) }
+                    MenuRow(ArdiaSymbols.docOnDoc, orloText(R.string.orlo_copy_link_724e78)) {
                         copyLink(context, link)
                         browser.dismissLinkMenu()
                     }
-                    MenuRow(ArdiaSymbols.squareAndArrowUp, "Share Link") {
+                    MenuRow(ArdiaSymbols.squareAndArrowUp, orloText(R.string.orlo_share_link_6480bb)) {
                         browser.dismissLinkMenu()
                         shareLink(context, link, null)
                     }
                 }
                 if (target is PressTarget.Image) {
-                    MenuRow(ArdiaSymbols.globe, "Open Image in New Tab") { browser.openLink(target.url, privately, background = true) }
-                    MenuRow(ArdiaSymbols.arrowDownCircleFill, "Download Image") {
+                    MenuRow(ArdiaSymbols.globe, orloText(R.string.orlo_open_image_in_new_tab_66d3bb)) { browser.openLink(target.url, privately, background = true) }
+                    MenuRow(ArdiaSymbols.arrowDownCircleFill, orloText(R.string.orlo_download_image_8fc231)) {
                         browser.dismissLinkMenu()
                         browser.pageOf(menu.tabId)?.download(target.url)
                     }
-                    MenuRow(ArdiaSymbols.docOnDoc, "Copy Image Link") {
+                    MenuRow(ArdiaSymbols.docOnDoc, orloText(R.string.orlo_copy_image_link_c03da7)) {
                         copyLink(context, target.url)
                         browser.dismissLinkMenu()
                     }
@@ -301,7 +303,7 @@ fun PageRequestDialog(request: PageRequest, onChooseFiles: (PageRequest) -> Unit
             title = { Text(title) },
             text = { Text(kind.message) },
             confirmButton = { TextButton(onClick = { request.answer(PageRequest.Answer.Accepted) }) { Text("OK") } },
-            dismissButton = { TextButton(onClick = request::dismiss) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = request::dismiss) { Text(orloText(R.string.orlo_cancel_19766e)) } },
         )
         is PageRequest.Kind.Prompt -> {
             var text by remember(request.id) { mutableStateOf(kind.defaultText) }
@@ -315,7 +317,7 @@ fun PageRequestDialog(request: PageRequest, onChooseFiles: (PageRequest) -> Unit
                     }
                 },
                 confirmButton = { TextButton(onClick = { request.answer(PageRequest.Answer.Text(text)) }) { Text("OK") } },
-                dismissButton = { TextButton(onClick = request::dismiss) { Text("Cancel") } },
+                dismissButton = { TextButton(onClick = request::dismiss) { Text(orloText(R.string.orlo_cancel_19766e)) } },
             )
         }
         is PageRequest.Kind.HttpAuthentication -> {
@@ -327,25 +329,25 @@ fun PageRequestDialog(request: PageRequest, onChooseFiles: (PageRequest) -> Unit
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         runCatching { request.message(context) }.getOrNull()?.let { Text(it) }
-                        OutlinedTextField(value = user, onValueChange = { user = it }, singleLine = true, label = { Text("Username") })
-                        OutlinedTextField(value = password, onValueChange = { password = it }, singleLine = true, label = { Text("Password") }, visualTransformation = PasswordVisualTransformation())
+                        OutlinedTextField(value = user, onValueChange = { user = it }, singleLine = true, label = { Text(orloText(R.string.orlo_username_e3b89e)) })
+                        OutlinedTextField(value = password, onValueChange = { password = it }, singleLine = true, label = { Text(orloText(R.string.orlo_password_e7cf3e)) }, visualTransformation = PasswordVisualTransformation())
                     }
                 },
-                confirmButton = { TextButton(onClick = { request.answer(PageRequest.Answer.Credential(user, password)) }) { Text("Sign In") } },
-                dismissButton = { TextButton(onClick = request::dismiss) { Text("Cancel") } },
+                confirmButton = { TextButton(onClick = { request.answer(PageRequest.Answer.Credential(user, password)) }) { Text(orloText(R.string.orlo_sign_in_bcc0bc)) } },
+                dismissButton = { TextButton(onClick = request::dismiss) { Text(orloText(R.string.orlo_cancel_19766e)) } },
             )
         }
         is PageRequest.Kind.Permission -> AlertDialog(
             onDismissRequest = request::dismiss,
             title = { Text(title) },
-            confirmButton = { TextButton(onClick = { request.answer(PageRequest.Answer.Accepted) }) { Text("Allow") } },
-            dismissButton = { TextButton(onClick = request::dismiss) { Text("Don’t Allow") } },
+            confirmButton = { TextButton(onClick = { request.answer(PageRequest.Answer.Accepted) }) { Text(orloText(R.string.orlo_allow_e213c1)) } },
+            dismissButton = { TextButton(onClick = request::dismiss) { Text(orloText(R.string.orlo_don_t_allow_5e0170)) } },
         )
         is PageRequest.Kind.OpenExternal -> AlertDialog(
             onDismissRequest = request::dismiss,
             title = { Text(title) },
-            confirmButton = { TextButton(onClick = { request.answer(PageRequest.Answer.Accepted) }) { Text("Open") } },
-            dismissButton = { TextButton(onClick = request::dismiss) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { request.answer(PageRequest.Answer.Accepted) }) { Text(orloText(R.string.orlo_open_ed077f)) } },
+            dismissButton = { TextButton(onClick = request::dismiss) { Text(orloText(R.string.orlo_cancel_19766e)) } },
         )
         is PageRequest.Kind.FileChooser -> androidx.compose.runtime.LaunchedEffect(request.id) { onChooseFiles(request) }
     }

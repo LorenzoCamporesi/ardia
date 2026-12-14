@@ -1,5 +1,6 @@
 package com.ardia.android.ui
 
+import com.ardia.android.orloText
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -84,9 +85,9 @@ private fun Opening() {
 private fun OpenFailed(reason: String, retry: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().background(scheme.surface).padding(32.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Orlo couldn’t open its data", style = MaterialType.titleLarge, color = scheme.onSurface, textAlign = TextAlign.Center)
+        Text(orloText(R.string.orlo_orlo_couldn_t_open_its_data_0f9e32), style = MaterialType.titleLarge, color = scheme.onSurface, textAlign = TextAlign.Center)
         Text(reason, style = MaterialType.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Button(onClick = retry) { Text("Try Again") }
+        Button(onClick = retry) { Text(orloText(R.string.orlo_try_again_df0fe9)) }
     }
 }
 
@@ -128,7 +129,7 @@ private fun BrowserRoot(browser: Browser, chooseFiles: (PageRequest) -> Unit) {
         NativeTelemetry.reportFirstFrame()
     }
     LaunchedEffect(browser) { browser.notices.collect { snackbar.showSnackbar(it) } }
-    LaunchedEffect(browser) { browser.downloads.finished.collect { snackbar.showSnackbar("Downloaded $it") } }
+    LaunchedEffect(browser) { browser.downloads.finished.collect { snackbar.showSnackbar(orloText(R.string.orlo_downloaded_b8c703, it)) } }
     ArdiaRustTheme(choice, incognito = privateContext) {
         val scheme = MaterialTheme.colorScheme
         val dark = LocalAppDark.current

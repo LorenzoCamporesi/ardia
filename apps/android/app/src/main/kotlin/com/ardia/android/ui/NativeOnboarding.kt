@@ -1,5 +1,6 @@
 package com.ardia.android.ui
 
+import com.ardia.android.orloText
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
@@ -193,13 +194,13 @@ private object OnboardingMotion {
 }
 
 private object OnboardingWords {
-    const val syncOffer = "Your Mac’s tabs, right here. End-to-end encrypted."
-    const val syncConnected = "Your Mac’s tabs are here, end-to-end encrypted."
-    const val connect = "Connect to Your Mac"
-    const val sharingToggle = "Share anonymous usage stats"
-    const val sharingNote = "Off unless you turn it on. Change it any time in Settings."
-    const val setDefault = "Set as Default Browser"
-    const val openDefaultApps = "Open Default Apps"
+    val syncOffer get() = orloText(R.string.orlo_your_mac_s_tabs_right_here_end_to_end_encrypted_0c2962)
+    val syncConnected get() = orloText(R.string.orlo_your_mac_s_tabs_are_here_end_to_end_encrypted_759e82)
+    val connect get() = orloText(R.string.orlo_connect_to_your_mac_8a00ba)
+    val sharingToggle get() = orloText(R.string.orlo_share_anonymous_usage_stats_ac3505)
+    val sharingNote get() = orloText(R.string.orlo_off_unless_you_turn_it_on_change_it_any_time_in_sett_9d0ca1)
+    val setDefault get() = orloText(R.string.orlo_set_as_default_browser_6d42e8)
+    val openDefaultApps get() = orloText(R.string.orlo_open_default_apps_dd466f)
 }
 
 private data class ListToggle(val checked: Boolean, val onChange: (Boolean) -> Unit)
@@ -507,12 +508,12 @@ private fun ColumnScope.Welcome(reduced: Boolean, advance: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(OnboardingLayout.wordsGap),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Heading(AnnotatedString("Meet Orlo"), MaterialType.headlineMedium)
-        Text("Get what you want twice as fast.", modifier = Modifier.fillMaxWidth(), style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Heading(AnnotatedString(orloText(R.string.orlo_meet_orlo_8d79a8)), MaterialType.headlineMedium)
+        Text(orloText(R.string.orlo_get_what_you_want_twice_as_fast_df27c8), modifier = Modifier.fillMaxWidth(), style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
     Spacer(Modifier.weight(1f))
     Actions(top = OnboardingLayout.welcomeActionsTop, modifier = Modifier.graphicsLayer { alpha = appear.value.coerceIn(0f, 1f) }) {
-        PrimaryAction("Get Started", advance)
+        PrimaryAction(orloText(R.string.orlo_get_started_983f31), advance)
     }
 }
 
@@ -521,17 +522,17 @@ private fun ColumnScope.Blocking(browser: Browser, advance: () -> Unit) {
     val values by browser.store.settingValues.collectAsState()
     fun on(key: SettingKey) = (values[key] as? SettingValue.Bool)?.v1 ?: true
     val rows = listOf(
-        "Block Ads" to SettingKey.BLOCKING_ADS,
-        "Block Trackers" to SettingKey.BLOCKING_TRACKERS,
-        "Block Cookie Banners" to SettingKey.BLOCKING_COOKIE_BANNERS,
+        orloText(R.string.orlo_block_ads_c4bd17) to SettingKey.BLOCKING_ADS,
+        orloText(R.string.orlo_block_trackers_7bb507) to SettingKey.BLOCKING_TRACKERS,
+        orloText(R.string.orlo_block_cookie_banners_6ce9e2) to SettingKey.BLOCKING_COOKIE_BANNERS,
     ).map { (title, key) -> ListRow(title, ListToggle(on(key)) { browser.store.setFlag(key, it) }) }
     Page(
-        title = accented("Never see another ", "ad", "."),
-        subtitle = "Trackers and cookie banners too.",
+        title = accented(orloText(R.string.orlo_never_see_another_cec0a6), orloText(R.string.orlo_ad_70ba33), "."),
+        subtitle = orloText(R.string.orlo_trackers_and_cookie_banners_too_6b5d68),
         hero = ArdiaSymbols.handRaisedFill,
         illustration = { OnboardingList(rows) },
     ) {
-        PrimaryAction("Continue", advance)
+        PrimaryAction(orloText(R.string.orlo_continue_31fbef), advance)
     }
 }
 
@@ -590,11 +591,11 @@ private fun ColumnScope.DefaultBrowser(advance: () -> Unit) {
         ) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OnboardingLayout.browserWordsGap), horizontalAlignment = Alignment.CenterHorizontally) {
                 Heading(
-                    AnnotatedString(if (status.isDefault) "Orlo is your default browser" else "Make Orlo your default browser"),
+                    AnnotatedString(if (status.isDefault) orloText(R.string.orlo_orlo_is_your_default_browser_dd7737) else orloText(R.string.orlo_make_orlo_your_default_browser_623d48)),
                     TextStyle(fontSize = 28.sp, lineHeight = 34.sp),
                 )
                 Text(
-                    if (status.isDefault) "Links from other apps open in Orlo." else "Open links from other apps in Orlo.",
+                    if (status.isDefault) orloText(R.string.orlo_links_from_other_apps_open_in_orlo_1553e0) else orloText(R.string.orlo_open_links_from_other_apps_in_orlo_1349e0),
                     modifier = Modifier.fillMaxWidth(),
                     style = TextStyle(fontSize = 17.sp, lineHeight = 22.sp),
                     color = scheme.onSurfaceVariant,
@@ -602,15 +603,15 @@ private fun ColumnScope.DefaultBrowser(advance: () -> Unit) {
                 )
             }
             if (action != null) {
-                val second = if (status.canAsk) "Select Orlo" else "Choose Browser app"
-                OnboardingList(listOf(ListRow("1. Tap “$action”"), ListRow("2. $second")))
+                val second = if (status.canAsk) orloText(R.string.orlo_select_orlo_b0725f) else orloText(R.string.orlo_choose_browser_app_5ee748)
+                OnboardingList(listOf(ListRow(orloText(R.string.orlo_1_tap_50ad1e, action)), ListRow(orloText(R.string.orlo_2_3183e5, second))))
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OnboardingLayout.actionsGap)) {
                 if (action != null) {
                     PrimaryAction(action, ask)
-                    SecondaryAction("Maybe Later", advance)
+                    SecondaryAction(orloText(R.string.orlo_maybe_later_166b26), advance)
                 } else {
-                    PrimaryAction("Continue", advance)
+                    PrimaryAction(orloText(R.string.orlo_continue_31fbef), advance)
                 }
             }
         }
@@ -636,7 +637,7 @@ private fun LinkBubble() {
             Box(Modifier.fillMaxWidth().height(64.dp).background(Brush.verticalGradient(listOf(OnboardingInk.plumTop, OnboardingInk.plumBottom))))
             Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    "The best tapas in Lisbon",
+                    orloText(R.string.orlo_the_best_tapas_in_lisbon_44877b),
                     style = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold),
                     color = scheme.onSurface,
                     maxLines = 1,
@@ -664,7 +665,7 @@ private fun ColumnScope.SyncStep(sync: AndroidSync?, advance: () -> Unit, connec
     val state = syncStateOf(sync)
     val connected = state?.isEnabled == true
     Page(
-        title = accented("Every tab, ", "anywhere", "."),
+        title = accented(orloText(R.string.orlo_every_tab_b5da76), orloText(R.string.orlo_anywhere_dc0fff), "."),
         subtitle = if (connected) OnboardingWords.syncConnected else OnboardingWords.syncOffer,
         illustration = {
             Box(Modifier.graphicsLayer { scaleX = OnboardingLayout.sketchScale; scaleY = OnboardingLayout.sketchScale }) {
@@ -673,10 +674,10 @@ private fun ColumnScope.SyncStep(sync: AndroidSync?, advance: () -> Unit, connec
         },
     ) {
         if (connected) {
-            PrimaryAction("Continue", advance)
+            PrimaryAction(orloText(R.string.orlo_continue_31fbef), advance)
         } else {
             PrimaryAction(OnboardingWords.connect, connect)
-            SecondaryAction("Not Now", advance)
+            SecondaryAction(orloText(R.string.orlo_not_now_ccb4c3), advance)
         }
     }
 }
@@ -913,7 +914,7 @@ private fun ConnectSheet(sync: AndroidSync, visible: Boolean, reduced: Boolean, 
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
             ) {
                 Row(Modifier.fillMaxWidth().height(Bar.topAppBar).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BarIconButton(ArdiaSymbols.xmark, "Close", close, tint = scheme.onSurface)
+                    BarIconButton(ArdiaSymbols.xmark, orloText(R.string.orlo_close_7d9eb7), close, tint = scheme.onSurface)
                 }
                 Text(
                     OnboardingWords.connect,
@@ -935,10 +936,10 @@ private fun ColumnScope.AllSet(browser: Browser, finish: () -> Unit) {
     val values by browser.store.settingValues.collectAsState()
     val interval = (values[SettingKey.AUTO_ARCHIVE_INTERVAL] as? SettingValue.Text)?.v1 ?: "day"
     val sharing = (values[SettingKey.TELEMETRY_SHARING] as? SettingValue.Text)?.v1 == "on"
-    val tips = listOf("Tap + to search.", "Flick a tab up to close it.", "Swipe a page to go back.", archiveTip(interval))
+    val tips = listOf(orloText(R.string.orlo_tap_to_search_dd13e8), orloText(R.string.orlo_flick_a_tab_up_to_close_it_f4939e), orloText(R.string.orlo_swipe_a_page_to_go_back_7cbc56), archiveTip(interval))
     Page(
-        title = AnnotatedString("You’re all set!"),
-        subtitle = "Happy browsing.",
+        title = AnnotatedString(orloText(R.string.orlo_you_re_all_set_784ce0)),
+        subtitle = orloText(R.string.orlo_happy_browsing_f91e07),
         illustration = { OnboardingList(tips.map { ListRow(it) }) },
     ) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OnboardingLayout.actionsGap)) {
@@ -951,19 +952,19 @@ private fun ColumnScope.AllSet(browser: Browser, finish: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
         }
-        PrimaryAction("Start Browsing", finish)
+        PrimaryAction(orloText(R.string.orlo_start_browsing_7367bc), finish)
     }
 }
 
 private fun archiveTip(interval: String): String {
     val title = when (interval) {
-        "oneHour" -> "after 1 hour"
-        "fourHours" -> "after 4 hours"
-        "twelveHours" -> "after 12 hours"
-        "day" -> "after 1 day"
-        "threeDays" -> "after 3 days"
-        "week" -> "after 7 days"
+        "oneHour" -> orloText(R.string.orlo_after_1_hour_e7459a)
+        "fourHours" -> orloText(R.string.orlo_after_4_hours_986256)
+        "twelveHours" -> orloText(R.string.orlo_after_12_hours_c9e490)
+        "day" -> orloText(R.string.orlo_after_1_day_09f407)
+        "threeDays" -> orloText(R.string.orlo_after_3_days_14a44f)
+        "week" -> orloText(R.string.orlo_after_7_days_88c4f6)
         else -> null
     }
-    return if (title == null) "Old tabs stay open until you close them." else "Old tabs archive $title."
+    return if (title == null) orloText(R.string.orlo_old_tabs_stay_open_until_you_close_them_3e63ca) else orloText(R.string.orlo_old_tabs_archive_55bc22, title)
 }

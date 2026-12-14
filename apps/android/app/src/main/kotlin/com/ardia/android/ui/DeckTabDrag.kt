@@ -1,5 +1,7 @@
 package com.ardia.android.ui
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -143,7 +145,7 @@ internal fun Modifier.deckTabGesture(
     onOptions: () -> Unit,
     onDrop: (DeckTabDrop) -> Unit,
 ): Modifier {
-    if (tab.isPrivate) return clickable(role = Role.Button, onClickLabel = "Open Tab", onClick = onOpen)
+    if (tab.isPrivate) return clickable(role = Role.Button, onClickLabel = orloText(R.string.orlo_open_tab_b15663), onClick = onOpen)
     val haptics = LocalHapticFeedback.current
     val latestTab by rememberUpdatedState(tab)
     val currentVisible by rememberUpdatedState(visible)
@@ -157,8 +159,8 @@ internal fun Modifier.deckTabGesture(
     return onGloballyPositioned { coordinates = it }
         .semantics {
             role = Role.Button
-            onClick(label = "Open Tab") { open(); true }
-            customActions = listOf(CustomAccessibilityAction("Tab Options") { options(); true })
+            onClick(label = orloText(R.string.orlo_open_tab_b15663)) { open(); true }
+            customActions = listOf(CustomAccessibilityAction(orloText(R.string.orlo_tab_options_a54f9b)) { options(); true })
         }
         .pointerInput(tab.id, state, haptics) {
             awaitEachGesture {

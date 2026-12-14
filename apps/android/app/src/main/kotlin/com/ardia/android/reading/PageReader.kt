@@ -1,5 +1,7 @@
 package com.ardia.android.reading
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -81,8 +83,8 @@ class PageReader(
 
     companion object {
         const val MINIMUM_CHARACTERS = 200
-        const val COULD_NOT_READ = "Couldn’t read this page."
-        const val NOT_AN_ARTICLE = "This page doesn’t have enough text to show in Reader."
+        val COULD_NOT_READ get() = orloText(R.string.orlo_couldn_t_read_this_page_1f5ed5)
+        val NOT_AN_ARTICLE get() = orloText(R.string.orlo_this_page_doesn_t_have_enough_text_to_show_in_reader_0a14f3)
 
         fun isReadable(content: ReadableContent): Boolean = content.paragraphs.sumOf { it.length } >= MINIMUM_CHARACTERS
     }

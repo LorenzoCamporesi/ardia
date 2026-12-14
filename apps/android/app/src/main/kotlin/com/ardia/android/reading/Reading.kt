@@ -1,5 +1,7 @@
 package com.ardia.android.reading
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import android.app.Activity
 import android.content.Context
 import com.ardia.android.chatgpt.ChatGPTAccount
@@ -279,7 +281,7 @@ class Reading(
     }
 
     suspend fun modelReadiness(): ModelReadiness = runCatching { model.readiness() }.getOrElse {
-        ModelReadiness.Missing("${model.name} didn’t start", "errors", isMomentary = true)
+        ModelReadiness.Missing(orloText(R.string.orlo_didn_t_start_b27db1, model.name), "errors", isMomentary = true)
     }
 
     companion object {

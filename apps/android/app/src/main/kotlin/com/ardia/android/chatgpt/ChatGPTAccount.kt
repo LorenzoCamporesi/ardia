@@ -1,5 +1,7 @@
 package com.ardia.android.chatgpt
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import android.app.Activity
 import android.app.Application
 import android.content.ComponentName
@@ -58,7 +60,7 @@ data class ChatGPTAccountState(
     val isDisconnecting: Boolean = false,
 ) {
     val isConnected: Boolean get() = connection != null && !isDisconnecting
-    val accountLabel: String? get() = connection?.takeIf { isConnected }?.let { it.identity.email ?: it.identity.name ?: "ChatGPT account" }
+    val accountLabel: String? get() = connection?.takeIf { isConnected }?.let { it.identity.email ?: it.identity.name ?: orloText(R.string.orlo_chatgpt_account_3a477c) }
 }
 
 class ChatGPTAccount(context: Context, private val secrets: ChatGPTSecrets = ChatGPTSecrets(File(context.applicationContext.noBackupFilesDir, "ChatGPT"))) {
@@ -150,7 +152,7 @@ class ChatGPTAccount(context: Context, private val secrets: ChatGPTSecrets = Cha
                 val current = connection ?: original
                 forget()
                 val revoked = revoke(current)
-                if (!revoked) noteProblem("Disconnected on this phone, but OpenAI didn’t confirm it. You can also remove Ardia in ChatGPT’s settings.")
+                if (!revoked) noteProblem(orloText(R.string.orlo_disconnected_on_this_phone_but_openai_didn_t_confirm_bb3b9e))
                 report(DISCONNECT_EVENT, mapOf("revoked" to revoked))
             } finally {
                 disconnecting = false
@@ -274,7 +276,7 @@ class ChatGPTAccount(context: Context, private val secrets: ChatGPTSecrets = Cha
         val browsers = runCatching { packages.queryIntentActivities(view, PackageManager.MATCH_ALL).map { it.activityInfo.packageName } }.getOrDefault(emptyList()).filter { it != own }.distinct()
         val preferred = tabProviders.firstOrNull { it in browsers } ?: browsers.firstOrNull()
         if (preferred != null && runCatching { activity.startActivity(Intent(tab).setPackage(preferred)) }.isSuccess) return
-        val chooser = Intent.createChooser(tab, "Sign in to ChatGPT with").putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(activity, activity.javaClass)))
+        val chooser = Intent.createChooser(tab, orloText(R.string.orlo_sign_in_to_chatgpt_with_149dae)).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(activity, activity.javaClass)))
         runCatching { activity.startActivity(chooser) }.onFailure { throw ChatGPTFailure.SignInIncomplete }
     }
 

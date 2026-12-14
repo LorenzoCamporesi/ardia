@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_search">Rechercher</string>
+    <string name="shortcut_voice_search">Recherche vocale</string>
+    <string name="shortcut_incognito">Nouvel onglet privé</string>
+    <string name="shortcut_incognito_short">Onglet privé</string>
+    <string name="shortcut_mac_tabs">Ouvrir les onglets synchronisés</string>
+    <string name="shortcut_mac_tabs_short">Onglets synchronisés</string>
+    <string name="tile_search">Rechercher</string>
+    <string name="tile_search_description">Lancez une recherche dans Orlo.</string>
+    <string name="tile_voice_search">Recherche vocale</string>
+    <string name="tile_incognito">Onglet privé</string>
+    <string name="process_text_search">Rechercher dans Orlo</string>
+    <string name="widget_search">Rechercher</string>
+    <string name="widget_search_label">Recherche dans Orlo</string>
+    <string name="widget_mac_tabs_label">Orlo, onglets du Mac</string>
+    <string name="widget_search_or_enter_address">Rechercher ou saisir une adresse</string>
+    <string name="widget_voice_search">Recherche vocale</string>
+    <string name="widget_search_description">Lancez rapidement une recherche.</string>
+    <string name="widget_mac_tabs_name">Onglets du Mac</string>
+    <string name="widget_mac_tabs_description">Les onglets ouverts dans Orlo sur votre Mac.</string>
+    <string name="widget_mac_tabs_sync_title">Synchroniser avec le Mac</string>
+    <string name="widget_mac_tabs_sync_message">Consultez les onglets ouverts dans Orlo sur votre Mac.</string>
+    <string name="widget_mac_tabs_empty_title">Aucun onglet ouvert sur le Mac</string>
+    <string name="widget_mac_tabs_empty_message">Les onglets que vous ouvrez dans Orlo sur votre Mac s’affichent ici.</string>
+    <string name="share_label">Orlo</string>
+    <string name="share_open_in_ardia">Ouvrir dans Orlo</string>
+    <string name="share_search_in_ardia">Rechercher dans Orlo</string>
+    <string name="share_send_to_your_mac">Envoyer au Mac</string>
+    <string name="share_send_to_your_devices">Envoyer à vos appareils</string>
+    <string name="share_sync_hint">Pour envoyer des pages au Mac, activez la synchronisation avec le Mac dans les réglages d’Orlo.</string>
+    <string name="share_nothing">Il n’y a ni page web ni texte à partager avec Orlo.</string>
+    <string name="share_space">Espace : %1$s</string>
+    <string name="share_close">Fermer</string>
+    <string name="share_sent_to">Envoyé à %1$s</string>
+    <string name="share_could_not_send">Impossible d’envoyer à %1$s</string>
+    <string name="share_could_not_open">Impossible d’ouvrir Orlo. Ouvrez-le depuis l’écran d’accueil pour afficher cette page.</string>
+</resources>

@@ -1,5 +1,7 @@
 package com.ardia.android.browse
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import android.content.Context
 import android.graphics.Color
 import android.util.Log
@@ -227,7 +229,7 @@ class Browser(
 
     private fun sectionAvailable(sectionId: String?): Boolean {
         if (sectionId == null || engine.supportsSectionProfiles) return true
-        notice("Update Android System WebView to use isolated sections")
+        notice(orloText(R.string.orlo_update_android_system_webview_to_use_isolated_sectio_e25f51))
         return false
     }
 
@@ -299,7 +301,7 @@ class Browser(
                 if (it is kotlinx.coroutines.CancellationException) throw it
                 if (store.snapshot.value.selectedId == id) {
                     showDeck()
-                    notice("Could not open the browsing environment")
+                    notice(orloText(R.string.orlo_could_not_open_the_browsing_environment_0d0bef))
                 }
                 return@launch
             }
@@ -475,7 +477,7 @@ class Browser(
         val opened = change.opened ?: return null
         if (sectionId != null && !tabSections.assign(opened.id, sectionId)) {
             store.apply(TabAction.Close(opened.id))
-            notice("Could not assign the browsing environment")
+            notice(orloText(R.string.orlo_could_not_assign_the_browsing_environment_c50717))
             return null
         }
         NativeTelemetry.countPublic(Counted.TabsOpened, isPrivate)
@@ -485,7 +487,7 @@ class Browser(
         }.getOrElse {
             forgetPage(opened.id)
             store.apply(TabAction.Close(opened.id))
-            notice("Could not open the browsing environment")
+            notice(orloText(R.string.orlo_could_not_open_the_browsing_environment_0d0bef))
             return null
         }
         watch(page)
@@ -679,7 +681,7 @@ class Browser(
 
     private fun showSavedLinks(route: SavedLinksRoute) {
         if (!allowsSavedLinks()) {
-            notice("Leave Incognito to use Saved Links.")
+            notice(orloText(R.string.orlo_leave_incognito_to_use_saved_links_396828))
             return
         }
         closeTransient()
@@ -740,9 +742,9 @@ class Browser(
             try {
                 val added = store.bookmarks.add(tab.url, tab.title.ifBlank { tab.url }, tab.spaceId)
                 val delivered = (added.report?.delivered ?: 0u) > 0u
-                notice(if (delivered) "Added to Bookmarks" else "Saved for your Mac’s Bookmarks. It’s added when Sync is on.")
+                notice(if (delivered) orloText(R.string.orlo_added_to_bookmarks_1ff8bf) else orloText(R.string.orlo_saved_for_your_mac_s_bookmarks_it_s_added_when_sync_4f4aec))
             } catch (error: CoreException) {
-                notice("Couldn’t add the bookmark")
+                notice(orloText(R.string.orlo_couldn_t_add_the_bookmark_627fb6))
             }
         }
     }
@@ -873,7 +875,7 @@ class Browser(
             is PageEvent.Download -> downloads.start(event.download)
             is PageEvent.LongPress -> linkMenuState.value = LinkMenu(id, event.target)
             PageEvent.CloseRequested -> closeTab(id)
-            is PageEvent.ExternalAppMissing -> notice("No app can open this link")
+            is PageEvent.ExternalAppMissing -> notice(orloText(R.string.orlo_no_app_can_open_this_link_88bc3d))
             is PageEvent.ProcessEnded -> Log.w(TAG, "page $id process ended: ${event.outcome}")
         }
     }
@@ -926,7 +928,7 @@ class Browser(
         linkMenuState.value = null
         val sectionId = if (privately) null else store.snapshot.value.selectedId?.let(::sectionOf)
         val id = openTab(url, TabOrigin.LINK, privately, select = !background, sectionId = sectionId)
-        if (background && id != null) notice(if (privately) "Opened in a new Incognito tab" else "Opened in a new tab")
+        if (background && id != null) notice(if (privately) orloText(R.string.orlo_opened_in_a_new_incognito_tab_aa6133) else orloText(R.string.orlo_opened_in_a_new_tab_d6f5c3))
     }
 
     fun openExternally(url: String) {

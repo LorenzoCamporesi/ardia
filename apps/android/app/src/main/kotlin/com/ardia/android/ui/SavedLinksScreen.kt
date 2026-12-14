@@ -1,5 +1,7 @@
 package com.ardia.android.ui
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -98,23 +100,23 @@ internal fun SavedLinksScreen(
                 Modifier.fillMaxWidth().heightIn(min = Bar.topAppBar).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BarIconButton(ArdiaSymbols.chevronLeft, "Close Saved Links", onClose, tint = colors.onSurface)
+                BarIconButton(ArdiaSymbols.chevronLeft, orloText(R.string.orlo_close_saved_links_a4aeea), onClose, tint = colors.onSurface)
                 Text(
-                    "Saved Links",
+                    orloText(R.string.orlo_saved_links_527bc6),
                     color = colors.onSurface,
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                     style = MaterialTheme.typography.titleLarge,
                 )
-                TextButton(onClick = { editing = SavedLinkDraft() }) { Text("Add Link") }
+                TextButton(onClick = { editing = SavedLinkDraft() }) { Text(orloText(R.string.orlo_add_link_b8c426)) }
             }
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                label = { Text("Search saved links") },
+                label = { Text(orloText(R.string.orlo_search_saved_links_9cb7fc)) },
                 singleLine = true,
                 trailingIcon = if (query.isNotEmpty()) {
-                    { BarIconButton(ArdiaSymbols.xmark, "Clear Search", { query = "" }) }
+                    { BarIconButton(ArdiaSymbols.xmark, orloText(R.string.orlo_clear_search_81c2c4), { query = "" }) }
                 } else {
                     null
                 },
@@ -125,7 +127,7 @@ internal fun SavedLinksScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item {
-                        FilterChip(selected = selectedTag == null, onClick = { selectedTag = null }, label = { Text("All") })
+                        FilterChip(selected = selectedTag == null, onClick = { selectedTag = null }, label = { Text(orloText(R.string.orlo_all_a52ace)) })
                     }
                     items(tags, key = { it.lowercase(Locale.ROOT) }) { tag ->
                         FilterChip(
@@ -140,10 +142,10 @@ internal fun SavedLinksScreen(
             if (filtered.isEmpty()) {
                 Box(Modifier.fillMaxWidth().weight(1f).padding(24.dp), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(if (links.isEmpty()) "No saved links yet" else "No matching links", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                        Text(if (links.isEmpty()) orloText(R.string.orlo_no_saved_links_yet_33070e) else orloText(R.string.orlo_no_matching_links_c1f781), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                         if (links.isEmpty()) {
-                            Text("Add a link now or save a page while browsing.", color = colors.onSurfaceVariant)
-                            TextButton(onClick = { editing = SavedLinkDraft() }) { Text("Add Link") }
+                            Text(orloText(R.string.orlo_add_a_link_now_or_save_a_page_while_browsing_1637e5), color = colors.onSurfaceVariant)
+                            TextButton(onClick = { editing = SavedLinkDraft() }) { Text(orloText(R.string.orlo_add_link_b8c426)) }
                         }
                     }
                 }
@@ -169,12 +171,12 @@ internal fun SavedLinksScreen(
     deleting?.let { link ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Delete saved link?") },
+            title = { Text(orloText(R.string.orlo_delete_saved_link_4da7ed)) },
             text = { Text(link.title.ifBlank { link.url }, maxLines = 3, overflow = TextOverflow.Ellipsis) },
             confirmButton = {
-                TextButton(onClick = { store.remove(link.id); deleting = null }) { Text("Delete", color = colors.error) }
+                TextButton(onClick = { store.remove(link.id); deleting = null }) { Text(orloText(R.string.orlo_delete_e2d0a5), color = colors.error) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(orloText(R.string.orlo_cancel_19766e)) } },
         )
     }
 }
@@ -185,7 +187,7 @@ private fun SavedLinkRow(link: SavedLink, onOpen: () -> Unit, onEdit: () -> Unit
     var menu by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surfaceContainer)
-            .clickable(role = Role.Button, onClickLabel = "Open link", onClick = onOpen)
+            .clickable(role = Role.Button, onClickLabel = orloText(R.string.orlo_open_link_aab63f), onClick = onOpen)
             .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -206,10 +208,10 @@ private fun SavedLinkRow(link: SavedLink, onOpen: () -> Unit, onEdit: () -> Unit
             }
         }
         Box {
-            BarIconButton(ArdiaSymbols.ellipsis, "Saved Link Options", { menu = true })
+            BarIconButton(ArdiaSymbols.ellipsis, orloText(R.string.orlo_saved_link_options_6687d7), { menu = true })
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit() })
-                DropdownMenuItem(text = { Text("Delete", color = colors.error) }, onClick = { menu = false; onDelete() })
+                DropdownMenuItem(text = { Text(orloText(R.string.orlo_edit_464c4f)) }, onClick = { menu = false; onEdit() })
+                DropdownMenuItem(text = { Text(orloText(R.string.orlo_delete_e2d0a5), color = colors.error) }, onClick = { menu = false; onDelete() })
             }
         }
     }
@@ -227,7 +229,7 @@ private fun SavedLinkEditor(draft: SavedLinkDraft, store: SavedLinksStore, onDis
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (draft.item == null) "Add Link" else "Edit Saved Link") },
+        title = { Text(if (draft.item == null) orloText(R.string.orlo_add_link_b8c426) else orloText(R.string.orlo_edit_saved_link_8f54fa)) },
         text = {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
@@ -237,25 +239,25 @@ private fun SavedLinkEditor(draft: SavedLinkDraft, store: SavedLinksStore, onDis
                     value = url,
                     onValueChange = { url = it; error = null },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Web address") },
+                    label = { Text(orloText(R.string.orlo_web_address_45099c)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     isError = error != null,
                 )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Title") }, singleLine = true)
+                OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text(orloText(R.string.orlo_title_7e8cd2)) }, singleLine = true)
                 OutlinedTextField(
                     value = tags,
                     onValueChange = { tags = it; tagsEdited = true },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Tags, separated by commas") },
+                    label = { Text(orloText(R.string.orlo_tags_separated_by_commas_ae5f75)) },
                     singleLine = true,
                 )
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it; descriptionEdited = true },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Short description") },
+                    label = { Text(orloText(R.string.orlo_short_description_796aec)) },
                     maxLines = 3,
                 )
                 TextButton(enabled = savedLinkUrl(url) != null, onClick = {
@@ -264,13 +266,13 @@ private fun SavedLinkEditor(draft: SavedLinkDraft, store: SavedLinksStore, onDis
                     if (description.isBlank()) description = suggestion.description
                     tagsEdited = true
                     descriptionEdited = true
-                }) { Text("Suggest details") }
+                }) { Text(orloText(R.string.orlo_suggest_details_df0d6e)) }
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 if (savedLinkUrl(url) == null) {
-                    error = "Enter a valid HTTP or HTTPS address."
+                    error = orloText(R.string.orlo_enter_a_valid_http_or_https_address_407ff9)
                 } else if (store.save(
                         url = url,
                         title = title,
@@ -279,12 +281,12 @@ private fun SavedLinkEditor(draft: SavedLinkDraft, store: SavedLinksStore, onDis
                         id = draft.item?.id,
                     ) == null
                 ) {
-                    error = "This address is already saved."
+                    error = orloText(R.string.orlo_this_address_is_already_saved_86e31c)
                 } else {
                     onSaved()
                 }
-            }) { Text("Save") }
+            }) { Text(orloText(R.string.orlo_save_1509f5)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(orloText(R.string.orlo_cancel_19766e)) } },
     )
 }

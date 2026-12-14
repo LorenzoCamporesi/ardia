@@ -1,5 +1,6 @@
 package com.ardia.android.ui
 
+import com.ardia.android.orloText
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -104,7 +105,7 @@ fun StartMark(incognito: Boolean, ink: Color, reduceMotion: Boolean, enabled: Bo
                 haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
                 onOpen()
             }
-            .semantics { contentDescription = if (incognito) "New Incognito Tab" else "New Tab" }
+            .semantics { contentDescription = if (incognito) orloText(R.string.orlo_new_incognito_tab_1f1be3) else orloText(R.string.orlo_new_tab_b2f8fd) }
             .graphicsLayer {
                 translationX = x.value
                 translationY = y.value

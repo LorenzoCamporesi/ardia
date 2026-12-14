@@ -1,5 +1,7 @@
 package com.ardia.android.reading
 
+import com.ardia.android.R
+import com.ardia.android.orloText
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -56,29 +58,29 @@ import com.ardia.talk.TalkVoiceFolder
 import java.util.Locale
 
 object ChatGPTCopy {
-    const val TITLE = "Browse for Me"
-    const val PRIVACY = "Your search and the text of the pages it read go straight from this phone to OpenAI on your plan, never through a server of ours. Usage counts toward your ChatGPT limits."
-    const val NEEDS_PLAN = "Needs ChatGPT Plus or Pro. Your search and the text of the pages it read go straight from this phone to OpenAI, never through a server of ours."
-    const val CONNECT = "Continue with ChatGPT"
-    const val WAITING = "Waiting for ChatGPT…"
-    const val DISCONNECT_TITLE = "Disconnect ChatGPT?"
-    const val DISCONNECT_MESSAGE = "Browse for Me goes back to answering with Gemini Nano on this phone, where it’s available."
+    val TITLE get() = orloText(R.string.orlo_browse_for_me_4e7957)
+    val PRIVACY get() = orloText(R.string.orlo_your_search_and_the_text_of_the_pages_it_read_go_str_4ecc01)
+    val NEEDS_PLAN get() = orloText(R.string.orlo_needs_chatgpt_plus_or_pro_your_search_and_the_text_o_9e1384)
+    val CONNECT get() = orloText(R.string.orlo_continue_with_chatgpt_54f199)
+    val WAITING get() = orloText(R.string.orlo_waiting_for_chatgpt_d08fbd)
+    val DISCONNECT_TITLE get() = orloText(R.string.orlo_disconnect_chatgpt_041dbe)
+    val DISCONNECT_MESSAGE get() = orloText(R.string.orlo_browse_for_me_goes_back_to_answering_with_gemini_nan_fca0de)
 
-    private val EFFORT_NAMES = mapOf("none" to "None", "minimal" to "Minimal", "low" to "Low", "medium" to "Medium", "high" to "High", "xhigh" to "Extra High")
+    private val EFFORT_NAMES = mapOf("none" to orloText(R.string.orlo_none_dc937b), "minimal" to orloText(R.string.orlo_minimal_057b5d), "low" to "Low", "medium" to orloText(R.string.orlo_medium_8e588c), "high" to orloText(R.string.orlo_high_c4ebc6), "xhigh" to orloText(R.string.orlo_extra_high_71c922))
 
     fun subtitle(connected: Boolean): String = if (connected) {
-        "Answers come from your ChatGPT plan. When it can’t answer, Gemini Nano writes them on this phone if it has it."
+        orloText(R.string.orlo_answers_come_from_your_chatgpt_plan_when_it_can_t_an_f4e194)
     } else {
-        "Answers are written on this phone by Gemini Nano where your phone has it. On other phones, Browse for Me needs your ChatGPT Plus or Pro plan."
+        orloText(R.string.orlo_answers_are_written_on_this_phone_by_gemini_nano_whe_a7ffb3)
     }
 
-    fun rowValue(connected: Boolean): String = if (connected) "ChatGPT" else "On This Phone"
+    fun rowValue(connected: Boolean): String = if (connected) "ChatGPT" else orloText(R.string.orlo_on_this_phone_13f0c3)
 
     fun effortName(effort: String): String = EFFORT_NAMES[effort] ?: effort.replaceFirstChar { it.titlecase(Locale.ROOT) }
 }
 
 object TalkToMeCopy {
-    const val TITLE = "Talk to Me"
+    val TITLE get() = orloText(R.string.orlo_talk_to_me_eeb122)
     private const val MEGABYTE = 1_000_000L
 
     fun size(bytes: Long): String = if (bytes >= MEGABYTE) String.format(Locale.ROOT, "%.1f MB", bytes / MEGABYTE.toDouble()) else "${maxOf(1L, Math.round(bytes / 1000.0))} KB"
@@ -90,11 +92,11 @@ object TalkToMeCopy {
     }
 
     fun footer(on: Boolean, download: TalkToMeVoice.State): String {
-        val parts = mutableListOf("When an answer is done, the bar at its end plays it out loud, or hold your phone to your ear to listen. Phonon, an on-device voice, speaks it on this phone, and nothing you hear leaves it.")
+        val parts = mutableListOf(orloText(R.string.orlo_when_an_answer_is_done_the_bar_at_its_end_plays_it_o_ea4ea4))
         if (!on && download !is TalkToMeVoice.State.Ready) {
-            parts += if (download is TalkToMeVoice.State.Absent) "Turning it on downloads the voice (${size(download.bytes)})." else "Turning it on downloads the voice."
+            parts += if (download is TalkToMeVoice.State.Absent) orloText(R.string.orlo_turning_it_on_downloads_the_voice_7825f0, size(download.bytes)) else orloText(R.string.orlo_turning_it_on_downloads_the_voice_2a314b)
         }
-        parts += "English only for now: answers in other languages aren’t read aloud."
+        parts += orloText(R.string.orlo_english_only_for_now_answers_in_other_languages_aren_f5474b)
         return parts.joinToString(" ")
     }
 }
@@ -130,19 +132,19 @@ private fun ChatGPTGroup(reading: Reading, account: ChatGPTAccount, state: ChatG
         SettingsGroup(footer = ChatGPTCopy.PRIVACY) {
             SettingsNavRow("ChatGPT", value = state.accountLabel, chevron = false, divider = true)
             if (connection.models.size > 1 && model != null) {
-                SettingsPickerRow("Model", connection.models.map { it.slug to it.displayName }, model.slug, divider = true) { account.choose(it) }
+                SettingsPickerRow(orloText(R.string.orlo_model_5e2c61), connection.models.map { it.slug to it.displayName }, model.slug, divider = true) { account.choose(it) }
             } else if (model != null) {
-                SettingsNavRow("Model", value = model.displayName, chevron = false, divider = true)
+                SettingsNavRow(orloText(R.string.orlo_model_5e2c61), value = model.displayName, chevron = false, divider = true)
             }
             if (model != null && model.efforts.isNotEmpty()) {
-                val automatic = model.defaultEffort?.let { "Automatic (${ChatGPTCopy.effortName(it)})" } ?: "Automatic"
+                val automatic = model.defaultEffort?.let { orloText(R.string.orlo_automatic_63bd49, ChatGPTCopy.effortName(it)) } ?: orloText(R.string.orlo_automatic_d461a4)
                 val options = listOf("" to automatic) + model.efforts.map { it to ChatGPTCopy.effortName(it) }
-                SettingsPickerRow("Thinking", options, connection.effort.orEmpty(), divider = true) { account.chooseEffort(it.ifEmpty { null }) }
+                SettingsPickerRow(orloText(R.string.orlo_thinking_a20d12), options, connection.effort.orEmpty(), divider = true) { account.chooseEffort(it.ifEmpty { null }) }
             }
-            SettingsNavRow("Check Usage", opensOutside = true, divider = true) {
+            SettingsNavRow(orloText(R.string.orlo_check_usage_156701), opensOutside = true, divider = true) {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ChatGPTAccount.USAGE_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
-            SettingsButtonRow("Disconnect ChatGPT", destructive = true, busy = state.isDisconnecting) { confirmsDisconnect = true }
+            SettingsButtonRow(orloText(R.string.orlo_disconnect_chatgpt_c4e46d), destructive = true, busy = state.isDisconnecting) { confirmsDisconnect = true }
         }
     } else {
         SettingsGroup(footer = ChatGPTCopy.NEEDS_PLAN) {
@@ -163,9 +165,9 @@ private fun ChatGPTGroup(reading: Reading, account: ChatGPTAccount, state: ChatG
                 TextButton(onClick = {
                     confirmsDisconnect = false
                     reading.disconnectChatGPT()
-                }) { Text("Disconnect", color = ink.destructive) }
+                }) { Text(orloText(R.string.orlo_disconnect_acfc5b), color = ink.destructive) }
             },
-            dismissButton = { TextButton(onClick = { confirmsDisconnect = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmsDisconnect = false }) { Text(orloText(R.string.orlo_cancel_19766e)) } },
         )
     }
 }
@@ -184,36 +186,36 @@ private fun TalkToMeGroups(host: TalkToMeHost) {
     }
     if (settings.on && download is TalkToMeVoice.State.Ready) {
         SettingsGroup {
-            SettingsPickerRow("Speed", TalkToMe.SPEEDS.map { it to TalkToMeCopy.speed(it) }, settings.speed) { talk.setSpeed(it) }
+            SettingsPickerRow(orloText(R.string.orlo_speed_c372fe), TalkToMe.SPEEDS.map { it to TalkToMeCopy.speed(it) }, settings.speed) { talk.setSpeed(it) }
         }
-        SettingsGroup(header = "Voice", footer = "Tap a voice to hear it.") {
+        SettingsGroup(header = orloText(R.string.orlo_voice_87bf2b), footer = orloText(R.string.orlo_tap_a_voice_to_hear_it_7897f8)) {
             TalkVoiceFolder.VOICES.forEachIndexed { index, name ->
                 val value = when (name) {
-                    settings.sampling -> "Playing"
-                    settings.voice -> "Chosen"
+                    settings.sampling -> orloText(R.string.orlo_playing_deaf6f)
+                    settings.voice -> orloText(R.string.orlo_chosen_c6da33)
                     else -> null
                 }
                 SettingsNavRow(name, detail = TalkToMe.ACCENTS[name], value = value, chevron = false, divider = index < TalkVoiceFolder.VOICES.lastIndex) { talk.sample(name) }
             }
         }
         SettingsGroup {
-            SettingsNavRow("Voice Download", value = TalkToMeCopy.size(download.bytes), chevron = false, divider = true)
-            SettingsButtonRow("Remove Voice Download", destructive = true) { confirmsRemoval = true }
+            SettingsNavRow(orloText(R.string.orlo_voice_download_965939), value = TalkToMeCopy.size(download.bytes), chevron = false, divider = true)
+            SettingsButtonRow(orloText(R.string.orlo_remove_voice_download_caf9fe), destructive = true) { confirmsRemoval = true }
         }
     }
     if (confirmsRemoval) {
         val ink = LocalSettingsInk.current
         AlertDialog(
             onDismissRequest = { confirmsRemoval = false },
-            title = { Text("Remove the Voice Download?") },
-            text = { Text("Talk to Me turns off. You can download the voice again any time.") },
+            title = { Text(orloText(R.string.orlo_remove_the_voice_download_b0bfbc)) },
+            text = { Text(orloText(R.string.orlo_talk_to_me_turns_off_you_can_download_the_voice_agai_1fd692)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmsRemoval = false
                     talk.removeDownload()
-                }) { Text("Remove", color = ink.destructive) }
+                }) { Text(orloText(R.string.orlo_remove_c3812f), color = ink.destructive) }
             },
-            dismissButton = { TextButton(onClick = { confirmsRemoval = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmsRemoval = false }) { Text(orloText(R.string.orlo_cancel_19766e)) } },
         )
     }
 }
@@ -223,14 +225,14 @@ private fun DownloadRows(talk: TalkToMe, download: TalkToMeVoice.State) {
     val ink = LocalSettingsInk.current
     when (download) {
         TalkToMeVoice.State.Checking -> Row(
-            Modifier.fillMaxWidth().heightIn(min = SettingsLayout.rowMinHeight).padding(horizontal = SettingsLayout.rowInset).semantics { contentDescription = "Checking for the voice" },
+            Modifier.fillMaxWidth().heightIn(min = SettingsLayout.rowMinHeight).padding(horizontal = SettingsLayout.rowInset).semantics { contentDescription = orloText(R.string.orlo_checking_for_the_voice_c01fcb) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             CircularProgressIndicator(Modifier.size(18.dp), color = ink.secondary, strokeWidth = 2.dp)
-            Text("Checking for the voice", style = SettingsType.body, color = ink.secondary)
+            Text(orloText(R.string.orlo_checking_for_the_voice_c01fcb), style = SettingsType.body, color = ink.secondary)
         }
-        is TalkToMeVoice.State.Absent -> SettingsButtonRow("Download Voice (${TalkToMeCopy.size(download.bytes)})") { talk.startDownload() }
+        is TalkToMeVoice.State.Absent -> SettingsButtonRow(orloText(R.string.orlo_download_voice_b9da7e, TalkToMeCopy.size(download.bytes))) { talk.startDownload() }
         is TalkToMeVoice.State.Downloading -> {
             val percent = "${Math.round(download.fraction * 100)}%"
             Column(
@@ -238,14 +240,14 @@ private fun DownloadRows(talk: TalkToMe, download: TalkToMeVoice.State) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Downloading Voice", modifier = Modifier.weight(1f), style = SettingsType.body, color = ink.label)
+                    Text(orloText(R.string.orlo_downloading_voice_dc4bac), modifier = Modifier.weight(1f), style = SettingsType.body, color = ink.label)
                     Text(percent, style = SettingsType.body, color = ink.secondary)
                 }
                 Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))) {
                     LinearProgressIndicator(progress = { download.fraction.toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp), color = ink.accent, trackColor = ink.tertiary)
                 }
             }
-            SettingsButtonRow("Cancel Download", divider = false) { talk.cancelDownload() }
+            SettingsButtonRow(orloText(R.string.orlo_cancel_download_c0c05b), divider = false) { talk.cancelDownload() }
         }
         is TalkToMeVoice.State.Failed -> {
             Text(
@@ -254,7 +256,7 @@ private fun DownloadRows(talk: TalkToMe, download: TalkToMeVoice.State) {
                 style = SettingsType.body,
                 color = ink.destructive,
             )
-            SettingsButtonRow("Try Again") { talk.startDownload() }
+            SettingsButtonRow(orloText(R.string.orlo_try_again_df0fe9)) { talk.startDownload() }
         }
         is TalkToMeVoice.State.Ready -> Unit
     }

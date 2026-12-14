@@ -60,6 +60,37 @@ class TabFoldersTest {
         assertEquals(listOf(TabFolder("a", "First", listOf("tab")), TabFolder("b", "Second", listOf("tab-2"))), folders)
     }
 
+    @Test
+    fun draggingOneTabOntoAnotherCreatesOnePersistedFolder() {
+        val writes = mutableListOf<List<TabFolder>>()
+        val state = fixture { writes.add(it) }
+        val id = state.combine("b", "a")
+        assertEquals("group-1", id)
+        assertEquals(listOf(TabFolder("group-1", "New group", listOf("a", "b"))), state.folders.value)
+        assertEquals(listOf(state.folders.value), writes)
+    }
+
+    @Test
+    fun droppingOntoExistingMemberMovesOneTabWithoutCreatingDuplicates() {
+        val writes = mutableListOf<List<TabFolder>>()
+        val state = fixture { writes.add(it) }
+        val id = state.create("Work", "a")
+        assertEquals(id, state.combine("b", "a"))
+        assertEquals(id, state.combine("b", "a"))
+        assertEquals(listOf("a", "b"), state.folders.value.single().tabIds)
+        assertEquals(2, writes.size)
+    }
+
+    @Test
+    fun invalidDropDoesNotWriteOrReassignAnyTab() {
+        val writes = mutableListOf<List<TabFolder>>()
+        val state = fixture { writes.add(it) }
+        assertNull(state.combine("a", "a"))
+        assertNull(state.combine("private", "a"))
+        assertNull(state.combine("a", "missing"))
+        assertTrue(writes.isEmpty())
+    }
+
     private fun fixture(save: (List<TabFolder>) -> Unit = {}): TabFolders {
         var id = 0
         return TabFolders(emptyList(), { it == "a" || it == "b" }, save) { "group-${++id}" }

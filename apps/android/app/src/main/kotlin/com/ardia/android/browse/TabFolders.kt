@@ -41,6 +41,20 @@ internal class TabFolders(
         })
     }
 
+    fun combine(sourceId: String, targetId: String): String? {
+        if (sourceId == targetId || !isRegularTab(sourceId) || !isRegularTab(targetId)) return null
+        val current = state.value
+        val destination = current.firstOrNull { targetId in it.tabIds }
+        if (destination != null) {
+            move(sourceId, destination.id)
+            return destination.id
+        }
+        val id = newId()
+        val members = listOf(targetId, sourceId)
+        update(current.withoutTabs(members.toSet()) + TabFolder(id, "New group", members))
+        return id
+    }
+
     fun rename(folderId: String, name: String) {
         val label = name.normalizedName() ?: return
         update(state.value.map { if (it.id == folderId) it.copy(name = label) else it })

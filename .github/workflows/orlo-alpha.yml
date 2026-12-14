@@ -3,19 +3,24 @@ name: Orlo alpha builds
 on:
   push:
     branches: [alpha]
+  pull_request:
+    branches: [alpha]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: orlo-alpha-${{ github.ref }}
-  cancel-in-progress: false
+  group: orlo-alpha-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   macos:
     name: macOS Apple Silicon
-    if: github.repository == 'LorenzoCamporesi/ardia' && github.ref == 'refs/heads/alpha'
+    if: >-
+      github.repository == 'LorenzoCamporesi/ardia' &&
+      (github.ref == 'refs/heads/alpha' ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: macos-26
     timeout-minutes: 90
     env:
@@ -60,11 +65,14 @@ jobs:
           name: orlo-macos-arm64
           path: ${{ runner.temp }}/dist-macos/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 7 }}
 
   android:
     name: Android ARM64
-    if: github.repository == 'LorenzoCamporesi/ardia' && github.ref == 'refs/heads/alpha'
+    if: >-
+      github.repository == 'LorenzoCamporesi/ardia' &&
+      (github.ref == 'refs/heads/alpha' ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -114,4 +122,4 @@ jobs:
           name: orlo-android-arm64
           path: ${{ runner.temp }}/dist-android/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 7 }}

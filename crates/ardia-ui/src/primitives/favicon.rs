@@ -934,15 +934,6 @@ pub fn letter_tile(letter: char, side: f32, p: &Palette) -> AnyElement {
         .into_any_element()
 }
 
-const NEW_TAB_MARK_PNG: &[u8] = include_bytes!("../../assets/new-tab-mark.png");
-
-pub fn new_tab_mark(side: f32, color: gpui::Hsla) -> AnyElement {
-    crate::primitives::symbol_glyphs::tinted_png_mask(NEW_TAB_MARK_PNG, side, color)
-}
-
-pub const NEW_TAB_MARK_ALPHA: f32 = 0.28;
-pub const NEW_TAB_MARK_ALPHA_LIGHT: f32 = 0.3;
-
 pub fn render_favicon(favicon: &Favicon, side: f32, p: &Palette) -> AnyElement {
     match favicon {
         Favicon::Image(image) => rounded_image(Arc::clone(image), side),
@@ -991,13 +982,10 @@ pub fn render_favicon(favicon: &Favicon, side: f32, p: &Palette) -> AnyElement {
             )
             .into_any_element(),
         Favicon::Letter(letter) => letter_tile(*letter, side, p),
-        Favicon::NewTab => new_tab_mark(
+        Favicon::NewTab => render_favicon(
+            &Favicon::Glyph(crate::pages::PageKind::NewTab.icon()),
             side,
-            p.mark.opacity(if p.dark {
-                NEW_TAB_MARK_ALPHA
-            } else {
-                NEW_TAB_MARK_ALPHA_LIGHT
-            }),
+            p,
         ),
     }
 }
@@ -1561,14 +1549,17 @@ mod tests {
     }
 
     #[test]
-    fn new_tab_mark_renders_as_a_tinted_png_mask() {
-        let image = crate::primitives::symbol_glyphs::tinted_png_image(
-            NEW_TAB_MARK_PNG,
-            gpui::hsla(0.0, 0.0, 1.0, 1.0),
-        )
-        .expect("new tab mark PNG decodes");
-        let bytes = image.as_bytes(0).expect("frame bytes");
-        assert!(bytes.as_chunks::<4>().0.iter().any(|pixel| pixel[3] > 0));
+    fn new_tab_uses_a_plus_but_preserves_user_assigned_icons() {
+        use crate::pages::PageKind;
+        assert_eq!(
+            favicon_of("ardia://newtab", None, None, "New Tab"),
+            Favicon::NewTab
+        );
+        assert_eq!(PageKind::NewTab.icon(), Icon::Plus);
+        assert!(matches!(
+            favicon_of("ardia://newtab", None, Some("⭐"), "New Tab"),
+            Favicon::Emoji(_)
+        ));
     }
 
     #[test]

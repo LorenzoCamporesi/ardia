@@ -151,7 +151,7 @@ impl PageKind {
 
     pub fn icon(self) -> Icon {
         match self {
-            PageKind::NewTab => Icon::ArdiaMark,
+            PageKind::NewTab => Icon::Plus,
             PageKind::History => Icon::History,
             PageKind::Bookmarks => Icon::Bookmark,
             PageKind::Downloads => Icon::ArrowDownCircle,

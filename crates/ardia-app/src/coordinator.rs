@@ -1635,7 +1635,7 @@ impl AppCoordinator {
         self.reclaim_dropped_crx_at_launch();
         crate::app_icon_choice::note_instance(self.config.scratch);
         #[cfg(not(target_os = "macos"))]
-        {
+        if !crate::cli::is_orlo_bundle() {
             let me = self.weak();
             crate::app_icon_choice::load(self.config.data_dir.clone(), move |changed| {
                 if changed && let Some(coordinator) = me.upgrade() {
@@ -5619,6 +5619,9 @@ impl UiHost for AppCoordinator {
     }
 
     fn app_icons(&self) -> Vec<ardia_ui::AppIconChoice> {
+        if crate::cli::is_orlo_bundle() {
+            return Vec::new();
+        }
         crate::app_icon_choice::VARIANTS
             .iter()
             .map(|variant| ardia_ui::AppIconChoice {
@@ -6990,7 +6993,9 @@ mod tests {
         );
         app.start();
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-        assert!(crate::app_icon_choice::loaded_by(deadline));
+        if !crate::cli::is_orlo_bundle() {
+            assert!(crate::app_icon_choice::loaded_by(deadline));
+        }
         app.take_effects()
             .iter()
             .any(|effect| matches!(effect, ShellEffect::ApplyAppIcon))
@@ -7002,7 +7007,10 @@ mod tests {
         assert!(!boot_applies_app_icon(None));
         assert!(!boot_applies_app_icon(Some("default")));
         assert!(!boot_applies_app_icon(Some("not-an-icon")));
-        assert!(boot_applies_app_icon(Some("plum-flat")));
+        assert_eq!(
+            boot_applies_app_icon(Some("plum-flat")),
+            !crate::cli::is_orlo_bundle()
+        );
     }
 
     fn plain_app() -> (Arc<AppCoordinator>, Arc<MockBrowserEngine>) {

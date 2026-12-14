@@ -682,6 +682,16 @@
       "detected": false
     },
     {
+      "id": "import:ardia-desktop-profile",
+      "source": "import",
+      "guard": "The Ardia importer discovers standard local profiles, confines session and profile paths to the discovered root, and revalidates the chosen profile before reading. It uses the bounded session parser and existing bookmark/history readers, excludes private and non-web tabs, and never opens password or cookie stores or writes to the source.",
+      "checks": [
+        "crates/ardia-app/src/import/ardia.rs#fn imports_selected_ardia_data_without_copying_the_profile",
+        "crates/ardia-state/src/persistence/session.rs#pub fn read_import_session"
+      ],
+      "detected": false
+    },
+    {
       "id": "import:chromium-bookmarks-rust",
       "source": "import",
       "guard": "Rust Chromium bookmarks parser behind libardia_import, which the Mac reads every Chrome-family Bookmarks and AccountBookmarks file through (ChromiumBookmarks.swift, linked as libardia_apple in ArdiaCoreRS.xcframework): a Bookmarks file over 64 MiB is refused before it is read, RFC JSON only with at most 200 nested containers, 64 folder levels and 250,000 nodes; titles and URLs reach the tree verbatim and scheme policy stays with import:bookmarks; the shared hostile list runs through the static library and every vector through the Swift caller",

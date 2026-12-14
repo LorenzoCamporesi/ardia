@@ -75,6 +75,7 @@ internal class WebViewPage(
 
     private var webView: WebView? = null
     internal val webViewOrNull: WebView? get() = webView
+    internal val sectionId = setup.sectionId
     private var savedBundle: Bundle? = setup.savedState?.let(PageStateBundles::read)
     private var firstVisit: VisitKind? = setup.firstVisit
     private var pendingUrl: String? = null
@@ -225,7 +226,7 @@ internal class WebViewPage(
     override fun makeLive() {
         if (webView != null || released) return
         if (!processRecovery.loadsWhenMadeLive(isShownNow())) return
-        val web = engine.createWebView(isPrivate)
+        val web = engine.createWebView(isPrivate, sectionId)
         configure(web)
         sizeLikeShownPage(web)
         webView = web
@@ -1327,6 +1328,7 @@ internal class WebViewPage(
                     contentLength = contentLength,
                     userAgent = userAgent,
                     contentDisposition = announcedName?.let(PageMadeDownloads::dispositionFor) ?: contentDisposition,
+                    sectionCookies = if (sectionId != null) webView?.let(engine::cookiesForSection) ?: { _ -> null } else null,
                     source = if (isBlob) blobs.sourceFor(url) else null,
                     referer = mutableState.value.url?.takeIf(BrowserUrl::isWeb),
                     isPrivate = isPrivate,

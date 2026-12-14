@@ -64,6 +64,17 @@
             </intent-filter>
         </activity>
         <activity-alias
+            android:name="com.ardia.android.SavedLinkShare"
+            android:exported="true"
+            android:label="@string/save_to_orlo"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
             android:name="com.ardia.browser.android.system.ShortcutActivity"
             android:exported="false"
             android:targetActivity=".MainActivity" />

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -70,6 +71,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.ardia.android.browse.AddressBarPosition
 import com.ardia.android.browse.Browser
 import com.ardia.android.theme.LocalAppDark
 import com.ardia.design.ArdiaSymbols
@@ -100,6 +102,8 @@ fun StartScreen(browser: Browser) {
     val dark = LocalAppDark.current
     val reduceMotion = rememberStartReduceMotion()
     val searching = search != null
+    val position by browser.addressBar.position.collectAsState()
+    val top = position == AddressBarPosition.Top
     val hasTabs = if (incognito) snapshot.privates.isNotEmpty() else snapshot.open.any { !it.isPrivate }
     var spacesOpen by rememberSaveable { mutableStateOf(false) }
     val spacesRequested by browser.syncedSpacesRequested.collectAsState()
@@ -123,7 +127,10 @@ fun StartScreen(browser: Browser) {
     BoxWithConstraints(Modifier.fillMaxSize().testTag("startPage")) {
         val navigationInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val barCenter = StartLayout.barCenterFromBottom(navigationInset)
-        val barTop = maxHeight - barCenter - StartLayout.control / 2
+        val statusInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val topInset = statusInset + Bar.inset
+        val contentInset = if (top) topInset + StartLayout.control else barCenter + StartLayout.control / 2
+        val logoHeight = (maxHeight - contentInset).coerceAtLeast(0.dp)
         val paged = spaces.size > 1
         val pager = rememberPagerState(initialPage = spaces.indexOfFirst { it.syncId == shownSpace?.syncId }.coerceAtLeast(0)) { spaces.size }
         val currentLook = if (paged) lookOf(spaces.getOrNull(pager.currentPage)) else lookOf(shownSpace)
@@ -136,7 +143,8 @@ fun StartScreen(browser: Browser) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(barTop)
+                .align(if (top) Alignment.BottomCenter else Alignment.TopCenter)
+                .height(logoHeight)
                 .hiddenWhile(searching)
                 .graphicsLayer {
                     alpha = shown
@@ -163,8 +171,8 @@ fun StartScreen(browser: Browser) {
             canReopen = snapshot.canReopen,
             searching = searching,
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = barCenter - StartLayout.control / 2)
+                .align(if (top) Alignment.TopCenter else Alignment.BottomCenter)
+                .padding(top = if (top) topInset else 0.dp, bottom = if (top) 0.dp else barCenter - StartLayout.control / 2)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                 .padding(horizontal = StartLayout.side)
                 .widthIn(max = StartLayout.maxBarWidth)

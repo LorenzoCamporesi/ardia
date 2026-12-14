@@ -188,8 +188,16 @@ android {
         manifestPlaceholders["ardiaLabel"] = if (storeUpgrade) "Ardia" else "@string/app_name"
         minSdk = 29
         targetSdk = 36
-        versionCode = if (storeUpgrade) providers.gradleProperty("ardiaVersionCode").get().toInt() else 2
-        versionName = if (storeUpgrade) providers.gradleProperty("ardiaVersionName").get() else if (upgradeTarget == "dev") "0.1.0" else "0.1.1-alpha.3"
+        versionCode = when (upgradeTarget) {
+            "store" -> providers.gradleProperty("ardiaVersionCode").get().toInt()
+            "dev" -> 2
+            else -> 6
+        }
+        versionName = when (upgradeTarget) {
+            "store" -> providers.gradleProperty("ardiaVersionName").get()
+            "dev" -> "0.1.0"
+            else -> "0.1.1-alpha.7"
+        }
         ndk {
             abiFilters += architectures
         }

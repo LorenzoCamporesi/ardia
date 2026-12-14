@@ -12,11 +12,12 @@ data class PageSetup(
     val isPrivate: Boolean = false,
     val savedState: ByteArray? = null,
     val firstVisit: VisitKind = VisitKind.Restored,
+    val sectionId: String? = null,
 ) {
     override fun equals(other: Any?): Boolean = other is PageSetup && url == other.url && title == other.title &&
-        isPrivate == other.isPrivate && savedState.contentEquals(other.savedState) && firstVisit == other.firstVisit
+        isPrivate == other.isPrivate && savedState.contentEquals(other.savedState) && firstVisit == other.firstVisit && sectionId == other.sectionId
 
-    override fun hashCode(): Int = listOf(url, title, isPrivate, savedState?.contentHashCode(), firstVisit).hashCode()
+    override fun hashCode(): Int = listOf(url, title, isPrivate, savedState?.contentHashCode(), firstVisit, sectionId).hashCode()
 
     companion object {
         fun fresh(url: String, kind: VisitKind, title: String = "", isPrivate: Boolean = false) =

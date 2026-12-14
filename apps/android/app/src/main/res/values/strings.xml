@@ -2,4 +2,5 @@
 <resources>
     <bool name="ardia_sync_offered">true</bool>
     <string name="app_name">Orlo</string>
+    <string name="save_to_orlo">Save to Orlo</string>
 </resources>

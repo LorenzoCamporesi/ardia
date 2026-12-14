@@ -562,6 +562,12 @@ pub fn run(
     let info = info_of(&status, &view.sync);
     let locked = status.engine.state == SyncState::Locked;
     match command {
+        "orloPairStart" => view.start_orlo_pairing(cx),
+        "orloPairApprove" => view.approve_orlo_pairing(cx),
+        "orloPairCancel" => {
+            view.cancel_orlo_pairing();
+            cx.notify();
+        }
         "orloServerSave" => view.save_orlo_sync_server(false, cx),
         "orloServerDefault" => view.save_orlo_sync_server(true, cx),
         "orloDeviceRegister" => view.register_orlo_device(cx),
@@ -1984,7 +1990,7 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
                     } else if let Some(error) = &view.orlo_registration_error {
                         error.clone().into()
                     } else if view.orlo_registered {
-                        "This device is registered. Data sync and device pairing are not enabled yet.".into()
+                        "This device is registered. Adding a device does not start syncing browser data.".into()
                     } else if view.orlo_registration_busy {
                         "Checking device registration…".into()
                     } else {
@@ -2004,7 +2010,99 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
                 ),
             ],
         ))
+        .children(orlo_phone_section(view))
         .into_any_element()
+}
+
+fn orlo_phone_section(view: &SettingsWindowView) -> Option<AnyElement> {
+    use super::orlo_pairing::Stage;
+    if !cfg!(target_os = "macos") || !view.orlo_registered || view.orlo_sync_server_dirty {
+        return None;
+    }
+    let p = view.look.p;
+    let action =
+        |id, title, command| button(view, id, title, ButtonKind::Primary, false, cmd(command));
+    let cancel = || {
+        button(
+            view,
+            "orlo-pair-cancel",
+            "Cancel",
+            ButtonKind::Plain,
+            false,
+            cmd("orloPairCancel"),
+        )
+    };
+    let (detail, extra, buttons): (&str, Option<AnyElement>, Vec<AnyElement>) = match &view
+        .orlo_pairing
+        .stage
+    {
+        Stage::Idle => (
+            "Scan a one-time code with Orlo on Android.",
+            None,
+            vec![action("orlo-pair-start", "Add Phone", "orloPairStart")],
+        ),
+        Stage::Starting => ("Creating a secure code…", None, vec![cancel()]),
+        Stage::Code(qr) => (
+            "Open Settings → Sync on Android and scan this code. Don't share it in a call or screenshot.",
+            Some(
+                div()
+                    .size(px(224.))
+                    .p(px(12.))
+                    .bg(gpui::white())
+                    .child(gpui::img(qr.clone()).size_full())
+                    .into_any_element(),
+            ),
+            vec![cancel()],
+        ),
+        Stage::Compare(code) => (
+            "Check that this code matches the one on your phone before approving.",
+            Some(
+                div()
+                    .text_size(px(20.))
+                    .child(code.clone())
+                    .into_any_element(),
+            ),
+            vec![
+                action("orlo-pair-approve", "Approve Phone", "orloPairApprove"),
+                cancel(),
+            ],
+        ),
+        Stage::Approving => (
+            "Waiting for confirmation on your phone…",
+            None,
+            vec![cancel()],
+        ),
+        Stage::Sent => (
+            "Approved on this Mac. Finish the pairing on your phone.",
+            None,
+            vec![action("orlo-pair-done", "Done", "orloPairCancel")],
+        ),
+        Stage::Failed(problem) => (
+            problem.as_str(),
+            None,
+            vec![action("orlo-pair-retry", "Try Again", "orloPairStart")],
+        ),
+    };
+    Some(
+        crate::primitives::list::group(
+            &p,
+            vec![
+                row(
+                    &p,
+                    None,
+                    Some("Pair an Android phone".into()),
+                    Some(detail.to_owned().into()),
+                    buttons,
+                ),
+                div()
+                    .flex()
+                    .justify_center()
+                    .children(extra)
+                    .into_any_element(),
+            ],
+        )
+        .into_any_element(),
+    )
 }
 
 pub fn section(view: &SettingsWindowView) -> AnyElement {

@@ -27,6 +27,7 @@ ardia-import-core.workspace = true
 ardia-import-readers.workspace = true
 ardia-fs.workspace = true
 ardia-sync.workspace = true
+ardia-sync-core.workspace = true
 ardia-webkit.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true

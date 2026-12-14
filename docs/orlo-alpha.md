@@ -53,5 +53,22 @@ In Settings → General → Sync, save the HTTPS origin, then select **Register
 This Device**. The server needs `ORLO_SELF_REGISTRATION=true` and the latest
 migrations. This creates a new account once; retries reuse the local device
 credential. No browser data is uploaded and this does not connect an existing
-account or turn on legacy folder sync. Android continues to expose the server
-address only.
+account or turn on legacy folder sync. Android can join this account using a one-time pairing code; the app does not upload browser data yet.
+
+### Add an Android phone
+
+Use a regular macOS Orlo profile with a registered account. On Android,
+save the same HTTPS origin under Settings → Sync. Select **Add Phone** on Mac
+and **Scan Your Mac’s Code** on Android. Compare the eight digits shown on both
+devices, then confirm on both. The code expires after five minutes. Don't copy,
+photograph, or show the QR code on a shared screen. A successful pairing only
+registers the phone and transfers the encrypted vault key. It does not yet
+synchronize browser data.
+
+The phone and Mac use Noise NNpsk0 with ephemeral X25519 keys and a one-time
+QR secret. The handshake binds the server origin, pairing ID, version and
+roles. The relay sees routing information and ciphertext, never the QR
+secret or the vault key. Both clients retain their device secrets in OS
+protected storage. Android keeps a sealed pending credential before claiming
+the device, so a connection interruption can be retried without creating
+another account. The separate legacy folder sync stays unchanged.

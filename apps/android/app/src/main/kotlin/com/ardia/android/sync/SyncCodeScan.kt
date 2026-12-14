@@ -160,3 +160,75 @@ private class CameraHold {
         analyzer = null
     }
 }
+
+@Composable
+internal fun OrloPairingScanner(origin: String, onCode: (OrloPairingCode) -> Unit, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val currentCode = androidx.compose.runtime.rememberUpdatedState(onCode)
+    val hold = remember { CameraHold() }
+    var access by remember { mutableStateOf(CameraAccessCheck.initial(context)) }
+    var received by remember { mutableStateOf(false) }
+    var rejected by remember { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        access = if (granted) CameraAccess.Ready else CameraAccess.Denied
+    }
+    LaunchedEffect(Unit) {
+        if (access == CameraAccess.Checking) permission.launch(Manifest.permission.CAMERA)
+    }
+    LifecycleResumeEffect(access) {
+        if (access == CameraAccess.Denied && CameraAccessCheck.isGranted(context)) access = CameraAccess.Ready
+        onPauseOrDispose {}
+    }
+    val lifecycle = LocalLifecycleOwner.current
+    DisposableEffect(hold) { onDispose { hold.close() } }
+    Dialog(onDismissRequest = onDone, properties = DialogProperties(
+        usePlatformDefaultWidth = false,
+        securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn,
+    )) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            if (access == CameraAccess.Ready) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { viewContext ->
+                        PreviewView(viewContext).also { view ->
+                            val analyzer = QrFrameAnalyzer { text ->
+                                if (!received) {
+                                    val code = OrloPairingCode.parse(text, origin)
+                                    if (code != null) {
+                                        received = true
+                                        currentCode.value(code)
+                                    } else {
+                                        rejected = true
+                                    }
+                                }
+                            }
+                            hold.analyzer = analyzer
+                            hold.session = QrCameraSession(viewContext, lifecycle, view, analyzer) {
+                                access = CameraAccess.Unsupported
+                            }.also(QrCameraSession::start)
+                        }
+                    },
+                )
+            }
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onDone) {
+                        Icon(ArdiaSymbols.xmark, contentDescription = "Close", tint = Color.White)
+                    }
+                    Text("Scan the code from Orlo on your Mac", color = Color.White)
+                }
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    when (access) {
+                        CameraAccess.Ready -> Box(Modifier.size(248.dp).border(3.dp, Color.White, RoundedCornerShape(28.dp)))
+                        CameraAccess.Denied -> Blocked("Allow camera access to scan the Mac's pairing code.") {
+                            Button(onClick = { context.startActivity(CameraAccessCheck.appSettings(context)) }) { Text("Open Settings") }
+                        }
+                        CameraAccess.Unsupported -> Blocked("This phone's camera is unavailable.")
+                        else -> Unit
+                    }
+                }
+                if (rejected) Text("This code isn't for the Orlo server saved on this phone.", color = Color.White)
+            }
+        }
+    }
+}

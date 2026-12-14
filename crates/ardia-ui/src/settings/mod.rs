@@ -12,6 +12,7 @@ mod keyword_phrase_table;
 pub mod keyword_phrases;
 pub(crate) mod memo;
 pub mod mini_window;
+pub(crate) mod orlo_pairing;
 pub mod panes;
 pub mod profiles;
 pub mod rows;
@@ -253,6 +254,7 @@ pub struct SettingsWindowView {
     pub(crate) container_sheet: Option<containers::ContainerSheet>,
     pub(crate) people: Entity<crate::profiles::layer::PeopleLayer>,
     pub(crate) new_tab_url: Entity<TextInput>,
+    pub(crate) orlo_pairing: orlo_pairing::PairingUi,
     pub(crate) orlo_sync_server: Entity<TextInput>,
     pub(crate) orlo_sync_server_error: bool,
     pub(crate) orlo_sync_server_dirty: bool,
@@ -481,6 +483,7 @@ impl SettingsWindowView {
             container_sheet: None,
             people,
             new_tab_url,
+            orlo_pairing: Default::default(),
             orlo_sync_server,
             orlo_sync_server_error: false,
             orlo_sync_server_dirty: false,
@@ -1487,6 +1490,7 @@ impl SettingsWindowView {
     }
 
     fn refresh_orlo_registration(&mut self, origin: String, cx: &mut Context<Self>) {
+        self.cancel_orlo_pairing();
         self.orlo_registration_origin = origin;
         self.orlo_sync_server_dirty = false;
         self.orlo_registered = false;

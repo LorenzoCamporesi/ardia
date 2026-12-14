@@ -10,9 +10,11 @@ pub mod vault;
 pub mod wordlist;
 
 pub use ardia_crypto::wipe;
-pub use base32::{base32_encode, is_tag, TAG_LENGTH};
+pub use base32::{TAG_LENGTH, base32_encode, is_tag};
 pub use error::{Error, PhraseError};
 pub use keys::{
-    new_file_id, SyncKeys, SyncKeysWith, LOCAL_SCOPE_TAG, MAGIC, NONCE_BYTES, PADDING, PASSWORD_PADDING,
-    PASSWORD_VERSION, SALT, TAG_BYTES,
+    LOCAL_SCOPE_TAG, MAGIC, NONCE_BYTES, PADDING, PASSWORD_PADDING, PASSWORD_VERSION, SALT, SyncKeys, SyncKeysWith,
+    TAG_BYTES, new_file_id,
 };
+
+pub mod orlo_pairing;

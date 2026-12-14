@@ -24,6 +24,7 @@ services:
       APP_KEY: ${APP_KEY:?Set an application key}
       APP_URL: ${APP_URL:-http://127.0.0.1:8090}
       LOG_CHANNEL: stderr
+      ORLO_SELF_REGISTRATION: "${ORLO_SELF_REGISTRATION:-false}"
       DATABASE_URL: ${DATABASE_URL:?Set the database URL with host db}
     command: ["migrate", "--force"]
     depends_on:

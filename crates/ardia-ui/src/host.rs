@@ -531,6 +531,17 @@ pub trait UiHost: Send + Sync + 'static {
         let _ = event;
     }
 
+    fn orlo_registration(
+        &self,
+        _origin: String,
+        _create: bool,
+        reply: futures::channel::oneshot::Sender<Result<bool, String>>,
+    ) {
+        let _ = reply.send(Err(
+            "Device registration is unavailable in this build.".into()
+        ));
+    }
+
     fn sync_status(&self) -> SyncStatus {
         SyncStatus::default()
     }

@@ -255,6 +255,12 @@ pub struct SettingsWindowView {
     pub(crate) new_tab_url: Entity<TextInput>,
     pub(crate) orlo_sync_server: Entity<TextInput>,
     pub(crate) orlo_sync_server_error: bool,
+    pub(crate) orlo_sync_server_dirty: bool,
+    pub(crate) orlo_registration_origin: String,
+    pub(crate) orlo_registration_busy: bool,
+    pub(crate) orlo_registered: bool,
+    pub(crate) orlo_registration_error: Option<String>,
+    orlo_registration_generation: u64,
     pub(crate) new_tab_typed: String,
     new_tab_saved: Option<String>,
     pub(crate) swatch_hover: Option<ardia_theme::ProfileColor>,
@@ -477,6 +483,12 @@ impl SettingsWindowView {
             new_tab_url,
             orlo_sync_server,
             orlo_sync_server_error: false,
+            orlo_sync_server_dirty: false,
+            orlo_registration_origin: String::new(),
+            orlo_registration_busy: false,
+            orlo_registered: false,
+            orlo_registration_error: None,
+            orlo_registration_generation: 0,
             new_tab_typed: String::new(),
             new_tab_saved: None,
             swatch_hover: None,
@@ -522,6 +534,8 @@ impl SettingsWindowView {
         );
         view.refresh_system();
         sync_sheets::start(&mut view, cx);
+        let origin = view.orlo_sync_server.read(cx).text().to_owned();
+        view.refresh_orlo_registration(origin, cx);
         window.focus(&view.focus, cx);
         if let Some(destination) = requested {
             view.land(destination, window, cx);
@@ -1429,6 +1443,8 @@ impl SettingsWindowView {
         match event {
             InputEvent::Changed { .. } => {
                 self.orlo_sync_server_error = false;
+                self.orlo_sync_server_dirty =
+                    self.orlo_sync_server.read(cx).text().trim() != self.orlo_registration_origin;
                 cx.notify();
             }
             InputEvent::Submit(_) => self.save_orlo_sync_server(false, cx),
@@ -1463,8 +1479,56 @@ impl SettingsWindowView {
             from_sync: false,
         });
         self.orlo_sync_server
-            .update(cx, |input, cx| input.set_text(shown, false, cx));
+            .update(cx, |input, cx| input.set_text(shown.clone(), false, cx));
         self.orlo_sync_server_error = false;
+        self.refresh_orlo_registration(shown, cx);
+        cx.notify();
+    }
+
+    fn refresh_orlo_registration(&mut self, origin: String, cx: &mut Context<Self>) {
+        self.orlo_registration_origin = origin;
+        self.orlo_sync_server_dirty = false;
+        self.orlo_registered = false;
+        self.request_orlo_registration(false, cx);
+    }
+
+    pub(crate) fn register_orlo_device(&mut self, cx: &mut Context<Self>) {
+        if self.orlo_sync_server_dirty || self.orlo_registered || self.orlo_registration_busy {
+            return;
+        }
+        self.request_orlo_registration(true, cx);
+    }
+
+    fn request_orlo_registration(&mut self, create: bool, cx: &mut Context<Self>) {
+        self.orlo_registration_generation += 1;
+        let generation = self.orlo_registration_generation;
+        self.orlo_registration_error = None;
+        self.orlo_registration_busy =
+            offers_orlo_sync_server() && !self.orlo_registration_origin.is_empty();
+        if !self.orlo_registration_busy {
+            return;
+        }
+        let (reply, result) = futures::channel::oneshot::channel();
+        self.host
+            .orlo_registration(self.orlo_registration_origin.clone(), create, reply);
+        cx.spawn(async move |this, cx| {
+            let result = result
+                .await
+                .unwrap_or_else(|_| Err("Orlo couldn't start device registration.".to_owned()));
+            let _ = this.update(cx, |view, cx| {
+                if view.orlo_registration_generation != generation {
+                    return;
+                }
+                view.orlo_registration_busy = false;
+                match result {
+                    Ok(registered) => view.orlo_registered = registered,
+                    Err(error) if create => view.orlo_registration_error = Some(error),
+                    Err(_) => {}
+                }
+                cx.notify();
+            });
+        })
+        .detach();
         cx.notify();
     }
 

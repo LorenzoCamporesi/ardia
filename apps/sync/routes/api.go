@@ -19,8 +19,21 @@ import (
 
 const maxBody = 1500 << 10
 
-func API(router *routing.Router, _ *config.Config) {
+func API(router *routing.Router, _ *config.Config, registrationEnabled bool) {
 	v1 := router.Prefix("/v1").Limits(web.Limits{Body: maxBody, Uploads: maxBody}).Middleware(middleware.ThrottlePerMinute(300).WithBucket("orlo-api"))
+	if registrationEnabled {
+		v1.Limits(web.Limits{Body: 1024, Uploads: 1024}).Middleware(middleware.ThrottlePerMinute(6).WithBucket("orlo-account-register")).Post("/accounts/register", func(r *web.Request) *web.Response {
+			var in struct {
+				DeviceName string `json:"device_name"`
+			}
+			if err := decode(r, &in, 1024); err != nil {
+				return response(0, nil, err)
+			}
+			out, err := services.Register(r, bearer(r), in.DeviceName)
+			return response(http.StatusCreated, out, err)
+		})
+	}
+
 	v1.Get("/devices", func(r *web.Request) *web.Response {
 		out, err := services.Devices(r, bearer(r))
 		return response(http.StatusOK, map[string]any{"devices": out}, err)

@@ -564,6 +564,7 @@ pub fn run(
     match command {
         "orloServerSave" => view.save_orlo_sync_server(false, cx),
         "orloServerDefault" => view.save_orlo_sync_server(true, cx),
+        "orloDeviceRegister" => view.register_orlo_device(cx),
         "turnOn" => turn_on(view, None, cx),
         "more" => {
             let items = more_menu_items(
@@ -1960,7 +1961,7 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
                     &p,
                     None,
                     Some("Orlo Server".into()),
-                    Some("Sync isn’t connected yet. This setting stays on this device.".into()),
+                    Some("Choose the server for this device. Existing local data stays on this device.".into()),
                     vec![input],
                 ),
                 row(
@@ -1973,6 +1974,33 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
                         "Leave blank and save to clear the server address.".into()
                     }),
                     vec![buttons],
+                ),
+                row(
+                    &p,
+                    None,
+                    Some("Device Registration".into()),
+                    Some(if view.orlo_sync_server_dirty {
+                        "Save the server address first.".into()
+                    } else if let Some(error) = &view.orlo_registration_error {
+                        error.clone().into()
+                    } else if view.orlo_registered {
+                        "This device is registered. Data sync and device pairing are not enabled yet.".into()
+                    } else if view.orlo_registration_busy {
+                        "Checking device registration…".into()
+                    } else {
+                        "Create a new Orlo sync account on this server. Don't use this to join an existing account.".into()
+                    }),
+                    vec![button(
+                        view,
+                        "orlo-device-register",
+                        "Register This Device",
+                        ButtonKind::Primary,
+                        view.orlo_sync_server_dirty
+                            || view.orlo_registration_origin.is_empty()
+                            || view.orlo_registration_busy
+                            || view.orlo_registered,
+                        cmd("orloDeviceRegister"),
+                    )],
                 ),
             ],
         ))

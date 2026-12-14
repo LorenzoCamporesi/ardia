@@ -45,3 +45,13 @@ Sections, tab groups and Saved Links are stored only on this Android device in t
 In Orlo Settings, open **Sync** (desktop: **General → Sync**) and save an HTTPS origin under **Orlo Server**, for example `https://sync.example.com` or `https://sync.example.com:8443`. Do not include `/api/v1`, credentials, query parameters, or a fragment. The address preference is local and is not shared by Ardia's folder sync. Saving an empty field explicitly leaves the server unset. **Use build default** removes your override.
 
 Set the public build-time environment variable `ORLO_SYNC_SERVER_URL` to an HTTPS origin before building the Android app or the desktop binary. A matching GitHub Actions repository variable supplies it to the Orlo Android/macOS workflow. An empty value ships without a server address. The URL is included in the application, not a credential. Saving it does not initiate a request, pair a device, or start sync.
+
+
+### Register the first desktop device
+
+In Settings → General → Sync, save the HTTPS origin, then select **Register
+This Device**. The server needs `ORLO_SELF_REGISTRATION=true` and the latest
+migrations. This creates a new account once; retries reuse the local device
+credential. No browser data is uploaded and this does not connect an existing
+account or turn on legacy folder sync. Android continues to expose the server
+address only.

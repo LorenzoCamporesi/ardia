@@ -28,7 +28,7 @@ public struct VoiceSearchRoot: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     .overlay(alignment: .topTrailing) {
-      Button("Cancel") { dismiss() }
+      Button(ArdiaL10n.text("Cancel")) { dismiss() }
         .buttonStyle(.glass)
         .padding(20)
     }
@@ -54,8 +54,8 @@ public struct VoiceSearchRoot: View {
     switch voice.phase {
     case .denied:
       VStack(spacing: 12) {
-        Text("Speech and Mic permissions required.").font(.title2.weight(.semibold))
-        Text("Allow Microphone and Speech Recognition for Ardia in Settings to search with your voice.")
+        Text("Speech and Mic permissions required.", bundle: ArdiaL10n.bundle).font(.title2.weight(.semibold))
+        Text("Allow Microphone and Speech Recognition for Ardia in Settings to search with your voice.", bundle: ArdiaL10n.bundle)
           .font(.body)
           .foregroundStyle(.secondary)
       }
@@ -100,16 +100,16 @@ public struct VoiceSearchRoot: View {
     HStack(spacing: 12) {
       switch voice.phase {
       case .listening, .requesting:
-        Button("Done", systemImage: "stop.fill") { voice.stop() }
+        Button(ArdiaL10n.text("Done"), systemImage: "stop.fill") { voice.stop() }
       case .denied:
-        Button("Open Settings", systemImage: "gear") { openSettings() }
+        Button(ArdiaL10n.text("Open Settings"), systemImage: "gear") { openSettings() }
       default:
         if voice.transcript.isEmpty {
-          Button("Try Again", systemImage: "mic.fill") { Task { await voice.start() } }
+          Button(ArdiaL10n.text("Try Again"), systemImage: "mic.fill") { Task { await voice.start() } }
         } else {
-          Button("Search", systemImage: "magnifyingglass") { search() }
+          Button(ArdiaL10n.text("Search"), systemImage: "magnifyingglass") { search() }
           if SearchInput.typed(voice.transcript).count >= 3 {
-            Button("Browse for Me", systemImage: "sparkle.magnifyingglass") { browseForMe() }
+            Button(ArdiaL10n.text("Browse for Me"), systemImage: "sparkle.magnifyingglass") { browseForMe() }
           }
         }
       }

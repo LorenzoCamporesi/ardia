@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public protocol SettingsChoice: RawRepresentable, CaseIterable, Hashable, Sendable, Identifiable where RawValue == String, AllCases == [Self] {
@@ -13,13 +14,13 @@ nonisolated public enum TabArchiveInterval: String, SettingsChoice {
 
   public var title: String {
     switch self {
-    case .oneHour: String(localized: "After 1 Hour")
-    case .fourHours: String(localized: "After 4 Hours")
-    case .twelveHours: String(localized: "After 12 Hours")
-    case .day: String(localized: "After 1 Day")
-    case .threeDays: String(localized: "After 3 Days")
-    case .week: String(localized: "After 1 Week")
-    case .never: String(localized: "Never")
+    case .oneHour: ArdiaL10n.text("After 1 Hour")
+    case .fourHours: ArdiaL10n.text("After 4 Hours")
+    case .twelveHours: ArdiaL10n.text("After 12 Hours")
+    case .day: ArdiaL10n.text("After 1 Day")
+    case .threeDays: ArdiaL10n.text("After 3 Days")
+    case .week: ArdiaL10n.text("After 1 Week")
+    case .never: ArdiaL10n.text("Never")
     }
   }
 }
@@ -29,9 +30,9 @@ nonisolated public enum NightShadeMode: String, SettingsChoice {
 
   public var title: String {
     switch self {
-    case .disabled: String(localized: "Off")
-    case .automatic: String(localized: "Auto")
-    case .always: String(localized: "Always")
+    case .disabled: ArdiaL10n.text("Off")
+    case .automatic: ArdiaL10n.text("Auto")
+    case .always: ArdiaL10n.text("Always")
     }
   }
 }
@@ -41,9 +42,9 @@ nonisolated public enum SwipeNavigation: String, SettingsChoice {
 
   public var title: String {
     switch self {
-    case .screenEdges: String(localized: "Edges")
-    case .anywhere: String(localized: "Anywhere")
-    case .disabled: String(localized: "Off")
+    case .screenEdges: ArdiaL10n.text("Edges")
+    case .anywhere: ArdiaL10n.text("Anywhere")
+    case .disabled: ArdiaL10n.text("Off")
     }
   }
 }
@@ -54,7 +55,7 @@ nonisolated public enum AppLinks: String, SettingsChoice {
   public var title: String {
     switch self {
     case .ardia: String(localized: "Ardia")
-    case .app: String(localized: "App")
+    case .app: ArdiaL10n.text("App")
     }
   }
 }
@@ -64,9 +65,9 @@ nonisolated public enum BarTint: String, SettingsChoice {
 
   public var title: String {
     switch self {
-    case .bar: String(localized: "Whole Bar")
-    case .plus: String(localized: "New Tab Button")
-    case .none: String(localized: "None")
+    case .bar: ArdiaL10n.text("Whole Bar")
+    case .plus: ArdiaL10n.text("New Tab Button")
+    case .none: ArdiaL10n.text("None")
     }
   }
 }
@@ -76,8 +77,8 @@ nonisolated public enum InterfaceStyle: String, SettingsChoice {
 
   public var title: String {
     switch self {
-    case .glass: String(localized: "Glass")
-    case .classic: String(localized: "Classic")
+    case .glass: ArdiaL10n.text("Glass")
+    case .classic: ArdiaL10n.text("Classic")
     }
   }
 }
@@ -87,10 +88,10 @@ nonisolated public enum SchemeChoice: String, SettingsChoice {
 
   public var title: String {
     switch self {
-    case .matchMac: String(localized: "Match My Mac")
-    case .system: String(localized: "System")
-    case .light: String(localized: "Light")
-    case .dark: String(localized: "Dark")
+    case .matchMac: ArdiaL10n.text("Match My Mac")
+    case .system: ArdiaL10n.text("System")
+    case .light: ArdiaL10n.text("Light")
+    case .dark: ArdiaL10n.text("Dark")
     }
   }
 
@@ -111,7 +112,7 @@ nonisolated public enum SkipLength: Int, CaseIterable, Hashable, Sendable, Ident
   public var id: Int { rawValue }
 
   public var title: String {
-    String(localized: "\(rawValue) Seconds")
+    ArdiaL10n.interpolate("{0} Seconds", values: [String(describing: rawValue)])
   }
 }
 
@@ -122,8 +123,8 @@ nonisolated public enum TabViewStyle: String, CaseIterable, Hashable, Sendable, 
 
   public var title: String {
     switch self {
-    case .stack: String(localized: "Stack")
-    case .grid: String(localized: "Grid")
+    case .stack: ArdiaL10n.text("Stack")
+    case .grid: ArdiaL10n.text("Grid")
     }
   }
 }

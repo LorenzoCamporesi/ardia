@@ -53,7 +53,7 @@ struct ResearchView: View {
       .toolbar {
         ToolbarItem(placement: .topBarLeading) { moreMenu }
         ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: "Done"), role: .close) { actions.done() }
+          Button(ArdiaL10n.text("Done"), role: .close) { actions.done() }
         }
       }
       .navigationDestination(isPresented: $showsSettings) {
@@ -104,7 +104,7 @@ struct ResearchView: View {
         .contentShape(.circle)
       }
       .buttonStyle(.ardiaGlyphOnGlass)
-      .accessibilityLabel(playsAloud ? Text("Pause") : Text("Play Out Loud"))
+      .accessibilityLabel(playsAloud ? Text("Pause", bundle: ArdiaL10n.bundle) : Text("Play Out Loud", bundle: ArdiaL10n.bundle))
     }
     .padding(.leading, Spacing.page)
     .padding(.trailing, Spacing.hairline)
@@ -124,12 +124,12 @@ struct ResearchView: View {
 
   private func listenText(_ listening: EarListening) -> String {
     switch listening.state {
-    case .waiting: String(localized: "Hold your iPhone to your ear to listen")
-    case .playing(.earpiece): String(localized: "Reading at your ear")
-    case .playing(.speaker): String(localized: "Reading out loud")
-    case .paused(.earpiece): String(localized: "Paused. Hold it to your ear to keep listening")
-    case .paused(.speaker): String(localized: "Paused")
-    case .finished: String(localized: "Hold it to your ear to hear it again")
+    case .waiting: ArdiaL10n.text("Hold your iPhone to your ear to listen")
+    case .playing(.earpiece): ArdiaL10n.text("Reading at your ear")
+    case .playing(.speaker): ArdiaL10n.text("Reading out loud")
+    case .paused(.earpiece): ArdiaL10n.text("Paused. Hold it to your ear to keep listening")
+    case .paused(.speaker): ArdiaL10n.text("Paused")
+    case .finished: ArdiaL10n.text("Hold it to your ear to hear it again")
     }
   }
 
@@ -156,20 +156,20 @@ struct ResearchView: View {
 
   private var moreMenu: some View {
     Menu {
-      Button(String(localized: "Search the Web"), systemImage: "magnifyingglass") { actions.searchWeb(session.query) }
+      Button(ArdiaL10n.text("Search the Web"), systemImage: "magnifyingglass") { actions.searchWeb(session.query) }
       if hasAnswer {
-        Button(String(localized: "Copy Answer"), systemImage: "doc.on.doc") {
+        Button(ArdiaL10n.text("Copy Answer"), systemImage: "doc.on.doc") {
           UIPasteboard.general.string = ResearchAnswer.spoken(session.answer)
           copiedAnswer += 1
         }
       }
       if session.isFinished {
-        Button(String(localized: "Browse Again"), systemImage: "arrow.clockwise") { session.retry() }
+        Button(ArdiaL10n.text("Browse Again"), systemImage: "arrow.clockwise") { session.retry() }
       }
       Divider()
-      Button(String(localized: "Browse for Me Settings"), systemImage: "gearshape") { showsSettings = true }
+      Button(ArdiaL10n.text("Browse for Me Settings"), systemImage: "gearshape") { showsSettings = true }
     } label: {
-      Label(String(localized: "More"), systemImage: "ellipsis")
+      Label(ArdiaL10n.text("More"), systemImage: "ellipsis")
     }
   }
 
@@ -183,7 +183,7 @@ struct ResearchView: View {
         .contentTransition(.numericText())
       Spacer(minLength: 0)
       if session.phase == .writing {
-        Button(String(localized: "Stop")) { session.stopEarly() }
+        Button(ArdiaL10n.text("Stop")) { session.stopEarly() }
           .font(.subheadline.weight(.semibold))
           .buttonStyle(.glass)
       }
@@ -193,9 +193,9 @@ struct ResearchView: View {
 
   private var statusText: String {
     switch session.phase {
-    case .searching: String(localized: "Searching the web")
-    case .reading(let done, let total): String(localized: "Reading \(min(done + 1, total)) of \(total) pages")
-    case .writing: String(localized: "Writing your answer")
+    case .searching: ArdiaL10n.text("Searching the web")
+    case .reading(let done, let total): ArdiaL10n.interpolate("Reading {0} of {1} pages", values: [String(describing: min(done + 1, total)), String(describing: total)])
+    case .writing: ArdiaL10n.text("Writing your answer")
     case .done, .needsChatGPT, .failed: ""
     }
   }
@@ -271,9 +271,9 @@ struct ResearchView: View {
           .font(.body)
           .foregroundStyle(.secondary)
         HStack(spacing: Spacing.tight) {
-          Button(String(localized: "Try Again")) { session.retry() }
+          Button(ArdiaL10n.text("Try Again")) { session.retry() }
             .buttonStyle(.glassProminent)
-          Button(String(localized: "Search the Web")) { actions.searchWeb(session.query) }
+          Button(ArdiaL10n.text("Search the Web")) { actions.searchWeb(session.query) }
             .buttonStyle(.glass)
         }
       }
@@ -308,7 +308,7 @@ struct ResearchView: View {
         if session.phase == .done, session.writer == .excerpts, !chatGPT.isConnected {
           VStack(alignment: .leading, spacing: Spacing.tight) {
             ContinueWithChatGPTButton { session.rewrite() }
-            Text(chatGPT.problem ?? String(localized: "For a written answer, continue with ChatGPT Plus or Pro. Your search and the text of the pages go straight from this iPhone to OpenAI."))
+            Text(chatGPT.problem ?? ArdiaL10n.text("For a written answer, continue with ChatGPT Plus or Pro. Your search and the text of the pages go straight from this iPhone to OpenAI."))
               .font(.footnote)
               .foregroundStyle(chatGPT.problem == nil ? Color.secondary : Color.red)
           }
@@ -319,20 +319,20 @@ struct ResearchView: View {
   }
 
   private var provenanceNote: String? {
-    let prefix = session.stoppedEarly ? String(localized: "Stopped early. ") : ""
+    let prefix = session.stoppedEarly ? ArdiaL10n.text("Stopped early. ") : ""
     switch session.writer {
     case .onDevice:
       if session.chatGPTFellBack {
-        return prefix + String(localized: "ChatGPT couldn’t answer, so Apple Intelligence wrote this on your iPhone.")
+        return prefix + ArdiaL10n.text("ChatGPT couldn’t answer, so Apple Intelligence wrote this on your iPhone.")
       }
-      return prefix + String(localized: "Written on this iPhone by Apple Intelligence.")
+      return prefix + ArdiaL10n.text("Written on this iPhone by Apple Intelligence.")
     case .chatGPT:
-      return prefix + String(localized: "Written by ChatGPT on your plan from these pages.")
+      return prefix + ArdiaL10n.text("Written by ChatGPT on your plan from these pages.")
     case .excerpts:
-      let quoted = String(localized: "Key lines quoted from these pages. Nothing was written by a model.")
+      let quoted = ArdiaL10n.text("Key lines quoted from these pages. Nothing was written by a model.")
       return [session.note, quoted].compactMap(\.self).joined(separator: " ")
     case nil:
-      return session.stoppedEarly ? String(localized: "Stopped early.") : nil
+      return session.stoppedEarly ? ArdiaL10n.text("Stopped early.") : nil
     }
   }
 
@@ -371,11 +371,11 @@ struct ResearchView: View {
           .font(.body)
           .foregroundStyle(.secondary)
       }
-      Text("Continue with ChatGPT to use Browse for Me on this iPhone. It takes ChatGPT Plus or Pro.")
+      Text("Continue with ChatGPT to use Browse for Me on this iPhone. It takes ChatGPT Plus or Pro.", bundle: ArdiaL10n.bundle)
         .font(.body)
       VStack(alignment: .leading, spacing: Spacing.tight) {
         ContinueWithChatGPTButton { session.rewrite() }
-        Text(chatGPT.problem ?? String(localized: "Your search and the text of the pages go straight from this iPhone to OpenAI, never through a server of ours."))
+        Text(chatGPT.problem ?? ArdiaL10n.text("Your search and the text of the pages go straight from this iPhone to OpenAI, never through a server of ours."))
           .font(.footnote)
           .foregroundStyle(chatGPT.problem == nil ? Color.secondary : Color.red)
       }
@@ -385,7 +385,7 @@ struct ResearchView: View {
   @ViewBuilder
   private var copiedToast: some View {
     if showsCopied {
-      Label(String(localized: "Copied Answer"), systemImage: "doc.on.doc")
+      Label(ArdiaL10n.text("Copied Answer"), systemImage: "doc.on.doc")
         .font(.subheadline.weight(.semibold))
         .padding(.horizontal, Spacing.medium)
         .padding(.vertical, Spacing.small)

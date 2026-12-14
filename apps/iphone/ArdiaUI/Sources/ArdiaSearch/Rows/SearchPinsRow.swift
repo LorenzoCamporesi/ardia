@@ -44,9 +44,9 @@ struct SearchPinsRow: View {
         .buttonStyle(.ardiaFilled)
         .draggableLink(url)
         .contextMenu {
-          Button("Open", systemImage: "arrow.up.forward") { open(url) }
-          Button("Copy Link", systemImage: "link") { copyLink(url) }
-          Button("Share", systemImage: "square.and.arrow.up") { share(url) }
+          Button(ArdiaL10n.text("Open"), systemImage: "arrow.up.forward") { open(url) }
+          Button(ArdiaL10n.text("Copy Link"), systemImage: "link") { copyLink(url) }
+          Button(ArdiaL10n.text("Share"), systemImage: "square.and.arrow.up") { share(url) }
         }
         .accessibilityLabel(pin.title)
     case .folder(let links):
@@ -62,7 +62,7 @@ struct SearchPinsRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(pin.title)
-            .accessibilityHint("Shows the tabs in this folder.")
+            .accessibilityHint(ArdiaL10n.text("Shows the tabs in this folder."))
           }
         }
         .accessibilityElement(children: .contain)

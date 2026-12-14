@@ -19,15 +19,15 @@ struct WelcomeStep: View {
         .padding(.bottom, OnboardingLayout.welcomeIconBottom)
       VStack(spacing: OnboardingLayout.wordsGap) {
         ViewThatFits(in: .horizontal) {
-          Text("Meet your new favorite browser").fixedSize()
+          Text("Meet your new favorite browser", bundle: ArdiaL10n.bundle).fixedSize()
           Text("Meet your new favorite\nbrowser").fixedSize()
-          Text("Meet your new favorite browser").fixedSize(horizontal: false, vertical: true)
+          Text("Meet your new favorite browser", bundle: ArdiaL10n.bundle).fixedSize(horizontal: false, vertical: true)
         }
         .font(.title.bold())
         .multilineTextAlignment(.center)
-        .accessibilityLabel("Meet your new favorite browser")
+        .accessibilityLabel(ArdiaL10n.text("Meet your new favorite browser"))
         .onboardingHeading(isLive: isLive)
-        Text("Get what you want twice as fast.")
+        Text("Get what you want twice as fast.", bundle: ArdiaL10n.bundle)
           .font(.body)
           .foregroundStyle(OnboardingInk.subtitle.style)
           .multilineTextAlignment(.center)

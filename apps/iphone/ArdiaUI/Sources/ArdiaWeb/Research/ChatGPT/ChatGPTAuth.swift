@@ -1,3 +1,4 @@
+import ArdiaDesign
 import CryptoKit
 import Foundation
 
@@ -338,21 +339,21 @@ nonisolated public enum ChatGPTFailure: Error, Equatable, Sendable {
 
   public var message: String {
     switch self {
-    case .cancelled: String(localized: "Sign-in was cancelled.")
-    case .discoveryFailed: String(localized: "Couldn’t reach ChatGPT’s sign-in. Try again in a moment.")
-    case .signInIncomplete: String(localized: "ChatGPT didn’t finish connecting Ardia. Try signing in again.")
-    case .denied: String(localized: "Sign-in wasn’t completed. You can try again when you’re ready.")
-    case .invalidTokenResponse, .invalidIdentity: String(localized: "ChatGPT sent back something Ardia couldn’t verify. Sign in again.")
-    case .planUsageNotGranted: String(localized: "ChatGPT didn’t allow Ardia to use your plan. Sign in again and allow it.")
-    case .accountMismatch: String(localized: "That’s a different ChatGPT account. Sign in with the one you connected.")
-    case .expired: String(localized: "Your ChatGPT connection expired. Sign in again.")
-    case .notEligible: String(localized: "Your ChatGPT plan can’t be used in other apps. It takes Plus or Pro.")
-    case .usageLimit: String(localized: "You’ve hit your ChatGPT limit for Ardia. Check usage in ChatGPT’s settings.")
-    case .unsupported: String(localized: "ChatGPT doesn’t support this request with your plan.")
-    case .rejected: String(localized: "ChatGPT turned down the request.")
-    case .unavailable: String(localized: "ChatGPT is busy right now. Try again shortly.")
-    case .network: String(localized: "Couldn’t reach ChatGPT. Check your connection.")
-    case .streamInterrupted: String(localized: "ChatGPT stopped before finishing the answer.")
+    case .cancelled: ArdiaL10n.text("Sign-in was cancelled.")
+    case .discoveryFailed: ArdiaL10n.text("Couldn’t reach ChatGPT’s sign-in. Try again in a moment.")
+    case .signInIncomplete: ArdiaL10n.text("ChatGPT didn’t finish connecting Ardia. Try signing in again.")
+    case .denied: ArdiaL10n.text("Sign-in wasn’t completed. You can try again when you’re ready.")
+    case .invalidTokenResponse, .invalidIdentity: ArdiaL10n.text("ChatGPT sent back something Ardia couldn’t verify. Sign in again.")
+    case .planUsageNotGranted: ArdiaL10n.text("ChatGPT didn’t allow Ardia to use your plan. Sign in again and allow it.")
+    case .accountMismatch: ArdiaL10n.text("That’s a different ChatGPT account. Sign in with the one you connected.")
+    case .expired: ArdiaL10n.text("Your ChatGPT connection expired. Sign in again.")
+    case .notEligible: ArdiaL10n.text("Your ChatGPT plan can’t be used in other apps. It takes Plus or Pro.")
+    case .usageLimit: ArdiaL10n.text("You’ve hit your ChatGPT limit for Ardia. Check usage in ChatGPT’s settings.")
+    case .unsupported: ArdiaL10n.text("ChatGPT doesn’t support this request with your plan.")
+    case .rejected: ArdiaL10n.text("ChatGPT turned down the request.")
+    case .unavailable: ArdiaL10n.text("ChatGPT is busy right now. Try again shortly.")
+    case .network: ArdiaL10n.text("Couldn’t reach ChatGPT. Check your connection.")
+    case .streamInterrupted: ArdiaL10n.text("ChatGPT stopped before finishing the answer.")
     }
   }
 }

@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+import ArdiaDesign
 import ArdiaWeb
 import SwiftUI
 
@@ -41,10 +42,10 @@ struct PageRequestPresenter: ViewModifier {
     case .text:
       TextField("", text: $text)
     case .credentials:
-      TextField(String(localized: "User Name"), text: $user)
+      TextField(ArdiaL10n.text("User Name"), text: $user)
         .textContentType(.username)
         .textInputAutocapitalization(.never)
-      SecureField(String(localized: "Password"), text: $password)
+      SecureField(ArdiaL10n.text("Password"), text: $password)
         .textContentType(.password)
     case nil:
       EmptyView()

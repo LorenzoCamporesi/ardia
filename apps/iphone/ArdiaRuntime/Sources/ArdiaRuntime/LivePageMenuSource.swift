@@ -191,8 +191,8 @@ public final class LivePageMenuSource: PageMenuSource {
     guard sync.isEnabled else {
       model.toasts.show(
         Toast(
-          key: "pin-needs-sync", title: String(localized: "Sync With Your Mac to Pin Tabs"), systemImage: "laptopcomputer",
-          action: Toast.Action(title: String(localized: "Set Up")) { [weak model] in model?.send(.present(.settings(page: "sync"))) }))
+          key: "pin-needs-sync", title: ArdiaL10n.text("Sync With Your Mac to Pin Tabs"), systemImage: "laptopcomputer",
+          action: Toast.Action(title: ArdiaL10n.text("Set Up")) { [weak model] in model?.send(.present(.settings(page: "sync"))) }))
       return
     }
     guard !isPinned(tab.url) else { return }
@@ -214,7 +214,7 @@ public final class LivePageMenuSource: PageMenuSource {
         _ = model.haptics.play(.success)
       } else {
         self?.pinsOnTheirWay.remove(key)
-        model.toasts.show(Toast(key: "pin-failed", title: String(localized: "Couldn’t Pin to Your Mac"), tone: .warning, outcome: .error))
+        model.toasts.show(Toast(key: "pin-failed", title: ArdiaL10n.text("Couldn’t Pin to Your Mac"), tone: .warning, outcome: .error))
       }
     }
   }

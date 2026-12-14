@@ -30,7 +30,7 @@ struct SummaryStage: View {
     .incognitoGlassScheme(isPrivate)
     .accessibilityAddTraits(.isModal)
     .onChange(of: isDone) { _, done in
-      if done { UIAccessibility.post(notification: .announcement, argument: String(localized: "Summary ready")) }
+      if done { UIAccessibility.post(notification: .announcement, argument: ArdiaL10n.text("Summary ready")) }
     }
     .accessibilityAction(.escape, close)
   }
@@ -114,7 +114,7 @@ struct SummaryStage: View {
     .animation(Motion.fade, value: outline)
     .animation(Motion.fade, value: isDone)
     .accessibilityElement(children: .contain)
-    .accessibilityLabel(Text("Summary"))
+    .accessibilityLabel(Text("Summary", bundle: ArdiaL10n.bundle))
   }
 
   static func symbol(_ name: String?) -> String {
@@ -125,7 +125,7 @@ struct SummaryStage: View {
   private var loading: some View {
     VStack(spacing: 10) {
       Text(title).font(.footnote.weight(.semibold)).lineLimit(2).multilineTextAlignment(.center)
-      Text(String(localized: "Summarizing…")).font(.headline.weight(.medium)).foregroundStyle(.secondary)
+      Text(ArdiaL10n.text("Summarizing…")).font(.headline.weight(.medium)).foregroundStyle(.secondary)
     }
     .frame(maxWidth: .infinity)
     .padding(.top, 220)
@@ -146,11 +146,11 @@ struct SummaryStage: View {
         .glassEffect(.regular.interactive(), in: .circle)
         .opacity(shareableText == nil ? 0.3 : 1)
         .disabled(shareableText == nil)
-        .accessibilityLabel(String(localized: "Share Summary"))
+        .accessibilityLabel(ArdiaL10n.text("Share Summary"))
         Button(action: close) {
           HStack(spacing: 6) {
             Image(systemName: "sparkle").font(.caption2.weight(.bold))
-            Text(String(localized: "Back to \(host)")).font(.subheadline.weight(.medium)).lineLimit(1)
+            Text(ArdiaL10n.interpolate("Back to {0}", values: [String(describing: host)])).font(.subheadline.weight(.medium)).lineLimit(1)
           }
           .padding(.horizontal, 16)
           .frame(maxWidth: .infinity, minHeight: 48)
@@ -162,7 +162,7 @@ struct SummaryStage: View {
         }
         .buttonStyle(.ardiaGlyphOnGlass)
         .glassEffect(.regular.interactive(), in: .circle)
-        .accessibilityLabel(String(localized: "Close Summary"))
+        .accessibilityLabel(ArdiaL10n.text("Close Summary"))
       }
     }
     .padding(.horizontal, 24)

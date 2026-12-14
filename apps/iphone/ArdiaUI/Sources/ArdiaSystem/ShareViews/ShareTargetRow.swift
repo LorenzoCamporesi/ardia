@@ -1,3 +1,4 @@
+import ArdiaDesign
 #if os(iOS)
   import SwiftUI
 
@@ -24,7 +25,7 @@
             .font(.body.weight(.semibold))
             .foregroundStyle(.tint)
             .transition(.symbolEffect)
-            .accessibilityLabel(Text("Done"))
+            .accessibilityLabel(Text("Done", bundle: ArdiaL10n.bundle))
         }
       }
       .contentShape(.rect)

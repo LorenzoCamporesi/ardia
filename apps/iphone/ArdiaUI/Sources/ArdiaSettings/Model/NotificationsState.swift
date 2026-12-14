@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public enum NotificationAccess: Hashable, Sendable {
@@ -14,8 +15,8 @@ nonisolated public enum NotificationKind: String, CaseIterable, Hashable, Sendab
 
   public var title: String {
     switch self {
-    case .downloads: String(localized: "Downloads")
-    case .macTabs: String(localized: "Tabs From Your Mac")
+    case .downloads: ArdiaL10n.text("Downloads")
+    case .macTabs: ArdiaL10n.text("Tabs From Your Mac")
     }
   }
 }

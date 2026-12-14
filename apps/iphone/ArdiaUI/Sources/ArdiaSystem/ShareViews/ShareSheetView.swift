@@ -1,3 +1,4 @@
+import ArdiaDesign
 #if os(iOS)
   import SwiftUI
 
@@ -29,8 +30,8 @@
     private var titleText: Text {
       switch model.title {
       case .app: Text("Ardia")
-      case .anyMac: Text("Send to Mac")
-      case .mac(let name): Text("Send to \(name)")
+      case .anyMac: Text("Send to Mac", bundle: ArdiaL10n.bundle)
+      case .mac(let name): Text(ArdiaL10n.interpolate("Send to {0}", values: [String(describing: name)]))
       }
     }
 
@@ -42,7 +43,7 @@
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       case .ready:
         if model.isSearchable {
-          list.searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Spaces"))
+          list.searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Spaces", bundle: ArdiaL10n.bundle))
         } else {
           list
         }
@@ -71,7 +72,7 @@
               }
             }
           } header: {
-            Text("Choose a Link")
+            Text("Choose a Link", bundle: ArdiaL10n.bundle)
           }
         case .refused:
           Section { ShareNoteRow(note: .refused) }
@@ -107,7 +108,7 @@
                   ShareSpaceMark(space: space)
                 }
               }
-              .accessibilityHint(Text("Sends to \(mac.name)"))
+              .accessibilityHint(Text(ArdiaL10n.interpolate("Sends to {0}", values: [String(describing: mac.name)])))
             }
           }
         }
@@ -122,24 +123,24 @@
               Button(space.name) { model.addToPhone(space) }
             }
           } label: {
-            ShareTargetRow(title: Text("Add to iPhone"), done: model.done == .phone) { Image(systemName: "iphone") }
+            ShareTargetRow(title: Text("Add to iPhone", bundle: ArdiaL10n.bundle), done: model.done == .phone) { Image(systemName: "iphone") }
           }
         } else {
           Button {
             model.addToPhone(model.phoneSpaces.first)
           } label: {
-            ShareTargetRow(title: Text("Add to iPhone"), done: model.done == .phone) { Image(systemName: "iphone") }
+            ShareTargetRow(title: Text("Add to iPhone", bundle: ArdiaL10n.bundle), done: model.done == .phone) { Image(systemName: "iphone") }
           }
         }
         Button {
           Task { await model.openInArdia() }
         } label: {
-          ShareTargetRow(title: Text("Open in Ardia"), done: model.done == .open && model.opensLater) {
+          ShareTargetRow(title: Text("Open in Ardia", bundle: ArdiaL10n.bundle), done: model.done == .open && model.opensLater) {
             Image(systemName: "arrow.up.forward.app")
           }
         }
       } footer: {
-        if model.opensLater { Text("Opens when you open Ardia.") }
+        if model.opensLater { Text("Opens when you open Ardia.", bundle: ArdiaL10n.bundle) }
       }
     }
   }

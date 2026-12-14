@@ -11,8 +11,8 @@ struct NotificationsPage: View {
     Form {
       if state.access == .denied {
         Section {
-          LabeledContent(String(localized: "Allow Notifications"), value: String(localized: "Off"))
-          Button(String(localized: "Open Settings")) { actions.run(.openNotificationSettings) }
+          LabeledContent(ArdiaL10n.text("Allow Notifications"), value: ArdiaL10n.text("Off"))
+          Button(ArdiaL10n.text("Open Settings")) { actions.run(.openNotificationSettings) }
         }
       }
       Section {

@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public enum DownloadIndicatorState: Hashable, Sendable {
@@ -59,13 +60,13 @@ nonisolated public enum DownloadIndicatorRules {
     case .none:
       return ""
     case .ring(let progress):
-      guard let progress else { return String(localized: "\(running) in progress") }
+      guard let progress else { return ArdiaL10n.interpolate("{0} in progress", values: [String(describing: running)]) }
       let percent = Int((progress * 10).rounded(.down)) * 10
-      return String(localized: "\(running) in progress, \(percent)%")
+      return ArdiaL10n.interpolate("{0} in progress, {1}%", values: [String(describing: running), String(describing: percent)])
     case .warning(let failures):
-      return failures == 1 ? String(localized: "1 failed") : String(localized: "\(failures) failed")
+      return failures == 1 ? ArdiaL10n.text("1 failed") : ArdiaL10n.interpolate("{0} failed", values: [String(describing: failures)])
     case .done:
-      return String(localized: "Finished")
+      return ArdiaL10n.text("Finished")
     }
   }
 }
@@ -82,13 +83,13 @@ nonisolated public enum DownloadFailureReason: String, Hashable, Sendable, CaseI
 
   public var detail: String {
     switch self {
-    case .network: String(localized: "Check your connection and try again.")
-    case .noFile: String(localized: "The site didn’t send the file.")
-    case .insecureRedirect: String(localized: "The site moved it to an insecure address.")
-    case .tooManyRedirects: String(localized: "The site kept redirecting.")
-    case .unsupported: String(localized: "Ardia can’t save this kind of link.")
-    case .cannotWrite: String(localized: "Ardia couldn’t write it to Downloads.")
-    case .outOfSpace: String(localized: "Your phone is out of space.")
+    case .network: ArdiaL10n.text("Check your connection and try again.")
+    case .noFile: ArdiaL10n.text("The site didn’t send the file.")
+    case .insecureRedirect: ArdiaL10n.text("The site moved it to an insecure address.")
+    case .tooManyRedirects: ArdiaL10n.text("The site kept redirecting.")
+    case .unsupported: ArdiaL10n.text("Ardia can’t save this kind of link.")
+    case .cannotWrite: ArdiaL10n.text("Ardia couldn’t write it to Downloads.")
+    case .outOfSpace: ArdiaL10n.text("Your phone is out of space.")
     case .cancelled: ""
     }
   }

@@ -7,7 +7,7 @@ struct SearchControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: AppIdentity.current.identifier("control.search")) {
       ControlWidgetButton(action: SearchControlIntent()) {
-        Label("Search", systemImage: "magnifyingglass")
+        Label(ArdiaL10n.text("Search"), systemImage: "magnifyingglass")
       }
     }
     .displayName("Search")
@@ -19,7 +19,7 @@ struct VoiceSearchControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: AppIdentity.current.identifier("control.voice")) {
       ControlWidgetButton(action: VoiceSearchControlIntent()) {
-        Label("Voice Search", systemImage: "mic.fill")
+        Label(ArdiaL10n.text("Voice Search"), systemImage: "mic.fill")
       }
     }
     .displayName("Voice Search")
@@ -31,7 +31,7 @@ struct IncognitoTabControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: AppIdentity.current.identifier("control.incognito")) {
       ControlWidgetButton(action: IncognitoControlIntent()) {
-        Label("Incognito Tab", systemImage: "eyes")
+        Label(ArdiaL10n.text("Incognito Tab"), systemImage: "eyes")
       }
     }
     .displayName("New Incognito Tab")
@@ -43,7 +43,7 @@ struct OpenWebsiteControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     AppIntentControlConfiguration(kind: AppIdentity.current.identifier("control.website"), intent: OpenWebsiteControlIntent.self) { configuration in
       ControlWidgetButton(action: configuration) {
-        Label(configuration.host ?? String(localized: "Open Website"), systemImage: "globe")
+        Label(configuration.host ?? ArdiaL10n.text("Open Website"), systemImage: "globe")
       }
     }
     .displayName("Open Website")

@@ -1,4 +1,5 @@
 #if canImport(WebKit) && canImport(AuthenticationServices)
+import ArdiaDesign
 import Foundation
 import Observation
 import FoundationModels
@@ -134,13 +135,13 @@ public final class ResearchSession: Identifiable {
       try Task.checkCancellation()
       guard !links.isEmpty else {
         loader.finish()
-        phase = .failed(String(localized: "Couldn’t find pages for this search."))
+        phase = .failed(ArdiaL10n.text("Couldn’t find pages for this search."))
         return settle()
       }
       sources = try await readSources(links)
       loader.finish()
       guard !sources.isEmpty else {
-        phase = .failed(String(localized: "Couldn’t read any of the pages for this search."))
+        phase = .failed(ArdiaL10n.text("Couldn’t read any of the pages for this search."))
         return settle()
       }
       phase = .writing
@@ -152,7 +153,7 @@ public final class ResearchSession: Identifiable {
       loader.finish()
     } catch {
       loader.finish()
-      phase = .failed(String(localized: "Couldn’t reach the web. Check your connection and try again."))
+      phase = .failed(ArdiaL10n.text("Couldn’t reach the web. Check your connection and try again."))
       settle()
     }
   }
@@ -269,7 +270,7 @@ public final class ResearchSession: Identifiable {
         writer = nil
       }
     }
-    unanswered(problem: problem, note: String(localized: "Apple Intelligence couldn’t answer this one."), isMomentary: true)
+    unanswered(problem: problem, note: ArdiaL10n.text("Apple Intelligence couldn’t answer this one."), isMomentary: true)
   }
 
   private func stream(model: SystemLanguageModel, characterBudget: Int) async throws {
@@ -296,7 +297,7 @@ public final class ResearchSession: Identifiable {
       self.note = explained.isEmpty ? nil : explained
       return
     }
-    let tryAgain = String(localized: "Try again.")
+    let tryAgain = ArdiaL10n.text("Try again.")
     if chatGPT?.isConnected == true {
       phase = .failed(problem ?? [note, tryAgain].compactMap(\.self).joined(separator: " "))
     } else if isMomentary {
@@ -309,11 +310,11 @@ public final class ResearchSession: Identifiable {
   static func unavailableNote(_ availability: SystemLanguageModel.Availability) -> String? {
     switch availability {
     case .unavailable(.deviceNotEligible):
-      String(localized: "This iPhone can’t run Apple Intelligence.")
+      ArdiaL10n.text("This iPhone can’t run Apple Intelligence.")
     case .unavailable(.appleIntelligenceNotEnabled):
-      String(localized: "Turn on Apple Intelligence in Settings to have this iPhone write answers.")
+      ArdiaL10n.text("Turn on Apple Intelligence in Settings to have this iPhone write answers.")
     case .unavailable(.modelNotReady):
-      String(localized: "Apple Intelligence is still downloading to this iPhone. Browse again when it’s ready.")
+      ArdiaL10n.text("Apple Intelligence is still downloading to this iPhone. Browse again when it’s ready.")
     default:
       nil
     }

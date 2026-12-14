@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 public nonisolated struct DownloadActivityAttributes: Codable, Hashable, Sendable {
@@ -28,7 +29,7 @@ public nonisolated struct DownloadActivityAttributes: Codable, Hashable, Sendabl
     public var progressText: String {
       let format = ByteCountFormatStyle(style: .file)
       guard let total, total > 0 else { return max(bytes, 0).formatted(format) }
-      return String(localized: "\(min(max(bytes, 0), total).formatted(format)) of \(total.formatted(format))")
+      return ArdiaL10n.interpolate("{0} of {1}", values: [String(describing: min(max(bytes, 0), total).formatted(format)), String(describing: total.formatted(format))])
     }
   }
 

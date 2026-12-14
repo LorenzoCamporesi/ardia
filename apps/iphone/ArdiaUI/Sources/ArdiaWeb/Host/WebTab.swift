@@ -838,24 +838,24 @@ extension WebTab: WKUIDelegate {
 
   private func linkMenu(for url: URL, suggested: [UIMenuElement]) -> UIMenu {
     let newTab = UIAction(
-      title: isPrivate ? String(localized: "Open in New Incognito Tab") : String(localized: "Open in New Tab"),
+      title: isPrivate ? ArdiaL10n.text("Open in New Incognito Tab") : ArdiaL10n.text("Open in New Tab"),
       image: UIImage(systemName: "plus.square.on.square")
     ) { [weak self] _ in
       guard let self else { return }
       self.session?.openInNewTab(url, from: self, background: false)
     }
-    let background = UIAction(title: String(localized: "Open in Background"), image: UIImage(systemName: "square.on.square")) { [weak self] _ in
+    let background = UIAction(title: ArdiaL10n.text("Open in Background"), image: UIImage(systemName: "square.on.square")) { [weak self] _ in
       guard let self else { return }
       self.session?.openInNewTab(url, from: self, background: true)
     }
-    let copy = UIAction(title: String(localized: "Copy Link"), image: UIImage(systemName: "link")) { [weak self] _ in
+    let copy = UIAction(title: ArdiaL10n.text("Copy Link"), image: UIImage(systemName: "link")) { [weak self] _ in
       guard let self else { return }
       self.session?.copyLink(url, isPrivate: self.isPrivate)
     }
-    let share = UIAction(title: String(localized: "Share"), image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
+    let share = UIAction(title: ArdiaL10n.text("Share"), image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
       self?.session?.share(url)
     }
-    let download = UIAction(title: String(localized: "Download Linked File"), image: UIImage(systemName: "arrow.down.circle")) { [weak self] _ in
+    let download = UIAction(title: ArdiaL10n.text("Download Linked File"), image: UIImage(systemName: "arrow.down.circle")) { [weak self] _ in
       self?.downloadLinkedFile(url)
     }
     let own: Set<String> = [newTab.title, background.title, copy.title, share.title, download.title]

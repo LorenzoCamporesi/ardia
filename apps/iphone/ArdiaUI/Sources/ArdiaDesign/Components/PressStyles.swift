@@ -99,7 +99,7 @@ extension ButtonStyle where Self == ArdiaPressStyle {
 }
 
 #Preview("Glyph on Glass") {
-  Button("New Tab", systemImage: "plus") {}
+  Button(ArdiaL10n.text("New Tab"), systemImage: "plus") {}
     .labelStyle(.iconOnly)
     .font(.system(size: 18, weight: .medium))
     .frame(width: BarInsets.control, height: BarInsets.control)
@@ -111,7 +111,7 @@ extension ButtonStyle where Self == ArdiaPressStyle {
 
 #Preview("Filled") {
   Button {} label: {
-    Text("Continue")
+    Text("Continue", bundle: ArdiaL10n.bundle)
       .font(.body.weight(.semibold))
       .foregroundStyle(.white)
       .frame(maxWidth: .infinity, minHeight: 50)
@@ -124,14 +124,14 @@ extension ButtonStyle where Self == ArdiaPressStyle {
 #Preview("Row") {
   VStack(spacing: 0) {
     Button {} label: {
-      Label("History", systemImage: "clock")
+      Label(ArdiaL10n.text("History"), systemImage: "clock")
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .padding(.horizontal, Spacing.page)
     }
     .buttonStyle(.ardiaRow)
     Divider()
     Button {} label: {
-      Label("Bookmarks", systemImage: "book")
+      Label(ArdiaL10n.text("Bookmarks"), systemImage: "book")
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .padding(.horizontal, Spacing.page)
     }

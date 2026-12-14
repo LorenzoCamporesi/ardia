@@ -14,7 +14,7 @@ struct HistoryList: View {
       if let visits {
         if visits.isEmpty {
           if query.isEmpty {
-            ContentUnavailableView("No History", systemImage: "clock", description: Text("Pages you visit here and on your Mac show up here."))
+            ContentUnavailableView(ArdiaL10n.text("No History"), systemImage: "clock", description: Text("Pages you visit here and on your Mac show up here.", bundle: ArdiaL10n.bundle))
               .preference(key: LibraryEmptyKey.self, value: true)
           } else {
             ContentUnavailableView.search(text: query)
@@ -75,11 +75,11 @@ struct HistoryRow: View {
     }
     .tint(.primary)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text("\(visit.displayTitle), \(visit.host), \(time), \(visit.fromThisDevice ? String(localized: "This iPhone") : String(localized: "Another Device"))"))
+    .accessibilityLabel(Text("\(visit.displayTitle), \(visit.host), \(time), \(visit.fromThisDevice ? ArdiaL10n.text("This iPhone") : ArdiaL10n.text("Another Device"))"))
     .accessibilityAddTraits(.isButton)
     .linkMenu(title: visit.displayTitle, url: visit.url, host: visit.host, open: onOpen) {
       Divider()
-      Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
+      Button(ArdiaL10n.text("Delete"), systemImage: "trash", role: .destructive, action: onDelete)
     }
   }
 }

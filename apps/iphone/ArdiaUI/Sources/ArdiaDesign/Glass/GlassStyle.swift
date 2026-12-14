@@ -23,9 +23,9 @@ nonisolated public struct GlassClarity: Hashable, Sendable {
 
   public func title(locale: Locale = .autoupdatingCurrent) -> String {
     switch self {
-    case .frosted: String(localized: "Frosted")
-    case .clear: String(localized: "Clear")
-    case .standard: String(localized: "Standard")
+    case .frosted: ArdiaL10n.text("Frosted")
+    case .clear: ArdiaL10n.text("Clear")
+    case .standard: ArdiaL10n.text("Standard")
     default: value.formatted(.percent.precision(.fractionLength(0)).locale(locale))
     }
   }

@@ -18,7 +18,7 @@ public struct PlaceholderSurface: View {
       ContentUnavailableView {
         Label(title, systemImage: systemImage)
       } actions: {
-        Button("Show Start Page") { model.selectTab(id: nil) }
+        Button(ArdiaL10n.text("Show Start Page")) { model.selectTab(id: nil) }
           .buttonStyle(.glass)
       }
     }
@@ -62,10 +62,10 @@ public struct PlaceholderStart: View {
   private func startBar(insets: BarInsets) -> some View {
     GlassEffectContainer(spacing: GlassTokens.barMergeSpacing) {
       HStack(spacing: insets.gap) {
-        Button("Tabs", systemImage: "square.on.square") { model.send(.openDeck) }
+        Button(ArdiaL10n.text("Tabs"), systemImage: "square.on.square") { model.send(.openDeck) }
           .frame(width: BarInsets.control, height: BarInsets.control)
           .glassEffect(.regular.interactive(), in: .circle)
-        Button("New Tab", systemImage: "plus") {
+        Button(ArdiaL10n.text("New Tab"), systemImage: "plus") {
           withAnimation(Motion.layout.animation) {
             model.send(.openSearch(SearchSession(anchor: .startPlus)))
           }
@@ -75,8 +75,8 @@ public struct PlaceholderStart: View {
         .glassEffect(.regular.interactive(), in: .capsule)
         .modifier(MorphID(id: SearchAnchorID.startPlus.rawValue, namespace: morph))
         .searchAnchor(.startPlus, shape: .capsule, glyph: .symbol("plus"))
-        .accessibilityHint("Touch and hold for more options.")
-        Button("Settings", systemImage: "gearshape") { model.send(.present(.settings(page: nil))) }
+        .accessibilityHint(ArdiaL10n.text("Touch and hold for more options."))
+        Button(ArdiaL10n.text("Settings"), systemImage: "gearshape") { model.send(.present(.settings(page: nil))) }
           .frame(width: BarInsets.control, height: BarInsets.control)
           .glassEffect(.regular.interactive(), in: .circle)
       }
@@ -113,7 +113,7 @@ public struct PlaceholderSearch: View {
         .fill(.thickMaterial)
         .ignoresSafeArea()
         .onTapGesture { model.send(.closeSearch) }
-        .accessibilityLabel("Close Search")
+        .accessibilityLabel(ArdiaL10n.text("Close Search"))
         .accessibilityAddTraits(.isButton)
       Text(model.shell.search?.query.isEmpty == false ? model.shell.search?.query ?? "" : "Search or Enter Address")
         .fixedFont(.searchField)
@@ -142,7 +142,7 @@ public struct PlaceholderSheet: View {
       ContentUnavailableView(route.id, systemImage: "rectangle.stack")
         .toolbar {
           ToolbarItem(placement: .confirmationAction) {
-            Button("Done", systemImage: "checkmark") { model.send(.dismissSheet) }
+            Button(ArdiaL10n.text("Done"), systemImage: "checkmark") { model.send(.dismissSheet) }
           }
         }
     }
@@ -161,7 +161,7 @@ public struct PlaceholderCover: View {
     ContentUnavailableView {
       Label(route.rawValue, systemImage: "rectangle.portrait")
     } actions: {
-      Button("Close") { model.send(.dismissCover) }
+      Button(ArdiaL10n.text("Close")) { model.send(.dismissCover) }
         .buttonStyle(.glass)
     }
   }
@@ -174,9 +174,9 @@ public struct PlaceholderOnboarding: View {
 
   public var body: some View {
     ContentUnavailableView {
-      Label("Welcome to Ardia", systemImage: "sparkles")
+      Label(ArdiaL10n.text("Welcome to Ardia"), systemImage: "sparkles")
     } actions: {
-      Button("Continue") { model.send(.finishOnboarding) }
+      Button(ArdiaL10n.text("Continue")) { model.send(.finishOnboarding) }
         .buttonStyle(.glassProminent)
     }
     .background(.background)

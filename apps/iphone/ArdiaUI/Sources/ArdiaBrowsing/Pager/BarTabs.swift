@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+import ArdiaDesign
 import ArdiaShell
 import ArdiaWeb
 import Foundation
@@ -18,7 +19,7 @@ struct BarTabs: Hashable {
     let byRecency = snapshot.tabs.sorted { $0.lastActiveMs > $1.lastActiveMs }
     recent = byRecency.prefix(9).map { core in
       let host = NavigationPolicy.pageLink(core.url)?.host() ?? ""
-      let title = !core.title.isEmpty ? core.title : (!host.isEmpty ? host : String(localized: "New Tab"))
+      let title = !core.title.isEmpty ? core.title : (!host.isEmpty ? host : ArdiaL10n.text("New Tab"))
       return RecentTab(id: core.id, title: title, isPrivate: core.isPrivate)
     }
   }

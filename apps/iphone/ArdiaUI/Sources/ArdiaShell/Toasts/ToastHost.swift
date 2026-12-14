@@ -141,7 +141,7 @@ struct ToastCard: View {
       if let action = toast.action {
         Button(action.title) { center.runAction() }
       }
-      Button("Dismiss") { center.dismiss() }
+      Button(ArdiaL10n.text("Dismiss")) { center.dismiss() }
     }
   }
 

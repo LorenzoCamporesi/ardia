@@ -51,13 +51,13 @@ struct ReaderView: View {
       .scrollEdgeEffectStyle(.soft, for: .top)
       .transition(.opacity)
     case .notFound:
-      ContentUnavailableView(String(localized: "No Article Found"), systemImage: "doc.plaintext")
+      ContentUnavailableView(ArdiaL10n.text("No Article Found"), systemImage: "doc.plaintext")
         .foregroundStyle(ink)
         .transition(.opacity)
     case .loading, nil:
       VStack(spacing: 12) {
         ProgressView()
-        Text(String(localized: "Loading Article…")).foregroundStyle(ink.opacity(0.6))
+        Text(ArdiaL10n.text("Loading Article…")).foregroundStyle(ink.opacity(0.6))
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .transition(.opacity)
@@ -68,19 +68,19 @@ struct ReaderView: View {
     GlassEffectContainer {
       HStack {
         Menu {
-          Button(String(localized: "Smaller Text"), systemImage: "textformat.size.smaller") { step = preferences.shrunk().step }
+          Button(ArdiaL10n.text("Smaller Text"), systemImage: "textformat.size.smaller") { step = preferences.shrunk().step }
             .disabled(!preferences.canShrink)
-          Button(String(localized: "Larger Text"), systemImage: "textformat.size.larger") { step = preferences.grown().step }
+          Button(ArdiaL10n.text("Larger Text"), systemImage: "textformat.size.larger") { step = preferences.grown().step }
             .disabled(!preferences.canGrow)
-          Picker(String(localized: "Font"), selection: $serif) {
+          Picker(ArdiaL10n.text("Font"), selection: $serif) {
             Text("New York").tag(true)
             Text("San Francisco").tag(false)
           }
           .pickerStyle(.inline)
-          Picker(String(localized: "Theme"), selection: themeBinding) {
-            Text(String(localized: "Light")).tag(ReaderTheme.light)
-            Text(String(localized: "Sepia")).tag(ReaderTheme.sepia)
-            Text(String(localized: "Dark")).tag(ReaderTheme.dark)
+          Picker(ArdiaL10n.text("Theme"), selection: themeBinding) {
+            Text(ArdiaL10n.text("Light")).tag(ReaderTheme.light)
+            Text(ArdiaL10n.text("Sepia")).tag(ReaderTheme.sepia)
+            Text(ArdiaL10n.text("Dark")).tag(ReaderTheme.dark)
           }
           .pickerStyle(.inline)
         } label: {
@@ -90,10 +90,10 @@ struct ReaderView: View {
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
-        .accessibilityLabel(String(localized: "Text Appearance"))
+        .accessibilityLabel(ArdiaL10n.text("Text Appearance"))
         Spacer()
         Button(action: done) {
-          Text(String(localized: "Done")).font(.body.weight(.semibold)).padding(.horizontal, 4).frame(minHeight: 30)
+          Text(ArdiaL10n.text("Done")).font(.body.weight(.semibold)).padding(.horizontal, 4).frame(minHeight: 30)
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.capsule)
@@ -145,7 +145,7 @@ struct ReaderArticleView: View {
           .lineSpacing(size * 1.55 * 0.2)
           .foregroundStyle(ink)
           .accessibilityAddTraits(.isHeader)
-        Text(String(localized: "\(article.minutes) min read")).font(.subheadline).foregroundStyle(ink.opacity(0.6))
+        Text(ArdiaL10n.interpolate("{0} min read", values: [String(describing: article.minutes)])).font(.subheadline).foregroundStyle(ink.opacity(0.6))
       }
       if let lead = article.leadImage { ReaderImage(url: lead, caption: "", ink: ink) }
       ForEach(Array(article.blocks.enumerated()), id: \.offset) { _, block in

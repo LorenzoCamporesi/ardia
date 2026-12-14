@@ -1,4 +1,5 @@
 #if canImport(UIKit) && canImport(AuthenticationServices) && canImport(WebKit)
+import ArdiaDesign
 import AVFoundation
 import Foundation
 import Observation
@@ -19,12 +20,12 @@ public final class TalkToMe {
   }
 
   public static let voices = [
-    Voice(id: "Harper", accent: String(localized: "American")),
-    Voice(id: "Juniper", accent: String(localized: "American")),
-    Voice(id: "Miles", accent: String(localized: "American")),
-    Voice(id: "Preston", accent: String(localized: "American")),
-    Voice(id: "Maeve", accent: String(localized: "British")),
-    Voice(id: "Hugh", accent: String(localized: "British")),
+    Voice(id: "Harper", accent: ArdiaL10n.text("American")),
+    Voice(id: "Juniper", accent: ArdiaL10n.text("American")),
+    Voice(id: "Miles", accent: ArdiaL10n.text("American")),
+    Voice(id: "Preston", accent: ArdiaL10n.text("American")),
+    Voice(id: "Maeve", accent: ArdiaL10n.text("British")),
+    Voice(id: "Hugh", accent: ArdiaL10n.text("British")),
   ]
   static let defaultVoice = "Harper"
   public static let speeds: [Double] = [0.8, 0.9, 1, 1.1, 1.25, 1.5]
@@ -177,9 +178,9 @@ public final class TalkToMe {
 
   static func downloadProblem(_ error: any Error) -> String {
     if (error as? URLError) != nil || (error as NSError).domain == NSURLErrorDomain {
-      return String(localized: "Couldn’t download the voice. Check your connection and try again.")
+      return ArdiaL10n.text("Couldn’t download the voice. Check your connection and try again.")
     }
-    return String(localized: "Couldn’t download the voice. Try again in a moment.")
+    return ArdiaL10n.text("Couldn’t download the voice. Try again in a moment.")
   }
 
   public func watch(_ session: ResearchSession) {
@@ -249,7 +250,7 @@ public final class TalkToMe {
         try await speaker.setVoice(name)
         guard sampling == name else { return }
         guard route(.speaker) else { return sampling = nil }
-        speaker.play([String(localized: "Hi, I’m \(name). I’ll read your Browse for Me answers aloud.")], from: 0)
+        speaker.play([ArdiaL10n.interpolate("Hi, I’m {0}. I’ll read your Browse for Me answers aloud.", values: [String(describing: name)])], from: 0)
       } catch {
         sampling = nil
       }

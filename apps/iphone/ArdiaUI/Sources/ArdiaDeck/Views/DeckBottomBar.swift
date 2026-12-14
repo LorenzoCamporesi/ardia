@@ -30,8 +30,8 @@ struct DeckBottomBar: View {
             }
           }
           .buttonStyle(.ardiaGlyphOnGlass)
-          .accessibilityLabel("Spaces")
-          .accessibilityHint("Shows your Mac’s spaces.")
+          .accessibilityLabel(ArdiaL10n.text("Spaces"))
+          .accessibilityHint(ArdiaL10n.text("Shows your Mac’s spaces."))
         } else {
           DeckIncognitoSwitch(deck: deck, size: BarInsets.control, action: onIncognito)
         }
@@ -73,7 +73,7 @@ struct DeckSearchField: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Clear Text")
+        .accessibilityLabel(ArdiaL10n.text("Clear Text"))
       }
     }
     .padding(.leading, Spacing.page)
@@ -119,7 +119,7 @@ struct DeckPlusButton: View {
     .searchAnchor(.deckPlus, shape: .circle, glyph: .symbol("plus"), tint: SpaceInk.glassTint(for: app.spaceLook, incognito: incognito))
     .contextMenu { menu }
     .roundMenuPreview()
-    .accessibilityLabel("New Tab")
+    .accessibilityLabel(ArdiaL10n.text("New Tab"))
     .confirmationDialog(
       deck.confirmation?.title ?? "",
       isPresented: confirmationShown,
@@ -129,7 +129,7 @@ struct DeckPlusButton: View {
       Button(confirmation.button, role: .destructive) {
         withAnimation(Motion.layout.animation(reduceMotion: reduceMotion)) { deck.confirm(confirmation) }
       }
-      Button("Cancel", role: .cancel) {}
+      Button(ArdiaL10n.text("Cancel"), role: .cancel) {}
     } message: { confirmation in
       if let message = confirmation.message { Text(message) }
     }
@@ -145,21 +145,21 @@ struct DeckPlusButton: View {
   @ViewBuilder
   private var menu: some View {
     if incognito {
-      Button("New Tab", systemImage: "plus") { onNewTab(false) }
-      Button("New Incognito Tab", systemImage: "eyes") { onNewTab(true) }
+      Button(ArdiaL10n.text("New Tab"), systemImage: "plus") { onNewTab(false) }
+      Button(ArdiaL10n.text("New Incognito Tab"), systemImage: "eyes") { onNewTab(true) }
     } else {
-      Button("New Incognito Tab", systemImage: "eyes") { onNewTab(true) }
+      Button(ArdiaL10n.text("New Incognito Tab"), systemImage: "eyes") { onNewTab(true) }
     }
     if deck.snapshot.canReopen {
-      Button("Reopen Closed Tab", systemImage: "arrow.uturn.backward") { deck.undoClose(refocus: nil) }
+      Button(ArdiaL10n.text("Reopen Closed Tab"), systemImage: "arrow.uturn.backward") { deck.undoClose(refocus: nil) }
     }
     Divider()
     if incognito {
       if deck.hasIncognitoTabs {
-        Button("Close Incognito Tabs", systemImage: "xmark", role: .destructive) { deck.requestCloseIncognito() }
+        Button(ArdiaL10n.text("Close Incognito Tabs"), systemImage: "xmark", role: .destructive) { deck.requestCloseIncognito() }
       }
     } else if !deck.snapshot.tabs.isEmpty {
-      Button("Close All Tabs", systemImage: "xmark", role: .destructive) { deck.requestCloseAll() }
+      Button(ArdiaL10n.text("Close All Tabs"), systemImage: "xmark", role: .destructive) { deck.requestCloseAll() }
     }
   }
 }

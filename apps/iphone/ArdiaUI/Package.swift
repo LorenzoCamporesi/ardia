@@ -33,7 +33,7 @@ let featureDependencies: [String: [Target.Dependency]] = [
 let packageProducts: [Product] = (["ArdiaDesign", "ArdiaShell", "ArdiaSystem", "ArdiaIntegration"] + features).map { .library(name: $0, targets: [$0]) }
 
 let coreTargets: [Target] = [
-  .target(name: "ArdiaDesign", swiftSettings: strict),
+  .target(name: "ArdiaDesign", resources: [.process("Resources")], swiftSettings: strict),
   .target(name: "ArdiaShell", dependencies: ["ArdiaDesign"], swiftSettings: strict),
   .target(name: "ArdiaSystem", dependencies: ["ArdiaDesign"], swiftSettings: strict),
   .target(name: "ArdiaIntegration", dependencies: ["ArdiaDesign", "ArdiaShell", "ArdiaSystem"], swiftSettings: strict),
@@ -62,6 +62,7 @@ let packageDependencies: [Package.Dependency] = [.package(url: "https://github.c
 
 let package = Package(
   name: "ArdiaUI",
+  defaultLocalization: "en",
   platforms: [.iOS("26.0"), .macOS("27.0")],
   products: packageProducts,
   dependencies: packageDependencies,

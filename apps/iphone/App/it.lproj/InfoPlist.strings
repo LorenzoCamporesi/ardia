@@ -1,0 +1,6 @@
+"NSCameraUsageDescription" = "Ardia usa la fotocamera per scansionare il codice di sincronizzazione mostrato sul Mac e per i siti web che chiedono di usarla.";
+"NSFaceIDUsageDescription" = "Ardia usa Face ID prima di compilare una password salvata sul Mac.";
+"NSLocationWhenInUseUsageDescription" = "I siti web che visiti potrebbero chiedere la tua posizione.";
+"NSMicrophoneUsageDescription" = "Ardia usa il microfono per la ricerca vocale e per i siti web che chiedono di usarlo. L’ascolto di una risposta di Naviga per me tramite il ricevitore usa l’audio delle chiamate, per cui anche iOS chiederà il permesso. Non viene registrato nulla.";
+"NSPhotoLibraryAddUsageDescription" = "Ardia salva nella libreria Foto le immagini che scegli.";
+"NSSpeechRecognitionUsageDescription" = "Ardia trasforma ciò che dici in una ricerca quando usi la ricerca vocale.";

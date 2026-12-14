@@ -65,7 +65,7 @@ public struct StartRoot: View {
     }
     .ignoresSafeArea(.keyboard)
     .background {
-      Button("New Tab") { openSearch(anchor: .startPlus) }
+      Button(ArdiaL10n.text("New Tab")) { openSearch(anchor: .startPlus) }
         .keyboardShortcut("l", modifiers: .command)
         .hidden()
         .accessibilityHidden(true)

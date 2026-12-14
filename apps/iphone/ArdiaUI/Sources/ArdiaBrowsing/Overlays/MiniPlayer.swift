@@ -60,7 +60,7 @@ struct MiniPlayer: View {
       .buttonStyle(.ardiaFilled)
       .accessibilityLabel(title)
       .accessibilityValue(detail == title ? "" : detail)
-      .accessibilityHint(String(localized: "Goes to its tab."))
+      .accessibilityHint(ArdiaL10n.text("Goes to its tab."))
       ViewThatFits(in: .horizontal) {
         controls(back: true, forward: true, pip: media.isVideo)
         controls(back: false, forward: true, pip: media.isVideo)
@@ -73,10 +73,10 @@ struct MiniPlayer: View {
     .frame(width: width, height: Self.height)
     .glassEffect(.regular.interactive(), in: .capsule)
     .accessibilityElement(children: .contain)
-    .accessibilityLabel(String(localized: "Now Playing"))
+    .accessibilityLabel(ArdiaL10n.text("Now Playing"))
     .accessibilityAction(.magicTap) { tab.send(isPlaying ? .pause : .play) }
-    .accessibilityAction(named: String(localized: "Back 15 seconds")) { tab.send(.skipBack) }
-    .accessibilityAction(named: String(localized: "Forward 15 seconds")) { tab.send(.skipForward) }
+    .accessibilityAction(named: ArdiaL10n.text("Back 15 seconds")) { tab.send(.skipBack) }
+    .accessibilityAction(named: ArdiaL10n.text("Forward 15 seconds")) { tab.send(.skipForward) }
   }
 
   private func swipeAway(width: CGFloat) -> some Gesture {
@@ -130,13 +130,13 @@ struct MiniPlayer: View {
 
   private func controls(back: Bool, forward: Bool, pip: Bool) -> some View {
     HStack(spacing: 0) {
-      if back { control("gobackward.15", String(localized: "Back 15 seconds"), size: 15.7) { unlessSwiped { tab.send(.skipBack) } } }
-      control(isPlaying ? "pause.fill" : "play.fill", isPlaying ? String(localized: "Pause") : String(localized: "Play"), size: 18) {
+      if back { control("gobackward.15", ArdiaL10n.text("Back 15 seconds"), size: 15.7) { unlessSwiped { tab.send(.skipBack) } } }
+      control(isPlaying ? "pause.fill" : "play.fill", isPlaying ? ArdiaL10n.text("Pause") : ArdiaL10n.text("Play"), size: 18) {
         unlessSwiped { tab.send(isPlaying ? .pause : .play) }
       }
-      if forward { control("goforward.15", String(localized: "Forward 15 seconds"), size: 15.7) { unlessSwiped { tab.send(.skipForward) } } }
-      if pip { control("pip.enter", String(localized: "Picture in Picture"), size: 15.7) { unlessSwiped { tab.send(.pictureInPicture) } } }
-      control("xmark", String(localized: "Close Mini Player"), size: 15, secondary: true) { unlessSwiped { tab.closeMiniPlayer() } }
+      if forward { control("goforward.15", ArdiaL10n.text("Forward 15 seconds"), size: 15.7) { unlessSwiped { tab.send(.skipForward) } } }
+      if pip { control("pip.enter", ArdiaL10n.text("Picture in Picture"), size: 15.7) { unlessSwiped { tab.send(.pictureInPicture) } } }
+      control("xmark", ArdiaL10n.text("Close Mini Player"), size: 15, secondary: true) { unlessSwiped { tab.closeMiniPlayer() } }
     }
     .fixedSize()
   }
@@ -177,7 +177,7 @@ struct MiniPlayerBeside: View {
           .contentShape(.rect.inset(by: (30 - HitTarget.minimum) / 2))
       }
       .buttonStyle(.ardiaGlyphOnGlass)
-      .accessibilityLabel(playing ? String(localized: "Pause") : String(localized: "Play"))
+      .accessibilityLabel(playing ? ArdiaL10n.text("Pause") : ArdiaL10n.text("Play"))
     }
     .padding(.leading, 6)
     .frame(width: 64, height: 30)

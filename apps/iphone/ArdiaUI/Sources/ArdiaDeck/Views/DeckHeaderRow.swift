@@ -55,7 +55,7 @@ struct DeckSpaceSwitcher: View {
       .accessibilityAddTraits(.isHeader)
     } else {
       Menu {
-        Picker("Space", selection: spaceBinding) {
+        Picker(ArdiaL10n.text("Space"), selection: spaceBinding) {
           ForEach(spaces) { space in
             Label(space.name, systemImage: space.symbol ?? "square.stack").tag(space.id)
           }
@@ -77,7 +77,7 @@ struct DeckSpaceSwitcher: View {
       }
       .menuOrder(.fixed)
       .accessibilityLabel("Space, " + (deck.snapshot.currentSpace?.name ?? ""))
-      .accessibilityHint("Shows your Mac’s spaces.")
+      .accessibilityHint(ArdiaL10n.text("Shows your Mac’s spaces."))
     }
   }
 
@@ -113,18 +113,18 @@ struct DeckMoreMenu: View {
 
   var body: some View {
     Menu {
-      Picker("View", selection: layoutBinding) {
-        Label("Stack", systemImage: "square.stack").tag(DeckLayoutMode.stack)
-        Label("Grid", systemImage: "square.grid.2x2").tag(DeckLayoutMode.grid)
+      Picker(ArdiaL10n.text("View"), selection: layoutBinding) {
+        Label(ArdiaL10n.text("Stack"), systemImage: "square.stack").tag(DeckLayoutMode.stack)
+        Label(ArdiaL10n.text("Grid"), systemImage: "square.grid.2x2").tag(DeckLayoutMode.grid)
       }
       .pickerStyle(.inline)
       if syncOn {
-        Button("Spaces", systemImage: "laptopcomputer.and.iphone") { app.send(.present(.spaces)) }
+        Button(ArdiaL10n.text("Spaces"), systemImage: "laptopcomputer.and.iphone") { app.send(.present(.spaces)) }
       }
-      Button("History", systemImage: "clock.arrow.circlepath") { app.send(.present(.library(.history))) }
-      Button("Bookmarks", systemImage: "star") { app.send(.present(.library(.bookmarks))) }
-      Button("Downloads", systemImage: "arrow.down.circle") { app.send(.present(.library(.downloads))) }
-      Button("Settings", systemImage: "gearshape") { app.send(.present(.settings(page: nil))) }
+      Button(ArdiaL10n.text("History"), systemImage: "clock.arrow.circlepath") { app.send(.present(.library(.history))) }
+      Button(ArdiaL10n.text("Bookmarks"), systemImage: "star") { app.send(.present(.library(.bookmarks))) }
+      Button(ArdiaL10n.text("Downloads"), systemImage: "arrow.down.circle") { app.send(.present(.library(.downloads))) }
+      Button(ArdiaL10n.text("Settings"), systemImage: "gearshape") { app.send(.present(.settings(page: nil))) }
     } label: {
       DeckGlassCircle(size: HitTarget.minimum, incognito: incognito, tint: nil) {
         Image(systemName: "ellipsis")
@@ -135,7 +135,7 @@ struct DeckMoreMenu: View {
     .menuOrder(.fixed)
     .tint(.primary)
     .roundMenuPreview()
-    .accessibilityLabel("More")
+    .accessibilityLabel(ArdiaL10n.text("More"))
   }
 
   private var layoutBinding: Binding<DeckLayoutMode> {
@@ -167,7 +167,7 @@ struct DeckIncognitoSwitch: View {
     .incognitoGlassScheme(on)
     .contextMenu {
       if deck.hasIncognitoTabs {
-        Button("Close Incognito Tabs", systemImage: "xmark", role: .destructive) { deck.requestCloseIncognito() }
+        Button(ArdiaL10n.text("Close Incognito Tabs"), systemImage: "xmark", role: .destructive) { deck.requestCloseIncognito() }
       }
     }
     .roundMenuPreview()

@@ -13,7 +13,7 @@ struct IncognitoToggle: View {
   var body: some View {
     HStack(spacing: 2) {
       if isOn, showsWord {
-        Text("Incognito")
+        Text("Incognito", bundle: ArdiaL10n.bundle)
           .font(.system(size: 13, weight: .semibold))
           .foregroundStyle(Color(red: 235 / 255, green: 235 / 255, blue: 245 / 255).opacity(0.55))
           .lineLimit(1)
@@ -29,7 +29,7 @@ struct IncognitoToggle: View {
           .contentShape(.rect)
       }
       .buttonStyle(.plain)
-      .accessibilityLabel("Incognito")
+      .accessibilityLabel(ArdiaL10n.text("Incognito"))
       .accessibilityValue(isOn ? "On" : "Off")
       .accessibilityAddTraits(.isToggle)
     }

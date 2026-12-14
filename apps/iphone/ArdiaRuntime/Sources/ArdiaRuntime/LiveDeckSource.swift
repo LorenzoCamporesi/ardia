@@ -170,7 +170,7 @@ public final class LiveDeckSource: DeckSource {
       if added {
         model.refreshTabs()
       } else {
-        model.toasts.show(Toast(key: "pin-failed", title: String(localized: "Couldn’t Pin to Your Mac"), tone: .warning, outcome: .error))
+        model.toasts.show(Toast(key: "pin-failed", title: ArdiaL10n.text("Couldn’t Pin to Your Mac"), tone: .warning, outcome: .error))
       }
     }
     return true

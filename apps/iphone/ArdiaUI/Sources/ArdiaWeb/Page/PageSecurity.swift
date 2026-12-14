@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public enum PageSecurity: Hashable, Sendable {
@@ -42,7 +43,7 @@ nonisolated public enum PageHost {
       return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     }
     let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-    return trimmed.isEmpty ? String(localized: "New Tab") : String(trimmed.prefix(200))
+    return trimmed.isEmpty ? ArdiaL10n.text("New Tab") : String(trimmed.prefix(200))
   }
 
   public static let secondLevelSuffixes: Set<String> = ["co", "com", "net", "org", "gov", "edu", "ac", "or", "ne", "go", "gob", "nic", "ltd", "plc"]
@@ -70,8 +71,8 @@ nonisolated public enum PageHost {
 
   public static func spoken(host: String, incognito: Bool, notSecure: Bool) -> String {
     var parts: [String] = []
-    if incognito { parts.append(String(localized: "Incognito")) }
-    if notSecure { parts.append(String(localized: "Not Secure")) }
+    if incognito { parts.append(ArdiaL10n.text("Incognito")) }
+    if notSecure { parts.append(ArdiaL10n.text("Not Secure")) }
     parts.append(host)
     return parts.joined(separator: ", ")
   }

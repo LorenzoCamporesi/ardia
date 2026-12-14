@@ -36,7 +36,7 @@ struct StartBar: View {
           .accessibilityShowsLargeContentViewer()
           .materializedGlass(!searching, .regular.interactive(), in: .circle)
         plus
-        Button("Settings", systemImage: "gearshape", action: actions.settings)
+        Button(ArdiaL10n.text("Settings"), systemImage: "gearshape", action: actions.settings)
           .frame(width: BarInsets.control, height: BarInsets.control)
           .contentShape(.circle)
           .presentationSource(.settings)
@@ -76,7 +76,7 @@ struct StartBar: View {
     }
     .capsuleMenuPreview()
     .accessibilityLabel(incognito ? "New Incognito Tab" : "New Tab")
-    .accessibilityHint("Touch and hold for more options.")
+    .accessibilityHint(ArdiaL10n.text("Touch and hold for more options."))
     .accessibilityActions {
       ForEach(StartPlusMenuItem.items(incognito: incognito, canReopen: canReopen), id: \.self) { item in
         Button(item.title) { actions.menu(item) }

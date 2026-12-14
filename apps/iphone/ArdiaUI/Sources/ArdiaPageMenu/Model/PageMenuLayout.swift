@@ -1,3 +1,4 @@
+import ArdiaDesign
 import ArdiaShell
 import CoreGraphics
 import Foundation
@@ -112,14 +113,14 @@ nonisolated public enum PageMenuLayout {
   }
 
   public static func pinFeedback(wasPinned: Bool) -> String {
-    wasPinned ? String(localized: "Already Pinned to Mac") : String(localized: "Pinned to Mac")
+    wasPinned ? ArdiaL10n.text("Already Pinned to Mac") : ArdiaL10n.text("Pinned to Mac")
   }
 
   public static func pinNeedsSync(_ facts: PageMenuFacts) -> Bool {
     facts.sync == .notPaired
   }
 
-  public static let copiedFeedback = String(localized: "Copied Link")
+  public static let copiedFeedback = ArdiaL10n.text("Copied Link")
   public static let feedbackDuration: Duration = .milliseconds(1000)
   public static let heldSwitchDuration: Duration = .milliseconds(2500)
 }

@@ -166,7 +166,7 @@ struct ReceivedBadge: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
-    Label("From Your Mac", systemImage: "laptopcomputer")
+    Label(ArdiaL10n.text("From Your Mac"), systemImage: "laptopcomputer")
       .font(.caption2.weight(.semibold))
       .labelStyle(.titleAndIcon)
       .padding(.horizontal, 8)

@@ -1,9 +1,10 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public enum DownloadName {
   public static let longest = 80
   public static let longestExtension = 16
-  public static let fallback = String(localized: "Download")
+  public static let fallback = ArdiaL10n.text("Download")
 
   public static func shown(suggested: String?, url: URL?) -> String {
     if let suggested, case let cleaned = clean(suggested), !cleaned.isEmpty { return cleaned }

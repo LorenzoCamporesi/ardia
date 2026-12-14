@@ -22,7 +22,7 @@ struct PageFailureView: View {
       Text(failure.message)
     } actions: {
       Button(action: retry) {
-        Text(String(localized: "Try Again"))
+        Text(ArdiaL10n.text("Try Again"))
           .opacity(isRetrying ? 0 : 1)
           .overlay {
             if isRetrying { ProgressView() }
@@ -38,10 +38,10 @@ struct PageFailureView: View {
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .transition(.opacity)
-          Button(String(localized: "Visit Website")) { confirmsVisit = true }
+          Button(ArdiaL10n.text("Visit Website")) { confirmsVisit = true }
             .buttonStyle(.borderless)
         } else {
-          Button(String(localized: "Show Details")) {
+          Button(ArdiaL10n.text("Show Details")) {
             withAnimation(Motion.fade) { showsDetails = true }
           }
           .buttonStyle(.borderless)
@@ -50,11 +50,11 @@ struct PageFailureView: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Color(uiColor: .systemBackground))
-    .alert(String(localized: "Visit This Website?"), isPresented: $confirmsVisit) {
-      Button(String(localized: "Cancel"), role: .cancel) {}
-      Button(String(localized: "Visit Website"), role: .destructive, action: visitAnyway)
+    .alert(ArdiaL10n.text("Visit This Website?"), isPresented: $confirmsVisit) {
+      Button(ArdiaL10n.text("Cancel"), role: .cancel) {}
+      Button(ArdiaL10n.text("Visit Website"), role: .destructive, action: visitAnyway)
     } message: {
-      Text(String(localized: "Its connection isn’t private, so information you send or see there could be read or changed by others."))
+      Text(ArdiaL10n.text("Its connection isn’t private, so information you send or see there could be read or changed by others."))
     }
     .onChange(of: failure) { showsDetails = false }
     .onChange(of: isRetrying) { was, now in

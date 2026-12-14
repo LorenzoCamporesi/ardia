@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public enum SummaryPhase: Hashable, Sendable {
@@ -52,23 +53,23 @@ nonisolated public enum SummaryUnavailable: Hashable, Sendable {
 
   public var title: String {
     switch self {
-    case .turnedOff: String(localized: "Summaries Are Off")
-    case .deviceNotEligible: String(localized: "Not Available on This iPhone")
-    case .intelligenceOff: String(localized: "Apple Intelligence Is Off")
-    case .modelNotReady: String(localized: "Getting Ready")
-    case .noText: String(localized: "Nothing to Summarize")
-    case .failed: String(localized: "Couldn’t Summarize")
+    case .turnedOff: ArdiaL10n.text("Summaries Are Off")
+    case .deviceNotEligible: ArdiaL10n.text("Not Available on This iPhone")
+    case .intelligenceOff: ArdiaL10n.text("Apple Intelligence Is Off")
+    case .modelNotReady: ArdiaL10n.text("Getting Ready")
+    case .noText: ArdiaL10n.text("Nothing to Summarize")
+    case .failed: ArdiaL10n.text("Couldn’t Summarize")
     }
   }
 
   public var message: String {
     switch self {
-    case .turnedOff: String(localized: "Turn on Pinch to Summarize in Settings > Experimental.")
-    case .deviceNotEligible: String(localized: "Summaries need an iPhone that supports Apple Intelligence.")
-    case .intelligenceOff: String(localized: "Turn on Apple Intelligence in Settings to summarize pages.")
-    case .modelNotReady: String(localized: "Apple Intelligence is still downloading. Try again soon.")
-    case .noText: String(localized: "There isn’t enough text on this page to summarize.")
-    case .failed: String(localized: "Couldn’t summarize this page.")
+    case .turnedOff: ArdiaL10n.text("Turn on Pinch to Summarize in Settings > Experimental.")
+    case .deviceNotEligible: ArdiaL10n.text("Summaries need an iPhone that supports Apple Intelligence.")
+    case .intelligenceOff: ArdiaL10n.text("Turn on Apple Intelligence in Settings to summarize pages.")
+    case .modelNotReady: ArdiaL10n.text("Apple Intelligence is still downloading. Try again soon.")
+    case .noText: ArdiaL10n.text("There isn’t enough text on this page to summarize.")
+    case .failed: ArdiaL10n.text("Couldn’t summarize this page.")
     }
   }
 }

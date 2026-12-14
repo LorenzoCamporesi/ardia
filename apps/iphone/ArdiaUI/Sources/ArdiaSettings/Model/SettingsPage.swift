@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public enum SettingsPage: Hashable, Sendable {
@@ -55,29 +56,29 @@ nonisolated public enum SettingsPage: Hashable, Sendable {
 
   public var title: String {
     switch self {
-    case .general: String(localized: "General")
-    case .tabs: String(localized: "Tabs")
-    case .pictureInPicture: String(localized: "Picture in Picture")
-    case .search: String(localized: "Search")
-    case .searchEngine: String(localized: "Search Engine")
-    case .experimental: String(localized: "Experimental")
-    case .appearance: String(localized: "Appearance")
-    case .appIcon: String(localized: "App Icon")
-    case .siteSettings: String(localized: "Site Settings")
-    case .filterLists: String(localized: "Filter Lists")
-    case .filterList: String(localized: "Filter List")
-    case .trustedSites: String(localized: "Trusted Sites")
-    case .myFilters: String(localized: "My Filters")
-    case .clearData: String(localized: "Clear Browsing Data")
-    case .sync: String(localized: "Sync")
-    case .syncConnect: String(localized: "Connect to Your Mac")
-    case .syncWords: String(localized: "Recovery Phrase")
-    case .defaultBrowser: String(localized: "Default Browser")
-    case .passwords: String(localized: "Passwords")
-    case .about: String(localized: "About Ardia")
-    case .licenses: String(localized: "Open Source Licenses")
-    case .whatsSent: String(localized: "What’s Sent")
-    case .notifications: String(localized: "Notifications")
+    case .general: ArdiaL10n.text("General")
+    case .tabs: ArdiaL10n.text("Tabs")
+    case .pictureInPicture: ArdiaL10n.text("Picture in Picture")
+    case .search: ArdiaL10n.text("Search")
+    case .searchEngine: ArdiaL10n.text("Search Engine")
+    case .experimental: ArdiaL10n.text("Experimental")
+    case .appearance: ArdiaL10n.text("Appearance")
+    case .appIcon: ArdiaL10n.text("App Icon")
+    case .siteSettings: ArdiaL10n.text("Site Settings")
+    case .filterLists: ArdiaL10n.text("Filter Lists")
+    case .filterList: ArdiaL10n.text("Filter List")
+    case .trustedSites: ArdiaL10n.text("Trusted Sites")
+    case .myFilters: ArdiaL10n.text("My Filters")
+    case .clearData: ArdiaL10n.text("Clear Browsing Data")
+    case .sync: ArdiaL10n.text("Sync")
+    case .syncConnect: ArdiaL10n.text("Connect to Your Mac")
+    case .syncWords: ArdiaL10n.text("Recovery Phrase")
+    case .defaultBrowser: ArdiaL10n.text("Default Browser")
+    case .passwords: ArdiaL10n.text("Passwords")
+    case .about: ArdiaL10n.text("About Ardia")
+    case .licenses: ArdiaL10n.text("Open Source Licenses")
+    case .whatsSent: ArdiaL10n.text("What’s Sent")
+    case .notifications: ArdiaL10n.text("Notifications")
     }
   }
 

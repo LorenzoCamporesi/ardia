@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 public nonisolated enum SystemNotices {
@@ -12,7 +13,7 @@ public nonisolated enum SystemNotices {
     let shown = LinkRules.label(name, limit: longestName)
     return NotificationDraft(
       id: "download." + id.uuidString.lowercased(),
-      title: String(localized: "Download Finished"),
+      title: ArdiaL10n.text("Download Finished"),
       body: isPrivate || shown.isEmpty ? "" : shown,
       category: .download,
       thread: downloadsThread,
@@ -51,7 +52,7 @@ public nonisolated enum SystemNotices {
       return NotificationDraft(
         id: "mac-tabs." + key + "." + UUID().uuidString.lowercased(),
         title: title,
-        body: String(localized: "\(group.count) Tabs"),
+        body: ArdiaL10n.interpolate("{0} Tabs", values: [String(describing: group.count)]),
         category: .macTabs,
         thread: "mac-tabs." + key,
         isPassive: true,

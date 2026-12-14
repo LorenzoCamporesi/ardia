@@ -97,7 +97,7 @@ struct DeckGridTile: View {
     }
     .buttonStyle(.ardiaGlyphOnGlass)
     .offset(x: -(layout.closeCenterInset - HitTarget.minimum / 2), y: layout.closeCenterInset - HitTarget.minimum / 2)
-    .accessibilityLabel("Close Tab")
+    .accessibilityLabel(ArdiaL10n.text("Close Tab"))
   }
 
   static func provider(for tab: DeckTab) -> NSItemProvider {

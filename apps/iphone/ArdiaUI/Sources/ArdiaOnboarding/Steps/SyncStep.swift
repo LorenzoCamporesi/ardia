@@ -10,7 +10,7 @@ struct SyncStep: View {
   var body: some View {
     let connected = controller.settings.isSyncConnected
     OnboardingPage(
-      title: Text("Every tab, \(Text("anywhere").foregroundStyle(RGBA(accent.ink).color))."),
+      title: Text("Every tab, \(Text("anywhere", bundle: ArdiaL10n.bundle).foregroundStyle(RGBA(accent.ink).color))."),
       subtitle: SyncCopy.subtitle(connected: connected),
       isLive: isLive
     ) {

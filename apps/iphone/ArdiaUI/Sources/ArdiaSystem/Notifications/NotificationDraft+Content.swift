@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 import UserNotifications
 
@@ -22,9 +23,9 @@ extension NotificationDraft {
 extension SystemNotices {
   public static func categories() -> Set<UNNotificationCategory> {
     let open = UNNotificationAction(
-      identifier: openAction, title: String(localized: "Open"), options: [.foreground], icon: UNNotificationActionIcon(systemImageName: "arrow.up.forward.app"))
+      identifier: openAction, title: ArdiaL10n.text("Open"), options: [.foreground], icon: UNNotificationActionIcon(systemImageName: "arrow.up.forward.app"))
     let files = UNNotificationAction(
-      identifier: filesAction, title: String(localized: "Show in Files"), options: [.foreground], icon: UNNotificationActionIcon(systemImageName: "folder"))
+      identifier: filesAction, title: ArdiaL10n.text("Show in Files"), options: [.foreground], icon: UNNotificationActionIcon(systemImageName: "folder"))
     return [
       UNNotificationCategory(identifier: NotificationDraft.Category.download.rawValue, actions: [open, files], intentIdentifiers: [], options: []),
       UNNotificationCategory(identifier: NotificationDraft.Category.macTabs.rawValue, actions: [open], intentIdentifiers: [], options: []),

@@ -11,26 +11,26 @@ struct DefaultBrowserPage: View {
     ScrollView {
       VStack(spacing: 24) {
         VStack(spacing: Spacing.tight) {
-          Text(isDefault ? String(localized: "Ardia Is Your Default Browser") : String(localized: "Make Ardia Your Default Browser"))
+          Text(isDefault ? ArdiaL10n.text("Ardia Is Your Default Browser") : ArdiaL10n.text("Make Ardia Your Default Browser"))
             .font(.title2.bold())
             .multilineTextAlignment(.center)
-          Text(isDefault ? String(localized: "Links from other apps open in Ardia.") : String(localized: "Links from other apps will open in Ardia."))
+          Text(isDefault ? ArdiaL10n.text("Links from other apps open in Ardia.") : ArdiaL10n.text("Links from other apps will open in Ardia."))
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
         }
         if !isDefault {
           VStack(spacing: 0) {
-            step(String(localized: "1. Open Ardia in Settings")) { SettingsIconTile(systemImage: "gearshape.fill", tint: SettingsTint.neutral) }
+            step(ArdiaL10n.text("1. Open Ardia in Settings")) { SettingsIconTile(systemImage: "gearshape.fill", tint: SettingsTint.neutral) }
             Divider().padding(.leading, 56)
-            step(String(localized: "2. Tap Default Browser App")) {
+            step(ArdiaL10n.text("2. Tap Default Browser App")) {
               Image(systemName: "hand.point.up.left.fill").font(.body).foregroundStyle(.tint).frame(width: 29)
             }
             Divider().padding(.leading, 56)
-            step(String(localized: "3. Select Ardia")) { AppIconImage(side: 29) }
+            step(ArdiaL10n.text("3. Select Ardia")) { AppIconImage(side: 29) }
           }
           .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16, style: .continuous))
           Button { actions.run(.openDefaultBrowserSettings) } label: {
-            Text("Open Ardia in Settings").font(.body.weight(.semibold)).frame(maxWidth: .infinity)
+            Text("Open Ardia in Settings", bundle: ArdiaL10n.bundle).font(.body.weight(.semibold)).frame(maxWidth: .infinity)
           }
           .buttonStyle(.borderedProminent)
           .controlSize(.large)
@@ -67,16 +67,16 @@ struct PasswordsPage: View {
       if state.supported {
         Section {
           Toggle(isOn: Binding(get: { state.enabled }, set: { actions.run(.setPasswordsEnabled($0)) })) {
-            DescriptionLabel(title: String(localized: "Fill Passwords from Your Mac"), detail: SettingsCopy.passwordsReady(state))
+            DescriptionLabel(title: ArdiaL10n.text("Fill Passwords from Your Mac"), detail: SettingsCopy.passwordsReady(state))
           }
         } footer: {
           Text(SettingsCopy.passwordsFillFooter)
         }
         if state.enabled {
           Section {
-            Toggle(String(localized: "Offer to Save Passwords"), isOn: Binding(get: { state.offerToSave }, set: { actions.run(.setOfferToSave($0)) }))
+            Toggle(ArdiaL10n.text("Offer to Save Passwords"), isOn: Binding(get: { state.offerToSave }, set: { actions.run(.setOfferToSave($0)) }))
             if state.neverSaved > 0 {
-              Button(String(localized: "Clear Never-Saved Sites")) { actions.run(.clearNeverSaved) }
+              Button(ArdiaL10n.text("Clear Never-Saved Sites")) { actions.run(.clearNeverSaved) }
             }
           } footer: {
             Text(SettingsCopy.offerToSaveFooter(neverSaved: state.neverSaved))
@@ -105,10 +105,10 @@ struct AboutPage: View {
       }
       Section {
         ExternalLinkRow(title: "ardia.dev") { actions.run(.openInNewTab("https://ardia.dev")) }
-        ExternalLinkRow(title: String(localized: "Release Notes")) { actions.run(.openInNewTab("https://ardia.dev/release-notes")) }
-        ExternalLinkRow(title: String(localized: "Source Code")) { actions.run(.openInNewTab("https://github.com/ardia-browser/ardia")) }
+        ExternalLinkRow(title: ArdiaL10n.text("Release Notes")) { actions.run(.openInNewTab("https://ardia.dev/release-notes")) }
+        ExternalLinkRow(title: ArdiaL10n.text("Source Code")) { actions.run(.openInNewTab("https://github.com/ardia-browser/ardia")) }
       } footer: {
-        Text("No accounts. Your data stays on your devices and in your iCloud Drive.")
+        Text("No accounts. Your data stays on your devices and in your iCloud Drive.", bundle: ArdiaL10n.bundle)
       }
       Section {
         NavigationLink(SettingsPage.licenses.title, value: SettingsPage.licenses)
@@ -128,7 +128,7 @@ struct LicensesPage: View {
     Form {
       ForEach(Self.credits, id: \.0) { credit in
         Section(credit.0) {
-          LabeledContent(String(localized: "License"), value: credit.1)
+          LabeledContent(ArdiaL10n.text("License"), value: credit.1)
         }
       }
     }
@@ -141,19 +141,19 @@ struct WhatsSentPage: View {
 
   var body: some View {
     Form {
-      Section(String(localized: "With Everything")) {
-        Text("A random ID made on this iPhone, the app version, and the iOS version.")
+      Section(ArdiaL10n.text("With Everything")) {
+        Text("A random ID made on this iPhone, the app version, and the iOS version.", bundle: ArdiaL10n.bundle)
       }
-      Section(String(localized: "Usage")) {
-        Text(syncs ? String(localized: "How many tabs you open, search, archive, pinned to your Mac, or sent to another device, counted per day.") : String(localized: "How many tabs you open, search or archive, counted per day."))
-        Text("Which settings you change, without what you change them to.")
+      Section(ArdiaL10n.text("Usage")) {
+        Text(syncs ? ArdiaL10n.text("How many tabs you open, search, archive, pinned to your Mac, or sent to another device, counted per day.") : ArdiaL10n.text("How many tabs you open, search or archive, counted per day."))
+        Text("Which settings you change, without what you change them to.", bundle: ArdiaL10n.bundle)
       }
       Section {
-        Text("Crashes, without page addresses or titles.")
+        Text("Crashes, without page addresses or titles.", bundle: ArdiaL10n.bundle)
       } header: {
-        Text("Problems")
+        Text("Problems", bundle: ArdiaL10n.bundle)
       } footer: {
-        Text("Sent to ardia.dev with a random ID, never to third parties. Turning sharing off deletes what hasn’t been sent. This setting doesn’t sync.")
+        Text("Sent to ardia.dev with a random ID, never to third parties. Turning sharing off deletes what hasn’t been sent. This setting doesn’t sync.", bundle: ArdiaL10n.bundle)
       }
     }
     .settingsChrome(SettingsPage.whatsSent.title)

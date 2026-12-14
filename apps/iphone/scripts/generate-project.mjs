@@ -317,7 +317,7 @@ addBlock("PBXProject", PROJECT_ID, [
   `buildConfigurationList = ${projectConfigList};`,
   "developmentRegion = en;",
   "hasScannedForEncodings = 0;",
-  "knownRegions = (\n\t\t\t\ten,\n\t\t\t\tBase,\n\t\t\t);",
+  "knownRegions = (\n\t\t\t\ten,\n\t\t\t\tit,\n\t\t\t\tfr,\n\t\t\t\tBase,\n\t\t\t);",
   `mainGroup = ${MAIN_GROUP};`,
   "minimizedProjectReferenceProxies = 1;",
   `packageReferences = ${list([PACKAGE_REF, CORE_PACKAGE_REF, RUNTIME_PACKAGE_REF])};`,

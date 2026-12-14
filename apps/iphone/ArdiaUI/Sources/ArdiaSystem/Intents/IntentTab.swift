@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 public nonisolated struct IntentTab: Hashable, Sendable, Identifiable {
@@ -17,6 +18,6 @@ public nonisolated struct IntentTab: Hashable, Sendable, Identifiable {
 
   public var displayTitle: String {
     let trimmed = LinkRules.title(title)
-    return trimmed.isEmpty ? (host ?? String(localized: "Untitled")) : trimmed
+    return trimmed.isEmpty ? (host ?? ArdiaL10n.text("Untitled")) : trimmed
   }
 }

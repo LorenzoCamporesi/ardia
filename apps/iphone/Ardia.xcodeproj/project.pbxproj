@@ -221,6 +221,8 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				it,
+				fr,
 				Base,
 			);
 			mainGroup = 664F835B1ED89846DAB355B5;

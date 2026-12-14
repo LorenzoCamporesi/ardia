@@ -1,3 +1,4 @@
+import ArdiaDesign
 #if os(iOS)
   import SwiftUI
   import WidgetKit
@@ -68,7 +69,7 @@
       .overlay { stroke }
       .widgetAccentable()
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(Text("Search"))
+      .accessibilityLabel(Text("Search", bundle: ArdiaL10n.bundle))
     }
 
     private func roundButton(symbol: String, label: LocalizedStringResource) -> some View {

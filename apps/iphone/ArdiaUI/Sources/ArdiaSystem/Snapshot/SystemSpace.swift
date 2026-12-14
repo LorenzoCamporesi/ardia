@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 public nonisolated struct SystemSpace: Codable, Hashable, Identifiable, Sendable {
@@ -28,7 +29,7 @@ public nonisolated struct SystemSpace: Codable, Hashable, Identifiable, Sendable
     let icon = icon.map { LinkRules.label($0, limit: Self.iconLimit) }.flatMap { $0.isEmpty ? nil : $0 }
     return SystemSpace(
       id: id,
-      name: name.isEmpty ? String(localized: "Space") : name,
+      name: name.isEmpty ? ArdiaL10n.text("Space") : name,
       color: color.flatMap(SystemText.color),
       icon: icon,
       isDefault: isDefault,

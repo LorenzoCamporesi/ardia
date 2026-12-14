@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public struct AppIcon: Hashable, Sendable, Identifiable {
@@ -7,13 +8,13 @@ nonisolated public struct AppIcon: Hashable, Sendable, Identifiable {
 
     public var title: String {
       switch self {
-      case .standard: String(localized: "Default")
-      case .midnight: String(localized: "Midnight")
-      case .daylight: String(localized: "Daylight")
-      case .plum: String(localized: "Plum")
-      case .ocean: String(localized: "Ocean")
-      case .mono: String(localized: "Mono")
-      case .noir: String(localized: "Noir")
+      case .standard: ArdiaL10n.text("Default")
+      case .midnight: ArdiaL10n.text("Midnight")
+      case .daylight: ArdiaL10n.text("Daylight")
+      case .plum: ArdiaL10n.text("Plum")
+      case .ocean: ArdiaL10n.text("Ocean")
+      case .mono: ArdiaL10n.text("Mono")
+      case .noir: ArdiaL10n.text("Noir")
       }
     }
   }
@@ -25,8 +26,8 @@ nonisolated public struct AppIcon: Hashable, Sendable, Identifiable {
 
     public var title: String {
       switch self {
-      case .paint: String(localized: "Paint")
-      case .minimal: String(localized: "Minimal")
+      case .paint: ArdiaL10n.text("Paint")
+      case .minimal: ArdiaL10n.text("Minimal")
       }
     }
   }

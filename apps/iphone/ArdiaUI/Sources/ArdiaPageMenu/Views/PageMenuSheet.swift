@@ -42,10 +42,10 @@ struct PageMenuSheet: View {
     .onChange(of: height) { _, new in
       if let new { detent = .height(new) }
     }
-    .confirmationDialog(String(localized: "Translate with Google?"), isPresented: $confirmingTranslate, titleVisibility: .visible) {
-      Button(String(localized: "Translate")) { run(.translate) }
+    .confirmationDialog(ArdiaL10n.text("Translate with Google?"), isPresented: $confirmingTranslate, titleVisibility: .visible) {
+      Button(ArdiaL10n.text("Translate")) { run(.translate) }
     } message: {
-      Text("Google will see this page’s address.")
+      Text("Google will see this page’s address.", bundle: ArdiaL10n.bundle)
     }
     .onDisappear {
       feedbackTask?.cancel()
@@ -74,7 +74,7 @@ struct PageMenuSheet: View {
       .background(Color(.systemGroupedBackground))
       .ignoresSafeArea(edges: .bottom)
     } else {
-      ContentUnavailableView(String(localized: "No Page"), systemImage: "safari")
+      ContentUnavailableView(ArdiaL10n.text("No Page"), systemImage: "safari")
         .background(Color(.systemGroupedBackground))
     }
   }

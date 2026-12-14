@@ -18,7 +18,7 @@ struct SyncPage: View {
       SettingsHeroView(title: SettingsPage.sync.title, subtitle: SettingsCopy.syncHero(sync), systemImage: "macbook.and.iphone", tint: SettingsTint.blue) {
         if off {
           NavigationLink(value: SettingsPage.syncConnect) {
-            Text("Connect to Your Mac")
+            Text("Connect to Your Mac", bundle: ArdiaL10n.bundle)
               .font(.body.weight(.semibold))
               .frame(maxWidth: .infinity, minHeight: 34)
           }
@@ -29,20 +29,20 @@ struct SyncPage: View {
       }
       if sync.passwordsLeftOnPhone {
         Section {
-          Button(String(localized: "Remove Passwords"), role: .destructive) { actions.run(.removePasswordsFromPhone) }
+          Button(ArdiaL10n.text("Remove Passwords"), role: .destructive) { actions.run(.removePasswordsFromPhone) }
         } header: {
-          Text("Passwords Are Still on This iPhone")
+          Text("Passwords Are Still on This iPhone", bundle: ArdiaL10n.bundle)
         } footer: {
-          Text("Ardia couldn’t remove your Mac’s passwords from this iPhone. Try again to remove them.")
+          Text("Ardia couldn’t remove your Mac’s passwords from this iPhone. Try again to remove them.", bundle: ArdiaL10n.bundle)
         }
       }
       if off { whatYouGet }
       switch sync.attention {
       case .folder:
         Section {
-          Button(String(localized: "Choose Folder…")) { actions.run(.chooseFolder) }
+          Button(ArdiaL10n.text("Choose Folder…")) { actions.run(.chooseFolder) }
         } footer: {
-          Text("Choose the Ardia Sync folder again.")
+          Text("Choose the Ardia Sync folder again.", bundle: ArdiaL10n.bundle)
         }
       case .phrase:
         Section {
@@ -50,9 +50,9 @@ struct SyncPage: View {
         }
       case .reset:
         Section {
-          NavigationLink(String(localized: "Connect Again"), value: SettingsPage.syncConnect)
+          NavigationLink(ArdiaL10n.text("Connect Again"), value: SettingsPage.syncConnect)
         } footer: {
-          Text("Your tabs stay on this iPhone.")
+          Text("Your tabs stay on this iPhone.", bundle: ArdiaL10n.bundle)
         }
       case .none, .stalled:
         EmptyView()
@@ -66,14 +66,14 @@ struct SyncPage: View {
 
   private var whatYouGet: some View {
     Section {
-      feature("macbook", String(localized: "Your Mac’s Tabs"))
-      feature("pin.fill", String(localized: "Pinned Tabs and Spaces"))
-      feature("paperplane.fill", String(localized: "Send Tabs Both Ways"))
-      feature("clock.arrow.circlepath", String(localized: "History and Bookmarks"))
+      feature("macbook", ArdiaL10n.text("Your Mac’s Tabs"))
+      feature("pin.fill", ArdiaL10n.text("Pinned Tabs and Spaces"))
+      feature("paperplane.fill", ArdiaL10n.text("Send Tabs Both Ways"))
+      feature("clock.arrow.circlepath", ArdiaL10n.text("History and Bookmarks"))
     } header: {
-      Text("What You Get")
+      Text("What You Get", bundle: ArdiaL10n.bundle)
     } footer: {
-      Text("End-to-end encrypted, in your own iCloud Drive.")
+      Text("End-to-end encrypted, in your own iCloud Drive.", bundle: ArdiaL10n.bundle)
     }
   }
 
@@ -93,12 +93,12 @@ struct SyncPage: View {
   @ViewBuilder
   private var connected: some View {
     Section {
-      BusyButton(title: String(localized: "Sync Now"), busyTitle: String(localized: "Syncing…"), isBusy: services.isBusy.contains(.syncing)) {
+      BusyButton(title: ArdiaL10n.text("Sync Now"), busyTitle: ArdiaL10n.text("Syncing…"), isBusy: services.isBusy.contains(.syncing)) {
         Task { await syncNow() }
       }
     }
     if !sync.devices.isEmpty {
-      Section(String(localized: "Devices")) {
+      Section(ArdiaL10n.text("Devices")) {
         ForEach(sync.devices) { device in
           LabeledContent {
             if let seen = device.lastSeen { Text(seen) }
@@ -113,7 +113,7 @@ struct SyncPage: View {
       }
     }
     Section {
-      TextField(String(localized: "Name"), text: Binding(get: { name ?? sync.deviceName }, set: { typed in
+      TextField(ArdiaL10n.text("Name"), text: Binding(get: { name ?? sync.deviceName }, set: { typed in
         name = typed
         nameTask?.cancel()
         nameTask = Task {
@@ -126,27 +126,27 @@ struct SyncPage: View {
       .submitLabel(.done)
       .onSubmit(saveName)
     } header: {
-      Text("This iPhone’s Name")
+      Text("This iPhone’s Name", bundle: ArdiaL10n.bundle)
     } footer: {
-      Text("Shown on your Mac.")
+      Text("Shown on your Mac.", bundle: ArdiaL10n.bundle)
     }
     Section {
-      LabeledContent(String(localized: "Folder"), value: sync.folderName ?? String(localized: "Ardia Sync"))
-      Button(String(localized: "Change Folder…")) { actions.run(.chooseFolder) }
+      LabeledContent(ArdiaL10n.text("Folder"), value: sync.folderName ?? ArdiaL10n.text("Ardia Sync"))
+      Button(ArdiaL10n.text("Change Folder…")) { actions.run(.chooseFolder) }
     } header: {
-      Text("Sync Folder")
+      Text("Sync Folder", bundle: ArdiaL10n.bundle)
     } footer: {
-      Text("Encrypted so only your devices can read it.")
+      Text("Encrypted so only your devices can read it.", bundle: ArdiaL10n.bundle)
     }
     Section {
-      BusyButton(title: String(localized: "Stop Syncing…"), busyTitle: nil, isBusy: services.isBusy.contains(.stopping), role: .destructive) { confirmingStop = true }
-        .confirmationDialog(String(localized: "Stop Syncing This Device?"), isPresented: $confirmingStop, titleVisibility: .visible) {
-          Button(String(localized: "Stop Syncing"), role: .destructive) { actions.run(.stopSyncing) }
+      BusyButton(title: ArdiaL10n.text("Stop Syncing…"), busyTitle: nil, isBusy: services.isBusy.contains(.stopping), role: .destructive) { confirmingStop = true }
+        .confirmationDialog(ArdiaL10n.text("Stop Syncing This Device?"), isPresented: $confirmingStop, titleVisibility: .visible) {
+          Button(ArdiaL10n.text("Stop Syncing"), role: .destructive) { actions.run(.stopSyncing) }
         } message: {
-          Text("To sync again, you’ll need your Mac’s code or your recovery phrase.")
+          Text("To sync again, you’ll need your Mac’s code or your recovery phrase.", bundle: ArdiaL10n.bundle)
         }
     } footer: {
-      Text("This iPhone stops syncing. Its tabs stay here.")
+      Text("This iPhone stops syncing. Its tabs stay here.", bundle: ArdiaL10n.bundle)
     }
   }
 
@@ -177,14 +177,14 @@ struct SyncConnectPage: View {
     Form {
       SettingsHeroView(title: SettingsPage.syncConnect.title, subtitle: nil, systemImage: "macbook.and.iphone", tint: SettingsTint.blue) { EmptyView() }
       Section {
-        SetupStep(number: 1, title: String(localized: "Show the Code on Your Mac"), detail: SettingsCopy.macHint, progress: progress.phraseAdded ? .done : .current) {
+        SetupStep(number: 1, title: ArdiaL10n.text("Show the Code on Your Mac"), detail: SettingsCopy.macHint, progress: progress.phraseAdded ? .done : .current) {
           if progress.phraseAdded {
             HStack {
-              Label(String(localized: "Recovery Phrase Added"), systemImage: "checkmark.circle.fill")
+              Label(ArdiaL10n.text("Recovery Phrase Added"), systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
                 .font(.subheadline.weight(.medium))
               Spacer()
-              Button(String(localized: "Change")) { path.append(.syncWords) }
+              Button(ArdiaL10n.text("Change")) { path.append(.syncWords) }
                 .buttonStyle(.borderless)
             }
           } else {
@@ -194,7 +194,7 @@ struct SyncConnectPage: View {
               Button { scanning = true } label: {
                 HStack(spacing: 6) {
                   Image(systemName: "qrcode.viewfinder")
-                  Text("Scan Code")
+                  Text("Scan Code", bundle: ArdiaL10n.bundle)
                 }
                 .frame(maxWidth: .infinity)
               }
@@ -210,14 +210,14 @@ struct SyncConnectPage: View {
             }
           }
         }
-        SetupStep(number: 2, title: String(localized: "Choose the Ardia Sync Folder"), detail: progress.folderProblem ?? String(localized: "In iCloud Drive, the folder your Mac made."), progress: progress.phraseAdded ? .current : .upcoming) {
+        SetupStep(number: 2, title: ArdiaL10n.text("Choose the Ardia Sync Folder"), detail: progress.folderProblem ?? ArdiaL10n.text("In iCloud Drive, the folder your Mac made."), progress: progress.phraseAdded ? .current : .upcoming) {
           if progress.phraseAdded {
-            BusyButton(title: String(localized: "Choose Folder…"), busyTitle: String(localized: "Connecting…"), isBusy: progress.isConnecting) { actions.run(.chooseFolder) }
+            BusyButton(title: ArdiaL10n.text("Choose Folder…"), busyTitle: ArdiaL10n.text("Connecting…"), isBusy: progress.isConnecting) { actions.run(.chooseFolder) }
               .buttonStyle(.borderedProminent)
           }
         }
       } footer: {
-        Text("Your recovery phrase stays in this iPhone’s Keychain.")
+        Text("Your recovery phrase stays in this iPhone’s Keychain.", bundle: ArdiaL10n.bundle)
       }
     }
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -248,7 +248,7 @@ struct PhrasePage: View {
     let footer = SettingsCopy.phraseFooter(status)
     Form {
       Section {
-        TextField(String(localized: "Enter your 24-word recovery phrase"), text: $text, axis: .vertical)
+        TextField(ArdiaL10n.text("Enter your 24-word recovery phrase"), text: $text, axis: .vertical)
           .lineLimit(5...10)
           .font(.system(.body, design: .monospaced))
           .keyboardType(.asciiCapable)
@@ -257,7 +257,7 @@ struct PhrasePage: View {
           .privacySensitive()
       } header: {
         HStack {
-          Text("Recovery Phrase")
+          Text("Recovery Phrase", bundle: ArdiaL10n.bundle)
           Spacer()
           Text(SettingsCopy.phraseCounter(status))
             .monospacedDigit()
@@ -280,7 +280,7 @@ struct PhrasePage: View {
     .settingsChrome(SettingsPage.syncWords.title)
     .toolbar {
       ToolbarItem(placement: .confirmationAction) {
-        Button(String(localized: "Use Phrase")) {
+        Button(ArdiaL10n.text("Use Phrase")) {
           actions.run(.usePhrase(text))
           text = ""
           if !path.isEmpty { path.removeLast() }
@@ -315,14 +315,14 @@ struct ScannerCover: View {
       case .scanning, .rejected:
         VStack(spacing: Spacing.page) {
           VStack(spacing: Spacing.tight) {
-            Text("Scan the Code on Your Mac").font(.title3.weight(.semibold)).foregroundStyle(.white)
+            Text("Scan the Code on Your Mac", bundle: ArdiaL10n.bundle).font(.title3.weight(.semibold)).foregroundStyle(.white)
             Text(SettingsCopy.macHint).font(.subheadline).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center)
           }
           .padding(.horizontal, Spacing.large)
           Spacer()
           FinderCorners().frame(width: 250, height: 250)
           if state == .rejected {
-            Text("Not an Ardia sync code.")
+            Text("Not an Ardia sync code.", bundle: ArdiaL10n.bundle)
               .font(.subheadline.weight(.medium))
               .foregroundStyle(.white)
               .padding(.horizontal, 14)
@@ -334,23 +334,23 @@ struct ScannerCover: View {
             Button(SettingsCopy.enterRecoveryPhrase, action: enterPhrase)
               .buttonStyle(.glass)
               .controlSize(.large)
-            Button(String(localized: "Cancel")) { dismiss() }
+            Button(ArdiaL10n.text("Cancel")) { dismiss() }
               .foregroundStyle(.white)
               .frame(minHeight: HitTarget.minimum)
           }
         }
         .padding(.vertical, Spacing.large)
       case .denied:
-        message(String(localized: "Allow Camera Access"), detail: String(localized: "Ardia needs the camera to scan the code on your Mac."), systemImage: "gearshape", action: String(localized: "Open Settings")) {
+        message(ArdiaL10n.text("Allow Camera Access"), detail: ArdiaL10n.text("Ardia needs the camera to scan the code on your Mac."), systemImage: "gearshape", action: ArdiaL10n.text("Open Settings")) {
           if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         }
       case .unavailable:
-        message(String(localized: "Can’t Scan on This iPhone"), detail: String(localized: "Enter the recovery phrase from your Mac instead."), systemImage: "camera", action: SettingsCopy.enterRecoveryPhrase, run: enterPhrase)
+        message(ArdiaL10n.text("Can’t Scan on This iPhone"), detail: ArdiaL10n.text("Enter the recovery phrase from your Mac instead."), systemImage: "camera", action: SettingsCopy.enterRecoveryPhrase, run: enterPhrase)
       }
     }
     .overlay(alignment: .topLeading) {
       if state == .denied || state == .unavailable {
-        Button(String(localized: "Cancel")) { dismiss() }
+        Button(ArdiaL10n.text("Cancel")) { dismiss() }
           .buttonStyle(.glass)
           .padding(Spacing.page)
       }

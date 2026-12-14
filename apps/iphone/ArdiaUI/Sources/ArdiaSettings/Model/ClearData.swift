@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public enum ClearRange: String, CaseIterable, Hashable, Sendable, Identifiable {
@@ -7,19 +8,19 @@ nonisolated public enum ClearRange: String, CaseIterable, Hashable, Sendable, Id
 
   public var title: String {
     switch self {
-    case .lastHour: String(localized: "Last Hour")
-    case .today: String(localized: "Today")
-    case .todayAndYesterday: String(localized: "Today and Yesterday")
-    case .allTime: String(localized: "All Time")
+    case .lastHour: ArdiaL10n.text("Last Hour")
+    case .today: ArdiaL10n.text("Today")
+    case .todayAndYesterday: ArdiaL10n.text("Today and Yesterday")
+    case .allTime: ArdiaL10n.text("All Time")
     }
   }
 
   var phrase: String {
     switch self {
-    case .lastHour: String(localized: "from the last hour")
-    case .today: String(localized: "from today")
-    case .todayAndYesterday: String(localized: "from today and yesterday")
-    case .allTime: String(localized: "from all time")
+    case .lastHour: ArdiaL10n.text("from the last hour")
+    case .today: ArdiaL10n.text("from today")
+    case .todayAndYesterday: ArdiaL10n.text("from today and yesterday")
+    case .allTime: ArdiaL10n.text("from all time")
     }
   }
 
@@ -57,16 +58,16 @@ nonisolated public struct ClearChoice: Hashable, Sendable {
 
   var names: [String] {
     var names: [String] = []
-    if history { names.append(String(localized: "History")) }
-    if cache { names.append(String(localized: "Cache")) }
-    if cookies { names.append(String(localized: "Cookies")) }
-    if archive { names.append(String(localized: "Archived Tabs")) }
+    if history { names.append(ArdiaL10n.text("History")) }
+    if cache { names.append(ArdiaL10n.text("Cache")) }
+    if cookies { names.append(ArdiaL10n.text("Cookies")) }
+    if archive { names.append(ArdiaL10n.text("Archived Tabs")) }
     return names
   }
 }
 
 nonisolated public enum ClearDataCopy {
-  public static let clearedToast = String(localized: "Cleared Browsing Data")
+  public static let clearedToast = ArdiaL10n.text("Cleared Browsing Data")
 
   public static func joined(_ items: [String]) -> String {
     items.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
@@ -74,7 +75,7 @@ nonisolated public enum ClearDataCopy {
 
   public static func title(_ choice: ClearChoice, range: ClearRange) -> String {
     let choice = choice.effective(for: range)
-    return String(localized: "Clear \(joined(choice.names)) \(range.phrase)?")
+    return ArdiaL10n.interpolate("Clear {0} {1}?", values: [String(describing: joined(choice.names)), String(describing: range.phrase)])
   }
 
   public static func detail(_ choice: ClearChoice, range: ClearRange) -> String {
@@ -83,18 +84,18 @@ nonisolated public enum ClearDataCopy {
 
   public static func message(_ choice: ClearChoice) -> String {
     choice.cookies
-      ? String(localized: "You’ll be signed out of websites. Open tabs stay open.")
-      : String(localized: "Open tabs stay open, and you stay signed in to websites.")
+      ? ArdiaL10n.text("You’ll be signed out of websites. Open tabs stay open.")
+      : ArdiaL10n.text("Open tabs stay open, and you stay signed in to websites.")
   }
 
   public static func footer(_ choice: ClearChoice, range: ClearRange, syncs: Bool) -> String {
     let choice = choice.effective(for: range)
-    if choice.isEmpty { return String(localized: "Choose what to clear.") }
+    if choice.isEmpty { return ArdiaL10n.text("Choose what to clear.") }
     var lines: [String] = []
     if choice.history {
-      lines.append(syncs ? String(localized: "History clears from this iPhone. Your Mac’s history stays on your Mac.") : String(localized: "History clears from this iPhone."))
+      lines.append(syncs ? ArdiaL10n.text("History clears from this iPhone. Your Mac’s history stays on your Mac.") : ArdiaL10n.text("History clears from this iPhone."))
     }
-    lines.append(choice.cookies ? String(localized: "Clearing cookies signs you out of websites.") : String(localized: "You’ll stay signed in to websites."))
+    lines.append(choice.cookies ? ArdiaL10n.text("Clearing cookies signs you out of websites.") : ArdiaL10n.text("You’ll stay signed in to websites."))
     return lines.joined(separator: " ")
   }
 }

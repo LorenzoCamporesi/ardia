@@ -617,7 +617,7 @@ public final class SyncCoordinator {
     let scoped = url.startAccessingSecurityScopedResource()
     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
     guard let bookmark = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) else {
-      folderProblem = String(localized: "Ardia can’t keep access to this folder. Choose another.")
+      folderProblem = ArdiaL10n.text("Ardia can’t keep access to this folder. Choose another.")
       return false
     }
     if let pairing, let session {
@@ -627,7 +627,7 @@ public final class SyncCoordinator {
       return await reconnect(to: url, bookmark: bookmark, pairing: pairing, entropy: entropy)
     }
     guard let entropy = pendingEntropy else {
-      folderProblem = String(localized: "Add the code from your Mac first.")
+      folderProblem = ArdiaL10n.text("Add the code from your Mac first.")
       return false
     }
     isConnecting = true
@@ -637,15 +637,15 @@ public final class SyncCoordinator {
     case .matches, .noSyncData:
       break
     case .mismatch:
-      folderProblem = String(localized: "This folder belongs to a different recovery phrase.")
+      folderProblem = ArdiaL10n.text("This folder belongs to a different recovery phrase.")
       return false
     case .unavailable:
-      folderProblem = String(localized: "Ardia can’t read this folder. Make sure it’s downloaded in Files.")
+      folderProblem = ArdiaL10n.text("Ardia can’t read this folder. Make sure it’s downloaded in Files.")
       return false
     }
     await retirePending()
     guard await legacyInboxAllowsSync() else {
-      folderProblem = String(localized: "Ardia is still applying history changes from before the update. Try again in a moment.")
+      folderProblem = ArdiaL10n.text("Ardia is still applying history changes from before the update. Try again in a moment.")
       return false
     }
     do {
@@ -670,7 +670,7 @@ public final class SyncCoordinator {
       await begin(pairing: pairing, entropy: entropy, folderURL: url)
       return true
     } catch {
-      folderProblem = String(localized: "Ardia couldn’t finish connecting. Try again.")
+      folderProblem = ArdiaL10n.text("Ardia couldn’t finish connecting. Try again.")
       return false
     }
   }
@@ -682,7 +682,7 @@ public final class SyncCoordinator {
 
   private func reconnect(to url: URL, bookmark: Data, pairing: SyncPairing, entropy: Data) async -> Bool {
     guard await Self.check(entropy: entropy, folder: url) == .matches else {
-      folderProblem = String(localized: "This folder doesn’t have your Mac’s sync data.")
+      folderProblem = ArdiaL10n.text("This folder doesn’t have your Mac’s sync data.")
       return false
     }
     var updated = pairing
@@ -701,7 +701,7 @@ public final class SyncCoordinator {
   private func changeFolder(to url: URL, bookmark: Data, pairing: SyncPairing, session: SyncClient) async -> Bool {
     guard let entropy = try? KeychainItem.syncEntropy(deviceId: pairing.deviceId).read() else { return false }
     guard await Self.check(entropy: entropy, folder: url) == .matches else {
-      folderProblem = String(localized: "This folder doesn’t have your Mac’s sync data.")
+      folderProblem = ArdiaL10n.text("This folder doesn’t have your Mac’s sync data.")
       health = .folderProblem
       return false
     }

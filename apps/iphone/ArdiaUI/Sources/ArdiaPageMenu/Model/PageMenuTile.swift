@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public enum PageMenuTile: String, Hashable, Sendable, CaseIterable, Identifiable {
@@ -10,10 +11,10 @@ nonisolated public enum PageMenuTile: String, Hashable, Sendable, CaseIterable, 
 
   public var title: String {
     switch self {
-    case .reader: String(localized: "Reader")
-    case .find: String(localized: "Find on Page")
-    case .copyLink: String(localized: "Copy Link")
-    case .share: String(localized: "Share")
+    case .reader: ArdiaL10n.text("Reader")
+    case .find: ArdiaL10n.text("Find on Page")
+    case .copyLink: ArdiaL10n.text("Copy Link")
+    case .share: ArdiaL10n.text("Share")
     }
   }
 

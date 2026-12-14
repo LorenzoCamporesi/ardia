@@ -38,7 +38,7 @@ struct PageSummarySnippet: View {
       }
       if let openTab {
         Button(intent: openTab) {
-          Label("Open Tab", systemImage: "arrow.up.forward.square")
+          Label(ArdiaL10n.text("Open Tab"), systemImage: "arrow.up.forward.square")
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)

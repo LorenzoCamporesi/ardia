@@ -24,7 +24,7 @@ struct GeneralPage: View {
         }
       }
       Section {
-        Picker(String(localized: "Open App Links In"), selection: services.choiceBinding(.appLinks, as: AppLinks.self)) {
+        Picker(ArdiaL10n.text("Open App Links In"), selection: services.choiceBinding(.appLinks, as: AppLinks.self)) {
           ForEach(AppLinks.allCases) { Text($0.title).tag($0) }
         }
         .pickerStyle(.menu)
@@ -37,18 +37,18 @@ struct GeneralPage: View {
       }
       Section {
         NavigationLink(SettingsPage.clearData.title, value: SettingsPage.clearData)
-        Toggle(String(localized: "Clear Data on Exit"), isOn: services.binding(.clearDataOnExit))
+        Toggle(ArdiaL10n.text("Clear Data on Exit"), isOn: services.binding(.clearDataOnExit))
       } header: {
-        Text("Privacy")
+        Text("Privacy", bundle: ArdiaL10n.bundle)
       } footer: {
         Text(SettingsCopy.clearOnExitDetail)
       }
       Section {
-        Toggle(String(localized: "Share Anonymous Usage Stats"), isOn: services.binding(.telemetrySharing))
+        Toggle(ArdiaL10n.text("Share Anonymous Usage Stats"), isOn: services.binding(.telemetrySharing))
         NavigationLink(SettingsPage.whatsSent.title, value: SettingsPage.whatsSent)
       }
       Section {
-        Button(String(localized: "Set Up Ardia Again")) { actions.run(.setUpAgain) }
+        Button(ArdiaL10n.text("Set Up Ardia Again")) { actions.run(.setUpAgain) }
         NavigationLink(SettingsPage.about.title, value: SettingsPage.about)
       }
     }
@@ -63,7 +63,7 @@ struct TabsPage: View {
   var body: some View {
     Form {
       Section {
-        Picker(String(localized: "Tab View"), selection: Binding(
+        Picker(ArdiaL10n.text("Tab View"), selection: Binding(
           get: { services.bool(.deckGrid) ? TabViewStyle.grid : .stack },
           set: { services.setBool(.deckGrid, $0 == .grid) }
         )) {
@@ -72,17 +72,17 @@ struct TabsPage: View {
         .pickerStyle(.inline)
         .labelsHidden()
       } header: {
-        Text("Tab View")
+        Text("Tab View", bundle: ArdiaL10n.bundle)
       }
       Section {
-        Picker(String(localized: "Archive Inactive Tabs"), selection: services.choiceBinding(.autoArchiveInterval, as: TabArchiveInterval.self)) {
+        Picker(ArdiaL10n.text("Archive Inactive Tabs"), selection: services.choiceBinding(.autoArchiveInterval, as: TabArchiveInterval.self)) {
           ForEach(TabArchiveInterval.allCases) { Text($0.title).tag($0) }
         }
         .pickerStyle(.menu)
         .tint(.secondary)
       }
       Section {
-        Button(String(localized: "Export Open Tabs")) { actions.run(.exportTabs) }
+        Button(ArdiaL10n.text("Export Open Tabs")) { actions.run(.exportTabs) }
       }
     }
     .settingsChrome(SettingsPage.tabs.title)
@@ -95,12 +95,12 @@ struct PictureInPicturePage: View {
   var body: some View {
     Form {
       Section {
-        Toggle(String(localized: "Keep Playing in the Background"), isOn: services.binding(.keepsPlaying))
-        Toggle(String(localized: "Mini Player"), isOn: services.binding(.miniPlayer))
+        Toggle(ArdiaL10n.text("Keep Playing in the Background"), isOn: services.binding(.keepsPlaying))
+        Toggle(ArdiaL10n.text("Mini Player"), isOn: services.binding(.miniPlayer))
         if services.offers.spacesSplit, services.bool(.miniPlayer) {
-          Toggle(String(localized: "Show in Every Space"), isOn: services.binding(.miniPlayerEverySpace))
+          Toggle(ArdiaL10n.text("Show in Every Space"), isOn: services.binding(.miniPlayerEverySpace))
         }
-        Picker(String(localized: "Skip Length"), selection: Binding(
+        Picker(ArdiaL10n.text("Skip Length"), selection: Binding(
           get: { SkipLength(rawValue: Int(services.number(.mediaSkipSeconds))) ?? .fifteen },
           set: { services.set(.mediaSkipSeconds, to: .number(Double($0.rawValue))) }
         )) {
@@ -123,7 +123,7 @@ struct SearchPage: View {
         NavigationLink(value: SettingsPage.searchEngine) {
           LabeledContent(SettingsPage.searchEngine.title, value: services.syncedEngine ?? SettingsCopy.searchEngineName(services.text(.searchEngine) ?? "google", engines: services.engines))
         }
-        Toggle(String(localized: "Search Engine Suggestions"), isOn: services.binding(.searchSuggestions))
+        Toggle(ArdiaL10n.text("Search Engine Suggestions"), isOn: services.binding(.searchSuggestions))
       }
     }
     .settingsChrome(SettingsPage.search.title)
@@ -137,7 +137,7 @@ struct SearchEnginePage: View {
     Form {
       if let synced = services.syncedEngine {
         Section {
-          LabeledContent(String(localized: "From Your Mac"), value: synced)
+          LabeledContent(ArdiaL10n.text("From Your Mac"), value: synced)
         }
       } else {
         Section {
@@ -163,9 +163,9 @@ struct ExperimentalPage: View {
     Form {
       if services.offers.pinchToSummarize {
         Section {
-          Toggle(String(localized: "Pinch to Summarize"), isOn: services.binding(.pageSummaries))
+          Toggle(ArdiaL10n.text("Pinch to Summarize"), isOn: services.binding(.pageSummaries))
         } footer: {
-          Text("Pinch in on a page for a short summary, written on this iPhone.")
+          Text("Pinch in on a page for a short summary, written on this iPhone.", bundle: ArdiaL10n.bundle)
         }
       }
     }

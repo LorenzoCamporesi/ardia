@@ -1,3 +1,4 @@
+import ArdiaDesign
 import CryptoKit
 import Foundation
 
@@ -15,16 +16,16 @@ nonisolated public enum FilterListRefusal: Error, Hashable, Sendable {
 
   public var message: String {
     switch self {
-    case .invalidAddress: String(localized: "Enter an address that starts with https://.")
-    case .alreadyAdded: String(localized: "This list is already in your lists.")
-    case .tooMany: String(localized: "Remove a list you added before adding another.")
-    case .tooLarge: String(localized: "This list is too large for Ardia to use.")
-    case .notAFilterList: String(localized: "This doesn’t look like a filter list. Check the address and try again.")
-    case .offline: String(localized: "Your iPhone isn’t connected to the internet.")
-    case .timedOut: String(localized: "The server took too long to respond. Try again later.")
-    case .cannotFindHost: String(localized: "The server can’t be found. Check the address and try again.")
-    case .unreachable: String(localized: "This list couldn’t be downloaded. Try again later.")
-    case .couldNotSave: String(localized: "Couldn’t add that list.")
+    case .invalidAddress: ArdiaL10n.text("Enter an address that starts with https://.")
+    case .alreadyAdded: ArdiaL10n.text("This list is already in your lists.")
+    case .tooMany: ArdiaL10n.text("Remove a list you added before adding another.")
+    case .tooLarge: ArdiaL10n.text("This list is too large for Ardia to use.")
+    case .notAFilterList: ArdiaL10n.text("This doesn’t look like a filter list. Check the address and try again.")
+    case .offline: ArdiaL10n.text("Your iPhone isn’t connected to the internet.")
+    case .timedOut: ArdiaL10n.text("The server took too long to respond. Try again later.")
+    case .cannotFindHost: ArdiaL10n.text("The server can’t be found. Check the address and try again.")
+    case .unreachable: ArdiaL10n.text("This list couldn’t be downloaded. Try again later.")
+    case .couldNotSave: ArdiaL10n.text("Couldn’t add that list.")
     }
   }
 }

@@ -1,3 +1,4 @@
+import ArdiaDesign
 #if os(iOS)
   import SwiftUI
   import WidgetKit
@@ -63,7 +64,7 @@
         HStack(spacing: 5) {
           Image(systemName: "square.on.square")
             .font(.caption.weight(.semibold))
-          Text("Recent Tabs")
+          Text("Recent Tabs", bundle: ArdiaL10n.bundle)
             .font(.caption.weight(.semibold))
             .lineLimit(1)
           Spacer(minLength: 0)

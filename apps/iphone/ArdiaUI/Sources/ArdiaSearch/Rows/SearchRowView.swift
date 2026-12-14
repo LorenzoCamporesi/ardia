@@ -60,7 +60,7 @@ struct SearchRowView: View, Equatable {
         .contextMenu { menu }
         .accessibilityHint(hint)
       if case .currentPage(let url, _) = row.kind {
-        Button("Copy Link", systemImage: "link") { actions.copyLink(url) }
+        Button(ArdiaL10n.text("Copy Link"), systemImage: "link") { actions.copyLink(url) }
           .labelStyle(.iconOnly)
           .font(.system(size: RowMetrics.trailingGlyph))
           .foregroundStyle(.secondary)
@@ -160,23 +160,23 @@ struct SearchRowView: View, Equatable {
     switch row.kind {
     case .query(let text, _, _, let remembered):
       if incognito {
-        Button("Search in New Tab", systemImage: "square.on.square") { actions.openOtherSide(row) }
+        Button(ArdiaL10n.text("Search in New Tab"), systemImage: "square.on.square") { actions.openOtherSide(row) }
       } else {
-        Button("Search in Incognito Tab", systemImage: "eyes") { actions.openOtherSide(row) }
+        Button(ArdiaL10n.text("Search in Incognito Tab"), systemImage: "eyes") { actions.openOtherSide(row) }
       }
       if remembered {
-        Button("Delete", systemImage: "trash", role: .destructive) { actions.delete(text) }
+        Button(ArdiaL10n.text("Delete"), systemImage: "trash", role: .destructive) { actions.delete(text) }
       }
     case .page(let url, _, _), .macTab(let url, _, _), .currentPage(let url, _):
       if incognito {
-        Button("Open in New Tab", systemImage: "square.on.square") { actions.openOtherSide(row) }
+        Button(ArdiaL10n.text("Open in New Tab"), systemImage: "square.on.square") { actions.openOtherSide(row) }
       } else {
-        Button("Open in Incognito Tab", systemImage: "eyes") { actions.openOtherSide(row) }
+        Button(ArdiaL10n.text("Open in Incognito Tab"), systemImage: "eyes") { actions.openOtherSide(row) }
       }
-      Button("Copy Link", systemImage: "link") { actions.copyLink(url) }
-      Button("Share", systemImage: "square.and.arrow.up") { actions.share(url) }
+      Button(ArdiaL10n.text("Copy Link"), systemImage: "link") { actions.copyLink(url) }
+      Button(ArdiaL10n.text("Share"), systemImage: "square.and.arrow.up") { actions.share(url) }
     case .calculator(_, let value):
-      Button("Copy", systemImage: "doc.on.doc") { actions.copyValue(value) }
+      Button(ArdiaL10n.text("Copy"), systemImage: "doc.on.doc") { actions.copyValue(value) }
     case .paste, .browseForMe:
       EmptyView()
     }

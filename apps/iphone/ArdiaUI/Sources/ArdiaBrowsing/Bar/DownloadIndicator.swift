@@ -33,10 +33,10 @@ struct DownloadIndicator: View {
         }
         .buttonStyle(.ardiaGlyphOnGlass)
         .symbolBounce(on: downloads.lastFinishedAt)
-        .accessibilityLabel(String(localized: "Downloads"))
+        .accessibilityLabel(ArdiaL10n.text("Downloads"))
         .accessibilityValue(DownloadIndicatorRules.value(for: state, running: downloads.running.count))
         .accessibilityAddTraits(state.isRunning ? .updatesFrequently : [])
-        .accessibilityHint(String(localized: "Opens Downloads."))
+        .accessibilityHint(ArdiaL10n.text("Opens Downloads."))
         .transition(.opacity.animation(Motion.fade))
       }
     }

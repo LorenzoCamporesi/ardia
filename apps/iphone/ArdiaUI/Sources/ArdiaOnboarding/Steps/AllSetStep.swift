@@ -8,7 +8,7 @@ struct AllSetStep: View {
 
   var body: some View {
     let tips = AllSetTips.tips(archive: controller.settings.archiveInterval)
-    OnboardingPage(title: Text("You’re all set!"), subtitle: "Happy browsing.", isLive: isLive) {
+    OnboardingPage(title: Text("You’re all set!", bundle: ArdiaL10n.bundle), subtitle: "Happy browsing.", isLive: isLive) {
       OnboardingCard {
         ForEach(tips, id: \.self) { tip in
           Text(tip)

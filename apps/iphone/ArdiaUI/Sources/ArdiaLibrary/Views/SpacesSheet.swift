@@ -45,7 +45,7 @@ struct SpacesSheet: View {
       Button {
         app.send(.present(.archive))
       } label: {
-        Label("Archive", systemImage: "archivebox")
+        Label(ArdiaL10n.text("Archive"), systemImage: "archivebox")
           .labelStyle(.iconOnly)
           .font(.system(size: 17, weight: .medium))
           .frame(width: HitTarget.minimum, height: HitTarget.minimum)
@@ -54,7 +54,7 @@ struct SpacesSheet: View {
       .glassEffect(.regular.interactive(), in: .circle)
       Spacer()
       VStack(spacing: 2) {
-        Text("Spaces").font(.headline)
+        Text("Spaces", bundle: ArdiaL10n.bundle).font(.headline)
         if case .on(let attention?) = state?.sync {
           Label(attention.message, systemImage: attention.systemImage)
             .font(.caption)
@@ -63,7 +63,7 @@ struct SpacesSheet: View {
         }
       }
       Spacer()
-      Button("Close", systemImage: "xmark") { dismiss() }
+      Button(ArdiaL10n.text("Close"), systemImage: "xmark") { dismiss() }
         .labelStyle(.iconOnly)
         .font(.system(size: 17, weight: .medium))
         .frame(width: HitTarget.minimum, height: HitTarget.minimum)
@@ -81,20 +81,20 @@ struct SpacesSheet: View {
       switch state.sync {
       case .off:
         ContentUnavailableView {
-          Label("Sync With Your Mac", systemImage: "laptopcomputer.and.iphone")
+          Label(ArdiaL10n.text("Sync With Your Mac"), systemImage: "laptopcomputer.and.iphone")
         } description: {
-          Text("See your Mac’s Spaces, pinned tabs and open tabs.")
+          Text("See your Mac’s Spaces, pinned tabs and open tabs.", bundle: ArdiaL10n.bundle)
         } actions: {
-          Button("Set Up Sync") { app.send(.present(.settings(page: "sync"))) }
+          Button(ArdiaL10n.text("Set Up Sync")) { app.send(.present(.settings(page: "sync"))) }
             .buttonStyle(.glassProminent)
             .controlSize(.large)
         }
       case .connecting:
-        ProgressView("Connecting to your Mac…")
+        ProgressView(ArdiaL10n.text("Connecting to your Mac…"))
           .frame(maxHeight: .infinity)
       case .on:
         if state.pages.isEmpty {
-          ContentUnavailableView("No Spaces", systemImage: "square.stack")
+          ContentUnavailableView(ArdiaL10n.text("No Spaces"), systemImage: "square.stack")
         } else {
           TabView(selection: $page) {
             ForEach(state.pages) { space in
@@ -140,7 +140,7 @@ struct SpacePageView: View {
           .font(.title2.weight(.semibold))
           .accessibilityAddTraits(.isHeader)
         if space.isEmpty {
-          ContentUnavailableView("Empty Space", systemImage: "square.dashed")
+          ContentUnavailableView(ArdiaL10n.text("Empty Space"), systemImage: "square.dashed")
             .frame(minHeight: 200)
         }
         if !space.pinned.isEmpty {
@@ -158,7 +158,7 @@ struct SpacePageView: View {
             SpacesSection(title: device.name, symbol: device.kind.systemImage) {
               ForEach(device.shown(expanded: expanded.contains(device.id))) { link in row(link) }
               if device.needsShowAll, !expanded.contains(device.id) {
-                Button("Show All \(device.links.count)") {
+                Button(ArdiaL10n.interpolate("Show All {0}", values: [String(describing: device.links.count)])) {
                   withAnimation(Motion.layout.animation) { _ = expanded.insert(device.id) }
                 }
                 .font(.subheadline.weight(.medium))

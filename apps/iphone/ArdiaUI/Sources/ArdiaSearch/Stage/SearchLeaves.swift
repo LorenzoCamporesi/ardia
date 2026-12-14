@@ -21,7 +21,7 @@ struct SearchCompanion: View {
   var body: some View {
     ZStack(alignment: .bottom) {
       if query.showsIncognitoCaption {
-        Text("You’re browsing Incognito")
+        Text("You’re browsing Incognito", bundle: ArdiaL10n.bundle)
           .font(.system(size: 16, weight: .medium))
           .foregroundStyle(Color(red: 235 / 255, green: 235 / 255, blue: 245 / 255).opacity(0.5))
           .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -129,13 +129,13 @@ struct SearchFieldContent: View {
     HStack(spacing: 0) {
       Group {
         if !query.text.isEmpty {
-          Button("Clear Text", systemImage: "xmark.circle.fill", action: controls.clear)
+          Button(ArdiaL10n.text("Clear Text"), systemImage: "xmark.circle.fill", action: controls.clear)
             .font(.system(size: SearchGeometry.accessoryGlyph))
             .foregroundStyle(accessoryInk)
             .frame(width: HitTarget.minimum, height: HitTarget.minimum)
             .padding(.trailing, SearchGeometry.clearGap)
         } else if showsVoice {
-          Button("Voice Search", systemImage: "mic", action: controls.voice)
+          Button(ArdiaL10n.text("Voice Search"), systemImage: "mic", action: controls.voice)
             .font(.system(size: SearchGeometry.accessoryGlyph))
             .foregroundStyle(accessoryInk)
             .presentationSource(.voice)

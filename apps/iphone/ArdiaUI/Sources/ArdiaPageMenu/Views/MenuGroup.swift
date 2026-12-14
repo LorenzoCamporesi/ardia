@@ -56,7 +56,7 @@ struct MenuRow: View {
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(row.title))
       .accessibilityValue(Text(isOn ? "Blocked \(blocked)" : "Off"))
-      .accessibilityHint(Text("Closes the menu and reloads the page."))
+      .accessibilityHint(Text("Closes the menu and reloads the page.", bundle: ArdiaL10n.bundle))
       .accessibilityAddTraits(.isToggle)
       .accessibilityAction { run(.setBlockers(!isOn)) }
     case .sendToDevices(let devices):

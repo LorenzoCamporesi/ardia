@@ -1,3 +1,4 @@
+import ArdiaDesign
 #if os(iOS)
   import SwiftUI
   import UIKit
@@ -32,7 +33,7 @@
           .foregroundStyle(Color.primary)
           .fixedSize(horizontal: false, vertical: true)
         Button(action: done) {
-          Text("Done")
+          Text("Done", bundle: ArdiaL10n.bundle)
             .font(.headline)
             .frame(maxWidth: .infinity, minHeight: 50)
         }

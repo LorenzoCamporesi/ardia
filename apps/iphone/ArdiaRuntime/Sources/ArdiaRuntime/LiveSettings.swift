@@ -1,3 +1,4 @@
+import ArdiaDesign
 import ArdiaCoreKit
 import ArdiaSettings
 import ArdiaShell
@@ -129,7 +130,7 @@ public final class LiveSettings: SettingsServices {
       isEnabled: coordinator.isEnabled,
       attention: Self.attention(coordinator.health),
       statusText: coordinator.isHeldByLegacyInbox && coordinator.isEnabled
-        ? String(localized: "Sync paused. Ardia will retry pending history changes from before the update.")
+        ? ArdiaL10n.text("Sync paused. Ardia will retry pending history changes from before the update.")
         : Self.status(coordinator.health, pending: coordinator.pending),
       hasOversized: false,
       deviceName: coordinator.deviceName,
@@ -158,16 +159,16 @@ public final class LiveSettings: SettingsServices {
   nonisolated static func status(_ health: SyncHealth, pending: UInt64) -> String {
     switch health {
     case .off: ""
-    case .connecting: String(localized: "Connecting…")
+    case .connecting: ArdiaL10n.text("Connecting…")
     case .ok(let at):
-      if pending > 0 { String(localized: "Waiting to send \(pending) changes") }
-      else if let at { String(localized: "Synced \(Date(unixMilliseconds: at).formatted(.relative(presentation: .named)))") }
-      else { String(localized: "Synced") }
-    case .offline: String(localized: "Waiting for iCloud Drive")
-    case .folderProblem: String(localized: "Ardia can’t find the sync folder.")
-    case .chainMissing: String(localized: "Your Mac hasn’t synced to this folder yet.")
-    case .needsReset: String(localized: "Sync needs to be set up again.")
-    case .pairingLost: String(localized: "Sync was turned off when Ardia updated. Connect again with the code from your Mac.")
+      if pending > 0 { ArdiaL10n.interpolate("Waiting to send {0} changes", values: [String(describing: pending)]) }
+      else if let at { ArdiaL10n.interpolate("Synced {0}", values: [String(describing: Date(unixMilliseconds: at).formatted(.relative(presentation: .named)))]) }
+      else { ArdiaL10n.text("Synced") }
+    case .offline: ArdiaL10n.text("Waiting for iCloud Drive")
+    case .folderProblem: ArdiaL10n.text("Ardia can’t find the sync folder.")
+    case .chainMissing: ArdiaL10n.text("Your Mac hasn’t synced to this folder yet.")
+    case .needsReset: ArdiaL10n.text("Sync needs to be set up again.")
+    case .pairingLost: ArdiaL10n.text("Sync was turned off when Ardia updated. Connect again with the code from your Mac.")
     }
   }
 
@@ -189,12 +190,12 @@ public final class LiveSettings: SettingsServices {
     let selected = Set(selectedLists)
     let builtIn = bundledLists.map { id in
       FilterListRow(
-        id: id, title: Self.title(forList: id), group: String(localized: "Built-in Lists"), isOn: selected.contains(id), isDefault: true,
+        id: id, title: Self.title(forList: id), group: ArdiaL10n.text("Built-in Lists"), isOn: selected.contains(id), isDefault: true,
         rules: ruleCount(id) ?? 0)
     }
     let custom = customLists.entries.map { entry in
       FilterListRow(
-        id: entry.id, title: entry.title, group: String(localized: "Your Lists"), isOn: selected.contains(entry.id), isCustom: true,
+        id: entry.id, title: entry.title, group: ArdiaL10n.text("Your Lists"), isOn: selected.contains(entry.id), isCustom: true,
         rules: ruleCount(entry.id) ?? 0,
         lastUpdated: customLists.updated[entry.id].map { $0.formatted(.relative(presentation: .named)) },
         source: entry.url.absoluteString,

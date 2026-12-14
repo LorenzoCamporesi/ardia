@@ -1,3 +1,4 @@
+import ArdiaDesign
 #if os(iOS)
   import SwiftUI
   import WidgetKit
@@ -19,7 +20,7 @@
       }
       .widgetURL((isVoice ? SystemLink.voiceSearch : SystemLink.search(query: nil)).url(signedWith: key))
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(isVoice ? Text("Voice Search") : Text("Search"))
+      .accessibilityLabel(isVoice ? Text("Voice Search", bundle: ArdiaL10n.bundle) : Text("Search", bundle: ArdiaL10n.bundle))
     }
   }
 
@@ -41,7 +42,7 @@
           Text("Ardia")
             .font(.headline)
             .widgetAccentable()
-          Text("Search the Web")
+          Text("Search the Web", bundle: ArdiaL10n.bundle)
             .font(.caption)
             .lineLimit(2)
             .foregroundStyle(.secondary)
@@ -60,7 +61,7 @@
     }
 
     public var body: some View {
-      Label("Search with Ardia", systemImage: "magnifyingglass")
+      Label(ArdiaL10n.text("Search with Ardia"), systemImage: "magnifyingglass")
         .widgetURL(SystemLink.search(query: nil).url(signedWith: key))
     }
   }

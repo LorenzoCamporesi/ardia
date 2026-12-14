@@ -1,4 +1,5 @@
 #if canImport(AuthenticationServices)
+import ArdiaDesign
 import AuthenticationServices
 import Foundation
 import Observation
@@ -26,7 +27,7 @@ public final class ChatGPTAccount {
   public var model: ChatGPTModel? { connection?.model }
   public var models: [ChatGPTModel] { connection?.models ?? [] }
   public var effort: String? { connection?.effort }
-  public var accountLabel: String? { connection.map { $0.identity.email ?? $0.identity.name ?? String(localized: "ChatGPT account") } }
+  public var accountLabel: String? { connection.map { $0.identity.email ?? $0.identity.name ?? ArdiaL10n.text("ChatGPT account") } }
 
   static var issuer: URL { ChatGPTEndpoints.openAIIssuer }
 
@@ -74,7 +75,7 @@ public final class ChatGPTAccount {
     self.connection = nil
     ChatGPTKeychain.delete(Self.connectionKey)
     if await !revoke(connection) {
-      problem = String(localized: "Disconnected on this iPhone, but OpenAI didn’t confirm it. You can also remove Ardia in ChatGPT’s settings.")
+      problem = ArdiaL10n.text("Disconnected on this iPhone, but OpenAI didn’t confirm it. You can also remove Ardia in ChatGPT’s settings.")
     }
   }
 

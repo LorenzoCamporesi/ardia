@@ -16,9 +16,9 @@ struct DeckCardMenu: View {
 
   var body: some View {
     if let url = tab.webURL {
-      Button("Copy Link", systemImage: "link", action: onCopy)
+      Button(ArdiaL10n.text("Copy Link"), systemImage: "link", action: onCopy)
       ShareLink(item: url) {
-        Label("Share", systemImage: "square.and.arrow.up")
+        Label(ArdiaL10n.text("Share"), systemImage: "square.and.arrow.up")
       }
       if snapshot.syncOn, !tab.isPrivate, !tab.isPinned || snapshot.canUnpin {
         Button(action: onPin) {
@@ -36,12 +36,12 @@ struct DeckCardMenu: View {
             }
           }
         } label: {
-          Label("Move to Space", systemImage: "square.stack")
+          Label(ArdiaL10n.text("Move to Space"), systemImage: "square.stack")
         }
       }
       Divider()
     }
-    Button("Close Tab", systemImage: "xmark", role: .destructive, action: onClose)
+    Button(ArdiaL10n.text("Close Tab"), systemImage: "xmark", role: .destructive, action: onClose)
   }
 }
 

@@ -1,3 +1,4 @@
+import ArdiaDesign
 import ArdiaCoreKit
 import ArdiaWeb
 import Foundation
@@ -161,7 +162,7 @@ public final class LiveLoginVault: LoginVault {
     let context = LAContext()
     context.localizedFallbackTitle = ""
     do {
-      guard try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: String(localized: "Fill your saved password")) else { return false }
+      guard try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: ArdiaL10n.text("Fill your saved password")) else { return false }
       _ = try KeychainItem.loginsKey.read(context: context)
       return true
     } catch KeychainProblem.missing {

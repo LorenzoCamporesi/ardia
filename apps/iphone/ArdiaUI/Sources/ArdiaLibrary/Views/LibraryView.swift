@@ -46,27 +46,27 @@ struct LibraryView: View {
         ToolbarItem(placement: .primaryAction) {
           Menu {
             if section == .downloads {
-              Button("Delete All…", systemImage: "trash", role: .destructive) { confirmingDeleteDownloads = true }
+              Button(ArdiaL10n.text("Delete All…"), systemImage: "trash", role: .destructive) { confirmingDeleteDownloads = true }
                 .disabled(!hasFiles)
             }
-            Button("Clear Browsing Data", systemImage: "trash.circle") {
+            Button(ArdiaL10n.text("Clear Browsing Data"), systemImage: "trash.circle") {
               app.send(.present(.settings(page: "clearData")))
             }
           } label: {
-            Label("More", systemImage: "ellipsis")
+            Label(ArdiaL10n.text("More"), systemImage: "ellipsis")
           }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Done") { dismiss() }
+          Button(ArdiaL10n.text("Done")) { dismiss() }
             .fontWeight(.semibold)
         }
       }
       .onPreferenceChange(LibraryEmptyKey.self) { isEmpty = $0 }
       .onPreferenceChange(LibraryHasFilesKey.self) { hasFiles = $0 }
-      .confirmationDialog("Delete All Downloads?", isPresented: $confirmingDeleteDownloads, titleVisibility: .visible) {
-        Button("Delete All", role: .destructive, action: deleteAllDownloads)
+      .confirmationDialog(ArdiaL10n.text("Delete All Downloads?"), isPresented: $confirmingDeleteDownloads, titleVisibility: .visible) {
+        Button(ArdiaL10n.text("Delete All"), role: .destructive, action: deleteAllDownloads)
       } message: {
-        Text("The files are removed from this iPhone.")
+        Text("The files are removed from this iPhone.", bundle: ArdiaL10n.bundle)
       }
     }
     .onGeometryChange(for: CGFloat.self) { proxy in
@@ -90,9 +90,9 @@ struct LibraryView: View {
 extension LibrarySection {
   var title: String {
     switch self {
-    case .history: String(localized: "History")
-    case .bookmarks: String(localized: "Bookmarks")
-    case .downloads: String(localized: "Downloads")
+    case .history: ArdiaL10n.text("History")
+    case .bookmarks: ArdiaL10n.text("Bookmarks")
+    case .downloads: ArdiaL10n.text("Downloads")
     }
   }
 

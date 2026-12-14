@@ -12,13 +12,13 @@ nonisolated public enum ExternalApp: String, Hashable, Sendable, CaseIterable {
 
   public var name: String {
     switch self {
-    case .phone: String(localized: "Phone")
-    case .mail: String(localized: "Mail")
-    case .messages: String(localized: "Messages")
-    case .faceTime: String(localized: "FaceTime")
-    case .maps: String(localized: "Maps")
-    case .appStore: String(localized: "App Store")
-    case .other: String(localized: "Another App")
+    case .phone: ArdiaL10n.text("Phone")
+    case .mail: ArdiaL10n.text("Mail")
+    case .messages: ArdiaL10n.text("Messages")
+    case .faceTime: ArdiaL10n.text("FaceTime")
+    case .maps: ArdiaL10n.text("Maps")
+    case .appStore: ArdiaL10n.text("App Store")
+    case .other: ArdiaL10n.text("Another App")
     }
   }
 }

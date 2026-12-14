@@ -20,10 +20,10 @@ struct AppearancePage: View {
         AppearancePreview(look: SpaceLook(preset: color ?? .plum), style: style, clarity: clarity, matchesPage: services.bool(.barMatchesPage))
           .padding(.vertical, 4)
       }
-      Section(String(localized: "Color")) {
+      Section(ArdiaL10n.text("Color")) {
         SwatchGrid(selected: color) { services.set(.color, to: .text($0.rawValue)) }
         if services.offers.sync {
-          Toggle(String(localized: "Match My Mac"), isOn: Binding(get: { services.value(.color) == .unset }, set: { on in
+          Toggle(ArdiaL10n.text("Match My Mac"), isOn: Binding(get: { services.value(.color) == .unset }, set: { on in
             services.set(.color, to: on ? .unset : .text((color ?? .plum).rawValue))
           }))
         }
@@ -31,29 +31,29 @@ struct AppearancePage: View {
       Section {
         StylePictures(selected: style, look: SpaceLook(preset: color ?? .plum)) { services.setChoice(.interfaceStyle, $0) }
       } header: {
-        Text("Interface Style")
+        Text("Interface Style", bundle: ArdiaL10n.bundle)
       } footer: {
-        if reduceTransparency { Text("Reduce Transparency makes the bar opaque.") }
+        if reduceTransparency { Text("Reduce Transparency makes the bar opaque.", bundle: ArdiaL10n.bundle) }
       }
       if style == .glass {
         Section {
           ClaritySlider(stored: storedClarity, draft: $clarityDraft) { services.set(.glassClarity, to: .number($0.value)) }
             .disabled(reduceTransparency)
         } header: {
-          Text("Glass")
+          Text("Glass", bundle: ArdiaL10n.bundle)
         }
       }
       Section {
-        Toggle(String(localized: "Match Bar to Page"), isOn: services.binding(.barMatchesPage))
-        Picker(String(localized: "Bar Tint"), selection: services.choiceBinding(.barTint, as: BarTint.self)) {
+        Toggle(ArdiaL10n.text("Match Bar to Page"), isOn: services.binding(.barMatchesPage))
+        Picker(ArdiaL10n.text("Bar Tint"), selection: services.choiceBinding(.barTint, as: BarTint.self)) {
           ForEach(BarTint.allCases) { Text($0.title).tag($0) }
         }
         .pickerStyle(.menu)
         .tint(.secondary)
-        Toggle(String(localized: "Tint New Tab Menu"), isOn: services.binding(.tintNewTabMenu))
+        Toggle(ArdiaL10n.text("Tint New Tab Menu"), isOn: services.binding(.tintNewTabMenu))
       }
       Section {
-        Picker(String(localized: "Light or Dark"), selection: Binding(
+        Picker(ArdiaL10n.text("Light or Dark"), selection: Binding(
           get: { SchemeChoice.shown(services.choice(.schemeChoice, as: SchemeChoice.self), syncs: services.offers.sync) },
           set: { services.setChoice(.schemeChoice, $0) }
         )) {
@@ -62,12 +62,12 @@ struct AppearancePage: View {
         .pickerStyle(.inline)
         .labelsHidden()
       } header: {
-        Text("Light or Dark")
+        Text("Light or Dark", bundle: ArdiaL10n.bundle)
       }
       if services.offers.appIcons {
         Section {
           NavigationLink(value: SettingsPage.appIcon) {
-            LabeledContent(String(localized: "App Icon"), value: services.appIcon.summary)
+            LabeledContent(ArdiaL10n.text("App Icon"), value: services.appIcon.summary)
           }
         }
       }
@@ -85,7 +85,7 @@ struct ClaritySlider: View {
     let shown = draft ?? stored
     VStack(spacing: Spacing.tight) {
       HStack {
-        Text("Clarity")
+        Text("Clarity", bundle: ArdiaL10n.bundle)
         Spacer(minLength: Spacing.small)
         Text(shown.title())
           .foregroundStyle(.secondary)
@@ -93,7 +93,7 @@ struct ClaritySlider: View {
       }
       .accessibilityHidden(true)
       Slider(value: Binding(get: { shown.value }, set: { draft = GlassClarity($0) })) {
-        Text("Glass Clarity")
+        Text("Glass Clarity", bundle: ArdiaL10n.bundle)
       } onEditingChanged: { editing in
         if !editing { settle() }
       }
@@ -106,9 +106,9 @@ struct ClaritySlider: View {
         }
       }
       HStack {
-        Text("Frosted")
+        Text("Frosted", bundle: ArdiaL10n.bundle)
         Spacer(minLength: Spacing.small)
-        Text("Clear")
+        Text("Clear", bundle: ArdiaL10n.bundle)
       }
       .font(.footnote)
       .foregroundStyle(.secondary)
@@ -281,9 +281,9 @@ struct AppearancePreview: View {
   }
 
   private var label: String {
-    var parts = [String(localized: "Preview"), style.title]
-    if style == .glass { parts.append(String(localized: "Clarity \(clarity.title())")) }
-    parts.append(matchesPage ? String(localized: "Match Bar to Page on") : String(localized: "Match Bar to Page off"))
+    var parts = [ArdiaL10n.text("Preview"), style.title]
+    if style == .glass { parts.append(ArdiaL10n.interpolate("Clarity {0}", values: [String(describing: clarity.title())])) }
+    parts.append(matchesPage ? ArdiaL10n.text("Match Bar to Page on") : ArdiaL10n.text("Match Bar to Page off"))
     return parts.joined(separator: ", ")
   }
 }
@@ -348,7 +348,7 @@ struct AppIconPage: View {
     let columns = dynamicTypeSize.isAccessibilitySize ? 2 : 4
     Form {
       Section {
-        Picker(String(localized: "Style"), selection: Binding(get: { shownStyle }, set: { style = $0 })) {
+        Picker(ArdiaL10n.text("Style"), selection: Binding(get: { shownStyle }, set: { style = $0 })) {
           ForEach(AppIcon.Style.allCases) { Text($0.title).tag($0) }
         }
         .pickerStyle(.segmented)

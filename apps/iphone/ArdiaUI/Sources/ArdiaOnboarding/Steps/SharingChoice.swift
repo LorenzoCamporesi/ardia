@@ -9,7 +9,7 @@ struct SharingChoice: View {
       Toggle(isOn: controller.binding(for: .telemetrySharing)) {
         HStack(spacing: Spacing.small) {
           SettingsIconTile(systemImage: "checkmark.shield", tint: SettingsTint.neutral)
-          Text("Share anonymous usage stats")
+          Text("Share anonymous usage stats", bundle: ArdiaL10n.bundle)
             .font(.body)
         }
       }
@@ -17,7 +17,7 @@ struct SharingChoice: View {
       .padding(.horizontal, OnboardingLayout.rowInset)
       .frame(minHeight: OnboardingLayout.browserStepHeight)
       .background(OnboardingInk.groupFill.style, in: .rect(cornerRadius: Radius.card, style: .continuous))
-      Text("Off unless you turn it on. Change it any time in Settings.")
+      Text("Off unless you turn it on. Change it any time in Settings.", bundle: ArdiaL10n.bundle)
         .font(.footnote)
         .multilineTextAlignment(.center)
         .foregroundStyle(OnboardingInk.subtitle.style)

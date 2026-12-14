@@ -12,7 +12,7 @@ struct LinkBubble: View {
         LinearGradient(colors: Self.strip, startPoint: .topLeading, endPoint: .bottomTrailing)
           .frame(height: LinkBubbleLayout.stripHeight)
         VStack(alignment: .leading, spacing: 2) {
-          Text("The best tapas in Lisbon")
+          Text("The best tapas in Lisbon", bundle: ArdiaL10n.bundle)
             .font(.subheadline.bold())
             .lineLimit(1)
           Text("timeout.com")

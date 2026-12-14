@@ -70,11 +70,11 @@ struct LinkMenu<Extra: View>: ViewModifier {
       .draggableLink(link)
       .contextMenu {
         if let open {
-          Button("Open", systemImage: "arrow.up.forward.square", action: open)
+          Button(ArdiaL10n.text("Open"), systemImage: "arrow.up.forward.square", action: open)
         }
-        Button("Copy Link", systemImage: "link") { LibraryPasteboard.copy(url, app: app) }
+        Button(ArdiaL10n.text("Copy Link"), systemImage: "link") { LibraryPasteboard.copy(url, app: app) }
         if let link {
-          ShareLink(item: link) { Label("Share", systemImage: "square.and.arrow.up") }
+          ShareLink(item: link) { Label(ArdiaL10n.text("Share"), systemImage: "square.and.arrow.up") }
         }
         extra
       } preview: {

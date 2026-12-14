@@ -117,7 +117,7 @@ final class DownloadContinuation {
   }
 
   static func title(_ item: DownloadCenter.Item) -> String {
-    item.isPrivate || item.name == DownloadName.fallback ? String(localized: "Downloading") : item.name
+    item.isPrivate || item.name == DownloadName.fallback ? ArdiaL10n.text("Downloading") : item.name
   }
 
   static func subtitle(_ item: DownloadCenter.Item) -> String {

@@ -30,7 +30,7 @@ struct PagePlaceholder: View {
     .ignoresSafeArea()
     .allowsHitTesting(false)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(String(localized: "Loading \(page.title.isEmpty ? page.barHost : page.title)"))
+    .accessibilityLabel(ArdiaL10n.interpolate("Loading {0}", values: [String(describing: page.title.isEmpty ? page.barHost : page.title)]))
   }
 
   private var themed: RGB? {

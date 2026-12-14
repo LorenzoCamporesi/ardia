@@ -9,10 +9,10 @@ struct SiteSettingsRootPage: View {
 
   var body: some View {
     Form {
-      Section(String(localized: "Content Blocking")) {
-        Toggle(String(localized: "Block Ads"), isOn: services.binding(.blockingAds))
-        Toggle(String(localized: "Block Trackers"), isOn: services.binding(.blockingTrackers))
-        Toggle(String(localized: "Block Cookie Banners"), isOn: services.binding(.blockingCookieBanners))
+      Section(ArdiaL10n.text("Content Blocking")) {
+        Toggle(ArdiaL10n.text("Block Ads"), isOn: services.binding(.blockingAds))
+        Toggle(ArdiaL10n.text("Block Trackers"), isOn: services.binding(.blockingTrackers))
+        Toggle(ArdiaL10n.text("Block Cookie Banners"), isOn: services.binding(.blockingCookieBanners))
         NavigationLink(value: SettingsPage.filterLists) {
           LabeledContent(SettingsPage.filterLists.title, value: services.filterLists.filter(\.isOn).count.formatted())
         }
@@ -20,21 +20,21 @@ struct SiteSettingsRootPage: View {
           LabeledContent(SettingsPage.trustedSites.title, value: SettingsCopy.trustedValue(services.trustedHosts))
         }
       }
-      Section(String(localized: "Browsing")) {
-        Picker(String(localized: "Night Shade"), selection: services.choiceBinding(.nightShade, as: NightShadeMode.self)) {
+      Section(ArdiaL10n.text("Browsing")) {
+        Picker(ArdiaL10n.text("Night Shade"), selection: services.choiceBinding(.nightShade, as: NightShadeMode.self)) {
           ForEach(NightShadeMode.allCases) { Text($0.title).tag($0) }
         }
         .pickerStyle(.menu)
         .tint(.secondary)
-        Picker(String(localized: "Swipe to Navigate"), selection: services.choiceBinding(.swipeNavigation, as: SwipeNavigation.self)) {
+        Picker(ArdiaL10n.text("Swipe to Navigate"), selection: services.choiceBinding(.swipeNavigation, as: SwipeNavigation.self)) {
           ForEach(SwipeNavigation.allCases) { Text($0.title).tag($0) }
         }
         .pickerStyle(.menu)
         .tint(.secondary)
-        Toggle(String(localized: "Collapse Bottom Bar"), isOn: services.binding(.collapseBottomBar))
+        Toggle(ArdiaL10n.text("Collapse Bottom Bar"), isOn: services.binding(.collapseBottomBar))
       }
       if !services.sitePermissions.isEmpty {
-        Section(String(localized: "Permissions")) {
+        Section(ArdiaL10n.text("Permissions")) {
           ForEach(services.sitePermissions) { row in
             Button { revoking = row } label: {
               HStack(spacing: Spacing.small) {
@@ -51,7 +51,7 @@ struct SiteSettingsRootPage: View {
             .tint(.primary)
             .foregroundStyle(.primary)
             .swipeActions {
-              Button(String(localized: "Revoke"), role: .destructive) { actions.run(.revoke(host: row.host, kind: nil)) }
+              Button(ArdiaL10n.text("Revoke"), role: .destructive) { actions.run(.revoke(host: row.host, kind: nil)) }
             }
           }
         }
@@ -60,13 +60,13 @@ struct SiteSettingsRootPage: View {
     .settingsChrome(SettingsPage.siteSettings.title)
     .confirmationDialog(revoking?.host ?? "", isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } }), titleVisibility: .visible, presenting: revoking) { row in
       ForEach(row.kinds, id: \.self) { kind in
-        Button(String(localized: "Revoke \(SettingsCopy.permissionSummary([kind]))"), role: .destructive) { actions.run(.revoke(host: row.host, kind: kind)) }
+        Button(ArdiaL10n.interpolate("Revoke {0}", values: [String(describing: SettingsCopy.permissionSummary([kind]))]), role: .destructive) { actions.run(.revoke(host: row.host, kind: kind)) }
       }
       if row.kinds.count > 1 {
-        Button(String(localized: "Revoke All"), role: .destructive) { actions.run(.revoke(host: row.host, kind: nil)) }
+        Button(ArdiaL10n.text("Revoke All"), role: .destructive) { actions.run(.revoke(host: row.host, kind: nil)) }
       }
     } message: { row in
-      Text("Allowed: \(SettingsCopy.permissionSummary(row.kinds))")
+      Text(ArdiaL10n.interpolate("Allowed: {0}", values: [String(describing: SettingsCopy.permissionSummary(row.kinds))]))
     }
   }
 }
@@ -87,9 +87,9 @@ struct FilterListsPage: View {
     Form {
       SettingsHeroView(title: SettingsPage.filterLists.title, subtitle: StatusLine(SettingsCopy.filterSummary(services.filterLists)), systemImage: "shield.lefthalf.filled", tint: SettingsTint.teal) { EmptyView() }
       Section {
-        BusyButton(title: String(localized: "Update Now"), busyTitle: String(localized: "Updating Lists…"), isBusy: services.isBusy.contains(.updatingLists)) { actions.run(.updateLists) }
+        BusyButton(title: ArdiaL10n.text("Update Now"), busyTitle: ArdiaL10n.text("Updating Lists…"), isBusy: services.isBusy.contains(.updatingLists)) { actions.run(.updateLists) }
       } footer: {
-        Text("Lists you add update when you tap Update Now.")
+        Text("Lists you add update when you tap Update Now.", bundle: ArdiaL10n.bundle)
       }
       ForEach(groups, id: \.self) { group in
         Section(group) {
@@ -103,17 +103,17 @@ struct FilterListsPage: View {
         }
       }
       Section {
-        Button(String(localized: "Add a List…")) { adding = true }
+        Button(ArdiaL10n.text("Add a List…")) { adding = true }
         NavigationLink(value: SettingsPage.myFilters) {
-          LabeledContent(String(localized: "My Filters"), value: SettingsCopy.myFiltersValue(services.myFilters))
+          LabeledContent(ArdiaL10n.text("My Filters"), value: SettingsCopy.myFiltersValue(services.myFilters))
         }
-        Button(String(localized: "Restore Defaults…"), role: .destructive) { restoring = true }
+        Button(ArdiaL10n.text("Restore Defaults…"), role: .destructive) { restoring = true }
       }
     }
     .settingsChrome(SettingsPage.filterLists.title, hero: true)
     .refreshable { _ = await actions.runAndWait(.updateLists) }
-    .confirmationDialog(String(localized: "Restore Default Filter Lists?"), isPresented: $restoring, titleVisibility: .visible) {
-      Button(String(localized: "Restore Defaults"), role: .destructive) { actions.run(.restoreDefaultLists) }
+    .confirmationDialog(ArdiaL10n.text("Restore Default Filter Lists?"), isPresented: $restoring, titleVisibility: .visible) {
+      Button(ArdiaL10n.text("Restore Defaults"), role: .destructive) { actions.run(.restoreDefaultLists) }
     } message: {
       Text(SettingsCopy.restoreListsMessage(customCount: services.filterLists.filter(\.isCustom).count))
     }
@@ -122,9 +122,9 @@ struct FilterListsPage: View {
 
   private func facts(_ list: FilterListRow) -> String {
     switch list.status {
-    case .updating: String(localized: "Updating…")
+    case .updating: ArdiaL10n.text("Updating…")
     case .failed(let reason): reason
-    case .ready: list.rules == 1 ? String(localized: "1 rule") : String(localized: "\(list.rules.formatted()) rules")
+    case .ready: list.rules == 1 ? ArdiaL10n.text("1 rule") : ArdiaL10n.interpolate("{0} rules", values: [String(describing: list.rules.formatted())])
     }
   }
 }
@@ -146,7 +146,7 @@ struct AddListSheet: View {
     NavigationStack {
       Form {
         Section {
-          TextField(String(localized: "List Address"), text: $address, prompt: Text(verbatim: "https://example.com/filters.txt"))
+          TextField(ArdiaL10n.text("List Address"), text: $address, prompt: Text(verbatim: "https://example.com/filters.txt"))
             .keyboardType(.URL)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -159,19 +159,19 @@ struct AddListSheet: View {
           footer
         }
       }
-      .navigationTitle(String(localized: "Add a List"))
+      .navigationTitle(ArdiaL10n.text("Add a List"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "Cancel")) { dismiss() }
+          Button(ArdiaL10n.text("Cancel")) { dismiss() }
             .disabled(isAdding)
         }
         ToolbarItem(placement: .confirmationAction) {
           if isAdding {
             ProgressView()
-              .accessibilityLabel(String(localized: "Adding List"))
+              .accessibilityLabel(ArdiaL10n.text("Adding List"))
           } else {
-            Button(String(localized: "Add"), action: add)
+            Button(ArdiaL10n.text("Add"), action: add)
               .disabled(!canAdd)
           }
         }
@@ -189,7 +189,7 @@ struct AddListSheet: View {
     } else if let problem {
       Text(problem)
     } else {
-      Text("Adblock Plus or uBlock Origin format.")
+      Text("Adblock Plus or uBlock Origin format.", bundle: ArdiaL10n.bundle)
     }
   }
 
@@ -222,38 +222,38 @@ struct FilterListPage: View {
       if let list = services.filterLists.first(where: { $0.id == id }) {
         Form {
           Section {
-            Toggle(String(localized: "Use This List"), isOn: Binding(get: { list.isOn }, set: { actions.run(.setList(id: list.id, on: $0)) }))
+            Toggle(ArdiaL10n.text("Use This List"), isOn: Binding(get: { list.isOn }, set: { actions.run(.setList(id: list.id, on: $0)) }))
           } footer: {
-            if list.isDefault { Text("On by default in uBlock Origin.") }
+            if list.isDefault { Text("On by default in uBlock Origin.", bundle: ArdiaL10n.bundle) }
           }
           if case .failed(let reason) = list.status {
             Section {
               Label(reason, systemImage: "exclamationmark.triangle.fill")
-              Button(String(localized: "Try Again")) { actions.run(.updateLists) }
+              Button(ArdiaL10n.text("Try Again")) { actions.run(.updateLists) }
             }
           }
           Section {
-            LabeledContent(String(localized: "Last Updated"), value: list.lastUpdated ?? String(localized: "Never"))
-            LabeledContent(String(localized: "Rules"), value: list.rules.formatted())
-            if list.skipped > 0 { LabeledContent(String(localized: "Skipped"), value: list.skipped.formatted()) }
+            LabeledContent(ArdiaL10n.text("Last Updated"), value: list.lastUpdated ?? ArdiaL10n.text("Never"))
+            LabeledContent(ArdiaL10n.text("Rules"), value: list.rules.formatted())
+            if list.skipped > 0 { LabeledContent(ArdiaL10n.text("Skipped"), value: list.skipped.formatted()) }
           } footer: {
-            if list.skipped > 0 { Text("Some rules need features Safari can’t run.") }
+            if list.skipped > 0 { Text("Some rules need features Safari can’t run.", bundle: ArdiaL10n.bundle) }
           }
-          Section(String(localized: "Source")) {
+          Section(ArdiaL10n.text("Source")) {
             Text(list.source).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
           }
           if list.isCustom {
             Section {
-              Button(String(localized: "Remove List…"), role: .destructive) { removing = true }
+              Button(ArdiaL10n.text("Remove List…"), role: .destructive) { removing = true }
             }
           }
         }
         .settingsChrome(list.title)
-        .confirmationDialog(String(localized: "Remove This List?"), isPresented: $removing, titleVisibility: .visible) {
-          Button(String(localized: "Remove List"), role: .destructive) { actions.run(.removeList(id: list.id)) }
+        .confirmationDialog(ArdiaL10n.text("Remove This List?"), isPresented: $removing, titleVisibility: .visible) {
+          Button(ArdiaL10n.text("Remove List"), role: .destructive) { actions.run(.removeList(id: list.id)) }
         }
       } else {
-        ContentUnavailableView(String(localized: "List Removed"), systemImage: "list.bullet")
+        ContentUnavailableView(ArdiaL10n.text("List Removed"), systemImage: "list.bullet")
       }
     }
   }
@@ -266,7 +266,7 @@ struct TrustedSitesPage: View {
   var body: some View {
     Group {
       if services.trustedHosts.isEmpty {
-        ContentUnavailableView(String(localized: "No Trusted Sites"), systemImage: "checkmark.shield", description: Text("Turn off content blockers for a site from its page menu."))
+        ContentUnavailableView(ArdiaL10n.text("No Trusted Sites"), systemImage: "checkmark.shield", description: Text("Turn off content blockers for a site from its page menu.", bundle: ArdiaL10n.bundle))
           .background(Color(.systemGroupedBackground))
       } else {
         Form {
@@ -310,16 +310,16 @@ struct MyFiltersPage: View {
           }
       }
       Section {
-        Link(String(localized: "Filter Syntax"), destination: URL(string: "https://github.com/gorhill/uBlock/wiki/Static-filter-syntax")!)
+        Link(ArdiaL10n.text("Filter Syntax"), destination: URL(string: "https://github.com/gorhill/uBlock/wiki/Static-filter-syntax")!)
       }
     }
     .settingsChrome(SettingsPage.myFilters.title)
     .navigationBarBackButtonHidden(changed)
     .toolbar {
       if changed {
-        ToolbarItem(placement: .cancellationAction) { Button(String(localized: "Revert")) { draft = nil } }
+        ToolbarItem(placement: .cancellationAction) { Button(ArdiaL10n.text("Revert")) { draft = nil } }
         ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: "Apply")) {
+          Button(ArdiaL10n.text("Apply")) {
             actions.run(.setMyFilters(draft ?? ""))
             draft = nil
           }
@@ -343,32 +343,32 @@ struct ClearDataPage: View {
     let effective = choice.effective(for: range)
     Form {
       Section {
-        Picker(String(localized: "Time Range"), selection: $range) {
+        Picker(ArdiaL10n.text("Time Range"), selection: $range) {
           ForEach(ClearRange.allCases) { Text($0.title).tag($0) }
         }
         .pickerStyle(.menu)
         .tint(.secondary)
       }
       Section {
-        Toggle(String(localized: "History"), isOn: $choice.history)
-        Toggle(String(localized: "Cache"), isOn: $choice.cache)
-        Toggle(String(localized: "Cookies and Site Data"), isOn: $choice.cookies)
-        if range == .allTime { Toggle(String(localized: "Archived Tabs"), isOn: $choice.archive) }
+        Toggle(ArdiaL10n.text("History"), isOn: $choice.history)
+        Toggle(ArdiaL10n.text("Cache"), isOn: $choice.cache)
+        Toggle(ArdiaL10n.text("Cookies and Site Data"), isOn: $choice.cookies)
+        if range == .allTime { Toggle(ArdiaL10n.text("Archived Tabs"), isOn: $choice.archive) }
       } header: {
-        Text("Clear")
+        Text("Clear", bundle: ArdiaL10n.bundle)
       } footer: {
         Text(ClearDataCopy.footer(choice, range: range, syncs: services.sync.isEnabled))
           .contentTransition(.opacity)
           .animation(Motion.fade, value: choice)
       }
       Section {
-        BusyButton(title: String(localized: "Clear Data…"), busyTitle: nil, isBusy: services.isBusy.contains(.clearing), role: .destructive) { confirming = true }
+        BusyButton(title: ArdiaL10n.text("Clear Data…"), busyTitle: nil, isBusy: services.isBusy.contains(.clearing), role: .destructive) { confirming = true }
           .disabled(effective.isEmpty)
       }
     }
     .settingsChrome(SettingsPage.clearData.title)
     .confirmationDialog(ClearDataCopy.title(choice, range: range), isPresented: $confirming, titleVisibility: .visible) {
-      Button(String(localized: "Clear Data"), role: .destructive) {
+      Button(ArdiaL10n.text("Clear Data"), role: .destructive) {
         Task {
           if await actions.runAndWait(.clearData(effective, range)) {
             _ = haptics?.play(.success)

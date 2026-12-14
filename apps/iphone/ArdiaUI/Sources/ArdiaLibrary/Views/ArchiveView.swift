@@ -16,7 +16,7 @@ struct ArchiveView: View {
   var body: some View {
     NavigationStack {
       content
-        .navigationTitle("Archive")
+        .navigationTitle(ArdiaL10n.text("Archive"))
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search Archive")
         .environment(\.editMode, $editMode)
@@ -38,26 +38,26 @@ struct ArchiveView: View {
                   }
                 }
               } label: {
-                Label("Archive Inactive Tabs", systemImage: "archivebox")
+                Label(ArdiaL10n.text("Archive Inactive Tabs"), systemImage: "archivebox")
               }
               .pickerStyle(.menu)
               Divider()
-              Button("Delete All…", systemImage: "trash", role: .destructive) { confirmingDeleteAll = true }
+              Button(ArdiaL10n.text("Delete All…"), systemImage: "trash", role: .destructive) { confirmingDeleteAll = true }
                 .disabled(items?.isEmpty ?? true)
             } label: {
-              Label("More", systemImage: "ellipsis")
+              Label(ArdiaL10n.text("More"), systemImage: "ellipsis")
             }
           }
           ToolbarItem(placement: .confirmationAction) {
-            Button("Done") { dismiss() }
+            Button(ArdiaL10n.text("Done")) { dismiss() }
               .fontWeight(.semibold)
           }
 
         }
-        .confirmationDialog("Delete All Archived Tabs?", isPresented: $confirmingDeleteAll, titleVisibility: .visible) {
-          Button("Delete All", role: .destructive, action: deleteAll)
+        .confirmationDialog(ArdiaL10n.text("Delete All Archived Tabs?"), isPresented: $confirmingDeleteAll, titleVisibility: .visible) {
+          Button(ArdiaL10n.text("Delete All"), role: .destructive, action: deleteAll)
         } message: {
-          Text("This can’t be undone.")
+          Text("This can’t be undone.", bundle: ArdiaL10n.bundle)
         }
     }
     .presentationDetents(items?.isEmpty == true && query.isEmpty ? [.medium] : [.large])
@@ -72,7 +72,7 @@ struct ArchiveView: View {
         if searching {
           ContentUnavailableView.search(text: query)
         } else {
-          ContentUnavailableView("No Archived Tabs", systemImage: "archivebox")
+          ContentUnavailableView(ArdiaL10n.text("No Archived Tabs"), systemImage: "archivebox")
         }
       } else {
         List {
@@ -137,10 +137,10 @@ struct ArchiveRow: View {
       }
     }
     .tint(.primary)
-    .accessibilityHint("Reopens the tab.")
+    .accessibilityHint(ArdiaL10n.text("Reopens the tab."))
     .linkMenu(title: tab.displayTitle, url: tab.url, host: tab.host, open: onOpen) {
       Divider()
-      Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
+      Button(ArdiaL10n.text("Delete"), systemImage: "trash", role: .destructive, action: onDelete)
     }
   }
 }

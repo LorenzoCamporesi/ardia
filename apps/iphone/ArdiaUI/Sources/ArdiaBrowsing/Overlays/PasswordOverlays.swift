@@ -37,7 +37,7 @@ struct PasswordSaveBanner: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         Button { answer(nil) } label: {
-          Label(String(localized: "Not Now"), systemImage: "xmark")
+          Label(ArdiaL10n.text("Not Now"), systemImage: "xmark")
             .labelStyle(.iconOnly)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.secondary)
@@ -130,7 +130,7 @@ struct PasswordFillPill: View {
           Section(offer.origin.host) {
             ForEach(offer.logins.prefix(LoginOffer.menuRows)) { login in
               Button { fill(login) } label: {
-                Text(login.username.isEmpty ? String(localized: "No Username") : login.username)
+                Text(login.username.isEmpty ? ArdiaL10n.text("No Username") : login.username)
                 if !login.profile.isEmpty { Text(login.profile) }
               }
             }
@@ -144,7 +144,7 @@ struct PasswordFillPill: View {
     .offset(y: offset.value)
     .opacity(1 - min(max(offset.value / OverlayMetrics.pillExit, 0), 1))
     .simultaneousGesture(swipeDown)
-    .accessibilityAction(named: String(localized: "Not Now"), dismiss)
+    .accessibilityAction(named: ArdiaL10n.text("Not Now"), dismiss)
   }
 
   private var label: some View {

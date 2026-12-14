@@ -1,3 +1,4 @@
+import ArdiaDesign
 #if os(iOS)
   import AppIntents
   import SwiftUI
@@ -47,7 +48,7 @@
     }
 
     private var caption: Text? {
-      if isStale { return Text("Open Ardia to see its progress") }
+      if isStale { return Text("Open Ardia to see its progress", bundle: ArdiaL10n.bundle) }
       return Text(verbatim: state.progressText)
     }
 
@@ -65,10 +66,10 @@
             }
           }
           Button(intent: CancelDownloadIntent(downloadID: attributes.downloadID)) {
-            Text("Cancel")
+            Text("Cancel", bundle: ArdiaL10n.bundle)
           }
           .buttonStyle(.bordered)
-          .accessibilityLabel(Text("Cancel Download \(attributes.title)"))
+          .accessibilityLabel(Text(ArdiaL10n.interpolate("Cancel Download {0}", values: [String(describing: attributes.title)])))
         }
       }
     }

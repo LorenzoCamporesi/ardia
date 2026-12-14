@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public enum TalkToMeDownload: Equatable, Sendable {
@@ -10,16 +11,16 @@ nonisolated public enum TalkToMeDownload: Equatable, Sendable {
 
 nonisolated public enum TalkToMeCopy {
   public static func footer(isOn: Bool, download: TalkToMeDownload) -> String {
-    var parts = [String(localized: "When an answer is done, the bar at its end plays it out loud, or hold your iPhone to your ear to listen. Phonon, an on-device voice, speaks it on this iPhone, and nothing you hear leaves it.")]
+    var parts = [ArdiaL10n.text("When an answer is done, the bar at its end plays it out loud, or hold your iPhone to your ear to listen. Phonon, an on-device voice, speaks it on this iPhone, and nothing you hear leaves it.")]
     switch download {
     case .ready:
       break
     case .absent(let bytes?) where !isOn:
-      parts.append(String(localized: "Turning it on downloads the voice (\(size(bytes)))."))
+      parts.append(ArdiaL10n.interpolate("Turning it on downloads the voice ({0}).", values: [String(describing: size(bytes))]))
     default:
-      if !isOn { parts.append(String(localized: "Turning it on downloads the voice.")) }
+      if !isOn { parts.append(ArdiaL10n.text("Turning it on downloads the voice.")) }
     }
-    parts.append(String(localized: "English only for now: answers in other languages aren’t read aloud."))
+    parts.append(ArdiaL10n.text("English only for now: answers in other languages aren’t read aloud."))
     return parts.joined(separator: " ")
   }
 

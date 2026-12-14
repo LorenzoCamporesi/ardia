@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public enum PageRequestKind: Hashable, Sendable {
@@ -37,9 +38,9 @@ nonisolated public struct PageRequestCopy: Hashable, Sendable {
 
   public static func make(_ kind: PageRequestKind, host: String) -> PageRequestCopy {
     let host = clean(host, limit: longestTitleHost)
-    let pageTitle = host.isEmpty ? String(localized: "This Page Says") : host
-    let cancel = String(localized: "Cancel")
-    let ok = String(localized: "OK")
+    let pageTitle = host.isEmpty ? ArdiaL10n.text("This Page Says") : host
+    let cancel = ArdiaL10n.text("Cancel")
+    let ok = ArdiaL10n.text("OK")
     switch kind {
     case .alert(let message):
       return PageRequestCopy(title: pageTitle, message: clean(message), field: nil, cancel: nil, confirm: ok)
@@ -52,35 +53,35 @@ nonisolated public struct PageRequestCopy: Hashable, Sendable {
     case .openExternal(let url, let app):
       let detail = app == .phone ? clean(url.absoluteString.replacingOccurrences(of: "tel:", with: ""), limit: 64) : nil
       return PageRequestCopy(
-        title: String(localized: "Open in “\(app.name)”?"), message: detail, field: nil, cancel: cancel, confirm: String(localized: "Open")
+        title: ArdiaL10n.interpolate("Open in “{0}”?", values: [String(describing: app.name)]), message: detail, field: nil, cancel: cancel, confirm: ArdiaL10n.text("Open")
       )
     case .httpAuthentication(let realm, let isProxy, let failedBefore, let isSecure):
-      let title = isProxy ? String(localized: "Proxy Sign In") : String(localized: "Sign In to “\(host)”")
+      let title = isProxy ? ArdiaL10n.text("Proxy Sign In") : ArdiaL10n.interpolate("Sign In to “{0}”", values: [String(describing: host)])
       let message: String
       if failedBefore {
-        message = String(localized: "The user name or password you entered isn’t correct. Try again.")
+        message = ArdiaL10n.text("The user name or password you entered isn’t correct. Try again.")
       } else if !isSecure {
-        message = String(localized: "Your password will be sent unencrypted.")
+        message = ArdiaL10n.text("Your password will be sent unencrypted.")
       } else {
-        message = String(localized: "Your login information will be sent securely to “\(clean(realm ?? host, limit: 120))”.")
+        message = ArdiaL10n.interpolate("Your login information will be sent securely to “{0}”.", values: [String(describing: clean(realm ?? host, limit: 120))])
       }
-      return PageRequestCopy(title: title, message: message, field: .credentials, cancel: cancel, confirm: String(localized: "Sign In"))
+      return PageRequestCopy(title: title, message: message, field: .credentials, cancel: cancel, confirm: ArdiaL10n.text("Sign In"))
     case .capture(let camera, let microphone):
       let title: String = switch (camera, microphone) {
-      case (true, true): String(localized: "“\(host)” Would Like to Access the Camera and Microphone")
-      case (true, false): String(localized: "“\(host)” Would Like to Access the Camera")
-      default: String(localized: "“\(host)” Would Like to Access the Microphone")
+      case (true, true): ArdiaL10n.interpolate("“{0}” Would Like to Access the Camera and Microphone", values: [String(describing: host)])
+      case (true, false): ArdiaL10n.interpolate("“{0}” Would Like to Access the Camera", values: [String(describing: host)])
+      default: ArdiaL10n.interpolate("“{0}” Would Like to Access the Microphone", values: [String(describing: host)])
       }
-      return PageRequestCopy(title: title, message: nil, field: nil, cancel: String(localized: "Don’t Allow"), confirm: String(localized: "Allow"))
+      return PageRequestCopy(title: title, message: nil, field: nil, cancel: ArdiaL10n.text("Don’t Allow"), confirm: ArdiaL10n.text("Allow"))
     case .location:
       return PageRequestCopy(
-        title: String(localized: "“\(host)” Would Like to Use Your Current Location"), message: nil, field: nil,
-        cancel: String(localized: "Don’t Allow"), confirm: String(localized: "Allow")
+        title: ArdiaL10n.interpolate("“{0}” Would Like to Use Your Current Location", values: [String(describing: host)]), message: nil, field: nil,
+        cancel: ArdiaL10n.text("Don’t Allow"), confirm: ArdiaL10n.text("Allow")
       )
     case .download(let fileName, let canView):
       return PageRequestCopy(
-        title: String(localized: "Download “\(fileName)”?"), message: nil, field: nil, cancel: cancel,
-        confirm: String(localized: "Download"), alternative: canView ? String(localized: "View") : nil
+        title: ArdiaL10n.interpolate("Download “{0}”?", values: [String(describing: fileName)]), message: nil, field: nil, cancel: cancel,
+        confirm: ArdiaL10n.text("Download"), alternative: canView ? ArdiaL10n.text("View") : nil
       )
     }
   }

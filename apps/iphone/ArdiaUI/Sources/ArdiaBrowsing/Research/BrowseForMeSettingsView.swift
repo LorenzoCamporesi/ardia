@@ -22,7 +22,7 @@ struct ContinueWithChatGPTButton: View {
           ProgressView()
             .tint(colorScheme == .dark ? .black : .white)
         }
-        Text("Continue with ChatGPT")
+        Text("Continue with ChatGPT", bundle: ArdiaL10n.bundle)
           .font(.body.weight(.semibold))
       }
       .frame(maxWidth: .infinity, minHeight: 48)
@@ -32,7 +32,7 @@ struct ContinueWithChatGPTButton: View {
     }
     .buttonStyle(.ardiaFilled)
     .disabled(account.isSigningIn)
-    .accessibilityHint(Text("Signs in with your ChatGPT account so Browse for Me can use your plan"))
+    .accessibilityHint(Text("Signs in with your ChatGPT account so Browse for Me can use your plan", bundle: ArdiaL10n.bundle))
   }
 }
 
@@ -48,8 +48,8 @@ struct BrowseForMeSettingsView: View {
       Section {
         Label {
           Text(account.isConnected
-            ? String(localized: "Answers come from your ChatGPT plan. When it can’t answer, Apple Intelligence writes them on this iPhone.")
-            : String(localized: "Answers are written on this iPhone by Apple Intelligence. Without it, Browse for Me quotes key lines from the pages, or uses your ChatGPT Plus or Pro plan."))
+            ? ArdiaL10n.text("Answers come from your ChatGPT plan. When it can’t answer, Apple Intelligence writes them on this iPhone.")
+            : ArdiaL10n.text("Answers are written on this iPhone by Apple Intelligence. Without it, Browse for Me quotes key lines from the pages, or uses your ChatGPT Plus or Pro plan."))
             .font(.subheadline)
             .foregroundStyle(.secondary)
         } icon: {
@@ -62,28 +62,28 @@ struct BrowseForMeSettingsView: View {
         Section {
           LabeledContent(String(localized: "ChatGPT"), value: label)
           if account.models.count > 1, let model = account.model {
-            Picker(String(localized: "Model"), selection: Binding(get: { model }, set: { account.choose($0) })) {
+            Picker(ArdiaL10n.text("Model"), selection: Binding(get: { model }, set: { account.choose($0) })) {
               ForEach(account.models) { model in
                 Text(model.displayName).tag(model)
               }
             }
             .tint(.secondary)
           } else if let model = account.model {
-            LabeledContent(String(localized: "Model"), value: model.displayName)
+            LabeledContent(ArdiaL10n.text("Model"), value: model.displayName)
           }
           if let model = account.model, !model.efforts.isEmpty {
-            Picker(String(localized: "Thinking"), selection: Binding(get: { account.effort ?? "" }, set: { account.chooseEffort($0.isEmpty ? nil : $0) })) {
-              Text(model.defaultEffort.map { String(localized: "Automatic (\(ChatGPTEffort.name($0)))") } ?? String(localized: "Automatic")).tag("")
+            Picker(ArdiaL10n.text("Thinking"), selection: Binding(get: { account.effort ?? "" }, set: { account.chooseEffort($0.isEmpty ? nil : $0) })) {
+              Text(model.defaultEffort.map { ArdiaL10n.interpolate("Automatic ({0})", values: [String(describing: ChatGPTEffort.name($0))]) } ?? ArdiaL10n.text("Automatic")).tag("")
               ForEach(model.efforts, id: \.self) { effort in
                 Text(ChatGPTEffort.name(effort)).tag(effort)
               }
             }
             .tint(.secondary)
           }
-          Button(String(localized: "Check Usage")) { openLink(ChatGPTAccount.usageURL) }
-          Button(String(localized: "Disconnect ChatGPT"), role: .destructive) { confirmsDisconnect = true }
+          Button(ArdiaL10n.text("Check Usage")) { openLink(ChatGPTAccount.usageURL) }
+          Button(ArdiaL10n.text("Disconnect ChatGPT"), role: .destructive) { confirmsDisconnect = true }
         } footer: {
-          Text("Your search and the text of the pages it read go straight from this iPhone to OpenAI on your plan, never through a server of ours. Usage counts toward your ChatGPT limits.")
+          Text("Your search and the text of the pages it read go straight from this iPhone to OpenAI on your plan, never through a server of ours. Usage counts toward your ChatGPT limits.", bundle: ArdiaL10n.bundle)
         }
       } else {
         Section {
@@ -96,7 +96,7 @@ struct BrowseForMeSettingsView: View {
               Text(problem)
                 .foregroundStyle(.red)
             }
-            Text("Needs ChatGPT Plus or Pro. Your search and the text of the pages it read go straight from this iPhone to OpenAI, never through a server of ours.")
+            Text("Needs ChatGPT Plus or Pro. Your search and the text of the pages it read go straight from this iPhone to OpenAI, never through a server of ours.", bundle: ArdiaL10n.bundle)
           }
           .padding(.top, Spacing.tight)
         }
@@ -106,13 +106,13 @@ struct BrowseForMeSettingsView: View {
         TalkToMeSections()
       }
     }
-    .navigationTitle(String(localized: "Browse for Me"))
+    .navigationTitle(ArdiaL10n.text("Browse for Me"))
     .navigationBarTitleDisplayMode(.inline)
     .onDisappear { account.clearProblem() }
-    .confirmationDialog(String(localized: "Disconnect ChatGPT?"), isPresented: $confirmsDisconnect, titleVisibility: .visible) {
-      Button(String(localized: "Disconnect"), role: .destructive) { Task { await account.disconnect() } }
+    .confirmationDialog(ArdiaL10n.text("Disconnect ChatGPT?"), isPresented: $confirmsDisconnect, titleVisibility: .visible) {
+      Button(ArdiaL10n.text("Disconnect"), role: .destructive) { Task { await account.disconnect() } }
     } message: {
-      Text("Browse for Me goes back to answering with Apple Intelligence on this iPhone, where it’s available.")
+      Text("Browse for Me goes back to answering with Apple Intelligence on this iPhone, where it’s available.", bundle: ArdiaL10n.bundle)
     }
   }
 }
@@ -124,8 +124,8 @@ struct TalkToMeSections: View {
 
   var body: some View {
     Section {
-      Toggle(String(localized: "Talk to Me"), isOn: Binding(get: { talk.isOn }, set: { talk.isOn = $0 }))
-        .accessibilityHint(Text("Reads Browse for Me answers aloud on this iPhone"))
+      Toggle(ArdiaL10n.text("Talk to Me"), isOn: Binding(get: { talk.isOn }, set: { talk.isOn = $0 }))
+        .accessibilityHint(Text("Reads Browse for Me answers aloud on this iPhone", bundle: ArdiaL10n.bundle))
       if talk.isOn {
         downloadRow
       }
@@ -136,7 +136,7 @@ struct TalkToMeSections: View {
 
     if talk.isOn, talk.isReady {
       Section {
-        Picker(String(localized: "Speed"), selection: Binding(get: { talk.speed }, set: { talk.speed = $0 })) {
+        Picker(ArdiaL10n.text("Speed"), selection: Binding(get: { talk.speed }, set: { talk.speed = $0 })) {
           ForEach(TalkToMe.speeds, id: \.self) { speed in
             Text(Self.speedLabel(speed)).tag(speed)
           }
@@ -149,21 +149,21 @@ struct TalkToMeSections: View {
           voiceRow(voice)
         }
       } header: {
-        Text("Voice")
+        Text("Voice", bundle: ArdiaL10n.bundle)
       } footer: {
-        Text("Tap a voice to hear it.")
+        Text("Tap a voice to hear it.", bundle: ArdiaL10n.bundle)
       }
 
       Section {
         if case .ready(let bytes?) = talk.download {
-          LabeledContent(String(localized: "Voice Download"), value: TalkToMeCopy.size(bytes))
+          LabeledContent(ArdiaL10n.text("Voice Download"), value: TalkToMeCopy.size(bytes))
         }
-        Button(String(localized: "Remove Voice Download"), role: .destructive) { confirmsRemoval = true }
+        Button(ArdiaL10n.text("Remove Voice Download"), role: .destructive) { confirmsRemoval = true }
       }
-      .confirmationDialog(String(localized: "Remove the Voice Download?"), isPresented: $confirmsRemoval, titleVisibility: .visible) {
-        Button(String(localized: "Remove"), role: .destructive) { talk.removeDownload() }
+      .confirmationDialog(ArdiaL10n.text("Remove the Voice Download?"), isPresented: $confirmsRemoval, titleVisibility: .visible) {
+        Button(ArdiaL10n.text("Remove"), role: .destructive) { talk.removeDownload() }
       } message: {
-        Text("Talk to Me turns off. You can download the voice again any time.")
+        Text("Talk to Me turns off. You can download the voice again any time.", bundle: ArdiaL10n.bundle)
       }
     }
   }
@@ -174,18 +174,18 @@ struct TalkToMeSections: View {
     case .checking:
       HStack(spacing: Spacing.small) {
         ProgressView()
-        Text("Checking for the voice")
+        Text("Checking for the voice", bundle: ArdiaL10n.bundle)
           .foregroundStyle(.secondary)
       }
       .accessibilityElement(children: .combine)
     case .absent(let bytes):
-      Button(bytes.map { String(localized: "Download Voice (\(TalkToMeCopy.size($0)))") } ?? String(localized: "Download Voice")) {
+      Button(bytes.map { ArdiaL10n.interpolate("Download Voice ({0})", values: [String(describing: TalkToMeCopy.size($0))]) } ?? ArdiaL10n.text("Download Voice")) {
         talk.startDownload()
       }
     case .downloading(let fraction):
       VStack(alignment: .leading, spacing: Spacing.tight) {
         HStack {
-          Text("Downloading Voice")
+          Text("Downloading Voice", bundle: ArdiaL10n.bundle)
           Spacer()
           Text(fraction, format: .percent.precision(.fractionLength(0)))
             .monospacedDigit()
@@ -195,12 +195,12 @@ struct TalkToMeSections: View {
       }
       .accessibilityElement(children: .combine)
       .accessibilityValue(Text(fraction, format: .percent.precision(.fractionLength(0))))
-      Button(String(localized: "Cancel Download"), role: .cancel) { talk.cancelDownload() }
+      Button(ArdiaL10n.text("Cancel Download"), role: .cancel) { talk.cancelDownload() }
     case .failed(let problem):
       Text(problem)
         .foregroundStyle(.red)
         .fixedSize(horizontal: false, vertical: true)
-      Button(String(localized: "Try Again")) { talk.startDownload() }
+      Button(ArdiaL10n.text("Try Again")) { talk.startDownload() }
     case .ready:
       EmptyView()
     }
@@ -238,7 +238,7 @@ struct TalkToMeSections: View {
     .tint(.primary)
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(chosen ? .isSelected : [])
-    .accessibilityHint(Text("Chooses this voice and plays a sample"))
+    .accessibilityHint(Text("Chooses this voice and plays a sample", bundle: ArdiaL10n.bundle))
   }
 
   static func speedLabel(_ speed: Double) -> String {
@@ -249,12 +249,12 @@ struct TalkToMeSections: View {
 enum ChatGPTEffort {
   static func name(_ effort: String) -> String {
     switch effort {
-    case "none": String(localized: "None")
-    case "minimal": String(localized: "Minimal")
-    case "low": String(localized: "Low")
-    case "medium": String(localized: "Medium")
-    case "high": String(localized: "High")
-    case "xhigh": String(localized: "Extra High")
+    case "none": ArdiaL10n.text("None")
+    case "minimal": ArdiaL10n.text("Minimal")
+    case "low": ArdiaL10n.text("Low")
+    case "medium": ArdiaL10n.text("Medium")
+    case "high": ArdiaL10n.text("High")
+    case "xhigh": ArdiaL10n.text("Extra High")
     default: effort.capitalized
     }
   }

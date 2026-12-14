@@ -18,7 +18,7 @@ struct BrowseForMeRoot: View {
           BrowseForMeSettingsView(openLink: openLink)
             .toolbar {
               ToolbarItem(placement: .confirmationAction) {
-                Button(String(localized: "Done"), role: .close) { model.send(.dismissCover) }
+                Button(ArdiaL10n.text("Done"), role: .close) { model.send(.dismissCover) }
               }
             }
         }

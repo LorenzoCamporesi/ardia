@@ -99,12 +99,12 @@ struct SearchStage: View {
       titleVisibility: .visible,
       presenting: pendingDelete
     ) { text in
-      Button("Delete", role: .destructive) {
+      Button(ArdiaL10n.text("Delete"), role: .destructive) {
         model.haptics.play(.warning)
         Task { await query.forget(text) }
       }
     } message: { text in
-      Text("“\(text)” will be removed from your history on this iPhone.")
+      Text(ArdiaL10n.interpolate("“{0}” will be removed from your history on this iPhone.", values: [String(describing: text)]))
     }
     .onAppear(perform: open)
     .onChange(of: session.query) { _, text in
@@ -122,7 +122,7 @@ struct SearchStage: View {
         .contentShape(.rect)
         .onTapGesture { close(fromDrag: false) }
         .accessibilityElement()
-        .accessibilityLabel("Close Search")
+        .accessibilityLabel(ArdiaL10n.text("Close Search"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { close(fromDrag: false) }
         .accessibilitySortPriority(-1)
@@ -362,7 +362,7 @@ struct SearchStage: View {
       depart { model.selectTab(id: id) }
     case .copy(let value):
       copy(value)
-      model.toasts.show(Toast(key: "copied", title: String(localized: "Copied \(value)"), systemImage: "equal.circle", outcome: .success))
+      model.toasts.show(Toast(key: "copied", title: ArdiaL10n.interpolate("Copied {0}", values: [String(describing: value)]), systemImage: "equal.circle", outcome: .success))
     case .browseForMe(let text):
       let isPrivate = incognito
       depart {

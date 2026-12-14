@@ -29,9 +29,9 @@ public struct SettingsRoot: View {
     case .passwordsPicker:
       NavigationStack {
         let detail = SettingsCopy.passwordsReady(services.passwords)
-        ContentUnavailableView(String(localized: "No Passwords for This Site"), systemImage: "key", description: detail.isEmpty ? nil : Text(detail))
+        ContentUnavailableView(ArdiaL10n.text("No Passwords for This Site"), systemImage: "key", description: detail.isEmpty ? nil : Text(detail))
           .toolbar { closeButton }
-          .navigationTitle(String(localized: "Passwords"))
+          .navigationTitle(ArdiaL10n.text("Passwords"))
           .navigationBarTitleDisplayMode(.inline)
       }
       .presentationDetents([.medium])
@@ -61,7 +61,7 @@ public struct SettingsRoot: View {
 
   private var doneButton: some ToolbarContent {
     ToolbarItem(placement: .confirmationAction) {
-      Button(String(localized: "Done")) { model.send(.dismissSheet) }
+      Button(ArdiaL10n.text("Done")) { model.send(.dismissSheet) }
         .fontWeight(.semibold)
         .tint(.blue)
     }
@@ -147,7 +147,7 @@ struct SettingsHome: View {
         .listSectionSpacing(SettingsHome.sectionSpacing)
       }
     }
-    .settingsChrome(String(localized: "Settings"))
+    .settingsChrome(ArdiaL10n.text("Settings"))
   }
 
   static let sectionSpacing: CGFloat = 12
@@ -171,7 +171,7 @@ struct SyncCard: View {
     layout {
       SettingsIconTile(systemImage: "macbook.and.iphone", tint: SettingsTint.blue, baseSide: 56)
       VStack(alignment: .leading, spacing: 2) {
-        Text("Sync With Mac").font(.headline)
+        Text("Sync With Mac", bundle: ArdiaL10n.bundle).font(.headline)
         Text(line.text)
           .font(.subheadline)
           .foregroundStyle(line.isWarning ? AnyShapeStyle(WarningInk()) : AnyShapeStyle(.secondary))

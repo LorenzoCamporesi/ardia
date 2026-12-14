@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public struct PageFailure: Hashable, Sendable {
@@ -32,10 +33,10 @@ nonisolated public struct PageFailure: Hashable, Sendable {
 
   public var retriesWhenOnline: Bool { kind == .offline || kind == .network }
 
-  public static let notPrivateTitle = String(localized: "This Connection Is Not Private")
-  public static let couldNotLoadTitle = String(localized: "This Webpage Couldn’t Load")
-  public static let crashedTitle = String(localized: "This Webpage Stopped Working")
-  public static let defaultMessage = String(localized: "Something went wrong while loading this page. Try again.")
+  public static let notPrivateTitle = ArdiaL10n.text("This Connection Is Not Private")
+  public static let couldNotLoadTitle = ArdiaL10n.text("This Webpage Couldn’t Load")
+  public static let crashedTitle = ArdiaL10n.text("This Webpage Stopped Working")
+  public static let defaultMessage = ArdiaL10n.text("Something went wrong while loading this page. Try again.")
   public static let untrustedDetails = String(
     localized: "Ardia warns you when a website has a certificate that isn’t valid. This may happen if the website is misconfigured or an attacker has compromised your connection."
   )
@@ -43,7 +44,7 @@ nonisolated public struct PageFailure: Hashable, Sendable {
   public static let crashed = PageFailure(
     kind: .crashed,
     title: crashedTitle,
-    message: String(localized: "Reload the page to try again."),
+    message: ArdiaL10n.text("Reload the page to try again."),
     failingURL: nil
   )
 
@@ -86,15 +87,15 @@ nonisolated public struct PageFailure: Hashable, Sendable {
     }
     switch code {
     case NSURLErrorNotConnectedToInternet, NSURLErrorDataNotAllowed, NSURLErrorInternationalRoamingOff:
-      return PageFailure(kind: .offline, title: couldNotLoadTitle, message: String(localized: "Your iPhone isn’t connected to the internet."), failingURL: failingURL)
+      return PageFailure(kind: .offline, title: couldNotLoadTitle, message: ArdiaL10n.text("Your iPhone isn’t connected to the internet."), failingURL: failingURL)
     case NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed:
-      return network(String(localized: "The server can’t be found. Check the address and try again."), failingURL)
+      return network(ArdiaL10n.text("The server can’t be found. Check the address and try again."), failingURL)
     case NSURLErrorTimedOut:
-      return network(String(localized: "The server took too long to respond. Try again later."), failingURL)
+      return network(ArdiaL10n.text("The server took too long to respond. Try again later."), failingURL)
     case NSURLErrorCannotConnectToHost, NSURLErrorNetworkConnectionLost:
-      return network(String(localized: "The server stopped responding. Try again later."), failingURL)
+      return network(ArdiaL10n.text("The server stopped responding. Try again later."), failingURL)
     case NSURLErrorAppTransportSecurityRequiresSecureConnection:
-      return network(String(localized: "This page needs a secure connection, and the site doesn’t offer one."), failingURL)
+      return network(ArdiaL10n.text("This page needs a secure connection, and the site doesn’t offer one."), failingURL)
     default:
       return network(defaultMessage, failingURL)
     }

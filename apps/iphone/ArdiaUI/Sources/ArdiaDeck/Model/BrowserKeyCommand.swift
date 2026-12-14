@@ -1,3 +1,4 @@
+import ArdiaDesign
 import SwiftUI
 
 nonisolated public enum BrowserKeyCommand: Hashable, Sendable, Identifiable {
@@ -19,17 +20,17 @@ nonisolated public enum BrowserKeyCommand: Hashable, Sendable, Identifiable {
 
   public var title: String {
     switch self {
-    case .newTab: String(localized: "New Tab")
-    case .newIncognitoTab: String(localized: "New Incognito Tab")
-    case .openLocation: String(localized: "Open Location")
-    case .closeTab: String(localized: "Close Tab")
-    case .reopenClosedTab: String(localized: "Reopen Closed Tab")
-    case .reload: String(localized: "Reload Page")
-    case .find: String(localized: "Find on Page")
-    case .back: String(localized: "Back")
-    case .forward: String(localized: "Forward")
-    case .showTab(let number): number >= 9 ? String(localized: "Show Last Tab") : String(localized: "Show Tab \(number)")
-    case .showAllTabs: String(localized: "Show All Tabs")
+    case .newTab: ArdiaL10n.text("New Tab")
+    case .newIncognitoTab: ArdiaL10n.text("New Incognito Tab")
+    case .openLocation: ArdiaL10n.text("Open Location")
+    case .closeTab: ArdiaL10n.text("Close Tab")
+    case .reopenClosedTab: ArdiaL10n.text("Reopen Closed Tab")
+    case .reload: ArdiaL10n.text("Reload Page")
+    case .find: ArdiaL10n.text("Find on Page")
+    case .back: ArdiaL10n.text("Back")
+    case .forward: ArdiaL10n.text("Forward")
+    case .showTab(let number): number >= 9 ? ArdiaL10n.text("Show Last Tab") : ArdiaL10n.interpolate("Show Tab {0}", values: [String(describing: number)])
+    case .showAllTabs: ArdiaL10n.text("Show All Tabs")
     }
   }
 

@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 
 nonisolated public enum LoginReport: Hashable, Sendable {
@@ -77,8 +78,8 @@ nonisolated public struct LoginOffer: Hashable, Sendable {
 
   public var title: String {
     switch logins.count {
-    case 1: logins[0].username.isEmpty ? String(localized: "Fill Password") : logins[0].username
-    default: String(localized: "\(logins.count) Passwords")
+    case 1: logins[0].username.isEmpty ? ArdiaL10n.text("Fill Password") : logins[0].username
+    default: ArdiaL10n.interpolate("{0} Passwords", values: [String(describing: logins.count)])
     }
   }
 }
@@ -89,10 +90,10 @@ nonisolated public struct SaveOffer: Hashable, Sendable {
   public let username: String
   public let isUpdate: Bool
 
-  public var title: String { isUpdate ? String(localized: "Update Password?") : String(localized: "Save Password?") }
-  public var detail: String { (username.isEmpty ? String(localized: "No username") : username) + " · " + origin.host }
-  public var confirm: String { isUpdate ? String(localized: "Update") : String(localized: "Save") }
-  public var decline: String { isUpdate ? String(localized: "Not Now") : String(localized: "Never for This Site") }
+  public var title: String { isUpdate ? ArdiaL10n.text("Update Password?") : ArdiaL10n.text("Save Password?") }
+  public var detail: String { (username.isEmpty ? ArdiaL10n.text("No username") : username) + " · " + origin.host }
+  public var confirm: String { isUpdate ? ArdiaL10n.text("Update") : ArdiaL10n.text("Save") }
+  public var decline: String { isUpdate ? ArdiaL10n.text("Not Now") : ArdiaL10n.text("Never for This Site") }
 }
 
 nonisolated public enum SaveDecision: Hashable, Sendable {

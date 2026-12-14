@@ -20,17 +20,17 @@ struct BookmarksList: View {
           if !query.isEmpty {
             ContentUnavailableView.search(text: query)
           } else if parent != nil {
-            ContentUnavailableView("Empty Folder", systemImage: "folder")
+            ContentUnavailableView(ArdiaL10n.text("Empty Folder"), systemImage: "folder")
           } else if syncOn {
-            ContentUnavailableView("No Bookmarks", systemImage: "book", description: Text("Bookmarks you save on your Mac show up here."))
+            ContentUnavailableView(ArdiaL10n.text("No Bookmarks"), systemImage: "book", description: Text("Bookmarks you save on your Mac show up here.", bundle: ArdiaL10n.bundle))
               .preference(key: LibraryEmptyKey.self, value: true)
           } else {
             ContentUnavailableView {
-              Label("No Bookmarks", systemImage: "book")
+              Label(ArdiaL10n.text("No Bookmarks"), systemImage: "book")
             } description: {
-              Text("Sync with your Mac to see its bookmarks here.")
+              Text("Sync with your Mac to see its bookmarks here.", bundle: ArdiaL10n.bundle)
             } actions: {
-              Button("Set Up Sync") { app.send(.present(.settings(page: "sync"))) }
+              Button(ArdiaL10n.text("Set Up Sync")) { app.send(.present(.settings(page: "sync"))) }
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)
             }
@@ -41,8 +41,8 @@ struct BookmarksList: View {
             if parent == nil && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
               let bar = nodes.filter(\.inBookmarksBar)
               let other = nodes.filter { !$0.inBookmarksBar }
-              if !bar.isEmpty { Section("Bookmarks Bar") { rows(bar) } }
-              if !other.isEmpty { Section("Other Bookmarks") { rows(other) } }
+              if !bar.isEmpty { Section(ArdiaL10n.text("Bookmarks Bar")) { rows(bar) } }
+              if !other.isEmpty { Section(ArdiaL10n.text("Other Bookmarks")) { rows(other) } }
             } else {
               Section { rows(nodes) }
             }

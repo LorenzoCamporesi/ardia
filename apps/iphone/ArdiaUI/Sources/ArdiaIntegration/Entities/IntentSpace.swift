@@ -1,3 +1,4 @@
+import ArdiaDesign
 import ArdiaSystem
 import Foundation
 
@@ -10,7 +11,7 @@ public nonisolated struct IntentSpace: Hashable, Sendable, Identifiable {
     guard let cleanID = IntentInput.spaceID(id) else { return nil }
     self.id = cleanID
     let trimmed = LinkRules.label(name, limit: 80)
-    self.name = trimmed.isEmpty ? String(localized: "Space") : trimmed
+    self.name = trimmed.isEmpty ? ArdiaL10n.text("Space") : trimmed
     self.symbol = symbol.flatMap { $0.utf8.count <= 64 && $0.unicodeScalars.allSatisfy { $0.isASCII && $0.value > 0x20 } ? $0 : nil }
   }
 

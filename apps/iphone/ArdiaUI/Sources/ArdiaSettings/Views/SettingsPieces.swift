@@ -205,9 +205,9 @@ struct SetupStep<Content: View>: View {
 
   private var stepLabel: String {
     switch progress {
-    case .done: String(localized: "Step \(number), done")
-    case .current: String(localized: "Step \(number)")
-    case .upcoming: String(localized: "Step \(number), later")
+    case .done: ArdiaL10n.interpolate("Step {0}, done", values: [String(describing: number)])
+    case .current: ArdiaL10n.interpolate("Step {0}", values: [String(describing: number)])
+    case .upcoming: ArdiaL10n.interpolate("Step {0}, later", values: [String(describing: number)])
     }
   }
 }
@@ -228,7 +228,7 @@ struct ExternalLinkRow: View {
       }
       .contentShape(.rect)
     }
-    .accessibilityHint(Text("Opens in a new tab"))
+    .accessibilityHint(Text("Opens in a new tab", bundle: ArdiaL10n.bundle))
   }
 }
 

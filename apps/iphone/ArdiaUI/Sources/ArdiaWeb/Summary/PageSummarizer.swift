@@ -1,3 +1,4 @@
+import ArdiaDesign
 import Foundation
 import FoundationModels
 
@@ -45,7 +46,7 @@ public final class OnDeviceSummarizer: PageSummarizing {
         guard !PageSummaryOutline(text).isEmpty else { continue }
         return PageSummaryResult(
           text: text, writer: .onDevice,
-          note: String(localized: "Written on this iPhone by Apple Intelligence. Nothing left the phone.")
+          note: ArdiaL10n.text("Written on this iPhone by Apple Intelligence. Nothing left the phone.")
         )
       } catch {
         if Task.isCancelled { return nil }
@@ -53,14 +54,14 @@ public final class OnDeviceSummarizer: PageSummarizing {
         if !PageSummaryOutline(shown).isEmpty {
           return PageSummaryResult(
             text: shown, writer: .onDevice,
-            note: String(localized: "Apple Intelligence stopped before it finished, so this summary is incomplete. Nothing left the phone."),
+            note: ArdiaL10n.text("Apple Intelligence stopped before it finished, so this summary is incomplete. Nothing left the phone."),
             isComplete: false
           )
         }
       }
     }
     if Task.isCancelled { return nil }
-    return Self.quote(content, reason: String(localized: "Apple Intelligence couldn’t summarize this page, so here are its key lines."))
+    return Self.quote(content, reason: ArdiaL10n.text("Apple Intelligence couldn’t summarize this page, so here are its key lines."))
   }
 
   static func quote(_ content: ReadableContent, reason: String) -> PageSummaryResult? {
@@ -72,11 +73,11 @@ public final class OnDeviceSummarizer: PageSummarizing {
   static func unavailableReason(_ availability: SystemLanguageModel.Availability) -> String {
     switch availability {
     case .unavailable(.appleIntelligenceNotEnabled):
-      String(localized: "Turn on Apple Intelligence in Settings for a written summary. Until then, here are the page’s key lines.")
+      ArdiaL10n.text("Turn on Apple Intelligence in Settings for a written summary. Until then, here are the page’s key lines.")
     case .unavailable(.modelNotReady):
-      String(localized: "Apple Intelligence is still downloading. Until it’s ready, here are the page’s key lines.")
+      ArdiaL10n.text("Apple Intelligence is still downloading. Until it’s ready, here are the page’s key lines.")
     default:
-      String(localized: "This iPhone can’t run Apple Intelligence, so here are the page’s key lines.")
+      ArdiaL10n.text("This iPhone can’t run Apple Intelligence, so here are the page’s key lines.")
     }
   }
 }

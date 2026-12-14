@@ -117,14 +117,14 @@ struct PageBar: View {
     .buttonStyle(.ardiaGlyphOnGlass)
     .roundMenuPreview()
     .contextMenu { tabsMenu }
-    .accessibilityLabel(String(localized: "Tabs"))
+    .accessibilityLabel(ArdiaL10n.text("Tabs"))
     .accessibilityShowsLargeContentViewer {
-      Label(String(localized: "Tabs"), systemImage: "square.on.square")
+      Label(ArdiaL10n.text("Tabs"), systemImage: "square.on.square")
     }
-    .accessibilityValue(tabCount == 1 ? String(localized: "1 tab") : String(localized: "\(tabCount) tabs"))
-    .accessibilityHint(String(localized: "Touch and hold for recent tabs."))
-    .accessibilityAction(named: String(localized: "Previous Tab"), actions.previousTab)
-    .accessibilityAction(named: String(localized: "Next Tab"), actions.nextTab)
+    .accessibilityValue(tabCount == 1 ? ArdiaL10n.text("1 tab") : ArdiaL10n.interpolate("{0} tabs", values: [String(describing: tabCount)]))
+    .accessibilityHint(ArdiaL10n.text("Touch and hold for recent tabs."))
+    .accessibilityAction(named: ArdiaL10n.text("Previous Tab"), actions.previousTab)
+    .accessibilityAction(named: ArdiaL10n.text("Next Tab"), actions.nextTab)
   }
 
   @ViewBuilder
@@ -135,7 +135,7 @@ struct PageBar: View {
     if !recentTabs.isEmpty {
       Divider()
     }
-    Button(String(localized: "Close Tab"), systemImage: "xmark", role: .destructive, action: actions.closeTab)
+    Button(ArdiaL10n.text("Close Tab"), systemImage: "xmark", role: .destructive, action: actions.closeTab)
   }
 
   private var addressCapsule: some View {
@@ -153,9 +153,9 @@ struct PageBar: View {
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
-      .accessibilityLabel(String(localized: "Address"))
+      .accessibilityLabel(ArdiaL10n.text("Address"))
       .accessibilityValue(page.spokenAddress)
-      .accessibilityHint(String(localized: "Opens search with this page’s address. Touch and hold for link options."))
+      .accessibilityHint(ArdiaL10n.text("Opens search with this page’s address. Touch and hold for link options."))
       .accessibilityAddTraits(page.isLoading ? .updatesFrequently : [])
       .accessibilityActions { addressAccessibilityActions }
       DownloadIndicator(downloads: downloads, size: .bar, accent: Color(rgb: lineColor), visible: fold == 0 && hiddenAnchor != .address, open: actions.openDownloads)
@@ -168,9 +168,9 @@ struct PageBar: View {
       }
       .buttonStyle(.ardiaGlyphOnGlass)
       .presentationSource(.pageMenu)
-      .accessibilityLabel(String(localized: "Page Menu"))
+      .accessibilityLabel(ArdiaL10n.text("Page Menu"))
       .accessibilityShowsLargeContentViewer {
-        Label(String(localized: "Page Menu"), systemImage: "ellipsis")
+        Label(ArdiaL10n.text("Page Menu"), systemImage: "ellipsis")
       }
     }
     .foregroundStyle(.primary)
@@ -211,9 +211,9 @@ struct PageBar: View {
           Color.clear.contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Show Toolbar"))
+        .accessibilityLabel(ArdiaL10n.text("Show Toolbar"))
         .accessibilityValue(page.spokenAddress)
-        .accessibilityHint(String(localized: "Touch and hold for link options."))
+        .accessibilityHint(ArdiaL10n.text("Touch and hold for link options."))
       }
     }
     .position(x: frame.midX, y: frame.midY)
@@ -222,30 +222,30 @@ struct PageBar: View {
   @ViewBuilder
   private var addressMenu: some View {
     if page.shareableURL != nil {
-      Button(String(localized: "Copy Link"), systemImage: "link", action: actions.copyLink)
-      Button(String(localized: "Share"), systemImage: "square.and.arrow.up", action: actions.share)
+      Button(ArdiaL10n.text("Copy Link"), systemImage: "link", action: actions.copyLink)
+      Button(ArdiaL10n.text("Share"), systemImage: "square.and.arrow.up", action: actions.share)
     }
-    Button(String(localized: "Paste and Go"), systemImage: "doc.on.clipboard", action: actions.pasteAndGo)
+    Button(ArdiaL10n.text("Paste and Go"), systemImage: "doc.on.clipboard", action: actions.pasteAndGo)
     Divider()
-    Button(String(localized: "Reload"), systemImage: "arrow.clockwise", action: actions.reload)
-    Button(String(localized: "Page Menu"), systemImage: "ellipsis.circle", action: actions.pageMenu)
+    Button(ArdiaL10n.text("Reload"), systemImage: "arrow.clockwise", action: actions.reload)
+    Button(ArdiaL10n.text("Page Menu"), systemImage: "ellipsis.circle", action: actions.pageMenu)
   }
 
   @ViewBuilder
   private var addressAccessibilityActions: some View {
     if page.shareableURL != nil {
-      Button(String(localized: "Copy Link"), action: actions.copyLink)
+      Button(ArdiaL10n.text("Copy Link"), action: actions.copyLink)
     }
-    Button(String(localized: "Paste and Go"), action: actions.pasteAndGo)
-    Button(String(localized: "Reload"), action: actions.reload)
-    Button(String(localized: "Page Menu"), action: actions.pageMenu)
+    Button(ArdiaL10n.text("Paste and Go"), action: actions.pasteAndGo)
+    Button(ArdiaL10n.text("Reload"), action: actions.reload)
+    Button(ArdiaL10n.text("Page Menu"), action: actions.pageMenu)
   }
 
   private var navButton: some View {
     HStack(spacing: 0) {
-      navGlyph("chevron.left", label: String(localized: "Back"), enabled: page.canGoBack, action: actions.goBack)
+      navGlyph("chevron.left", label: ArdiaL10n.text("Back"), enabled: page.canGoBack, action: actions.goBack)
       if showsForward {
-        navGlyph("chevron.right", label: String(localized: "Forward"), enabled: true, action: actions.goForward)
+        navGlyph("chevron.right", label: ArdiaL10n.text("Forward"), enabled: true, action: actions.goForward)
           .transition(.opacity)
       }
     }

@@ -15,7 +15,7 @@ struct DownloadsList: View {
     Group {
       if let items {
         if items.isEmpty {
-          ContentUnavailableView("No Downloads", systemImage: "arrow.down.circle", description: Text("Files you download show up here."))
+          ContentUnavailableView(ArdiaL10n.text("No Downloads"), systemImage: "arrow.down.circle", description: Text("Files you download show up here.", bundle: ArdiaL10n.bundle))
             .preference(key: LibraryEmptyKey.self, value: true)
         } else {
           List {
@@ -87,7 +87,7 @@ struct DownloadRow: View {
       if finishedFile != nil {
         Button(action: onOpen) { content }
           .tint(.primary)
-          .accessibilityHint("Opens a preview.")
+          .accessibilityHint(ArdiaL10n.text("Opens a preview."))
       } else {
         content
       }
@@ -95,11 +95,11 @@ struct DownloadRow: View {
     .draggableLink(finishedFile)
     .contextMenu {
       if let url = finishedFile {
-        Button("Open", systemImage: "eye", action: onOpen)
-        ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
+        Button(ArdiaL10n.text("Open"), systemImage: "eye", action: onOpen)
+        ShareLink(item: url) { Label(ArdiaL10n.text("Share"), systemImage: "square.and.arrow.up") }
         Divider()
       }
-      Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
+      Button(ArdiaL10n.text("Delete"), systemImage: "trash", role: .destructive, action: onDelete)
     }
   }
 
@@ -108,14 +108,14 @@ struct DownloadRow: View {
       summary
       switch item.state {
       case .running, .waiting:
-        Button("Cancel Download", systemImage: "xmark.circle.fill", action: onCancel)
+        Button(ArdiaL10n.text("Cancel Download"), systemImage: "xmark.circle.fill", action: onCancel)
           .labelStyle(.iconOnly)
           .font(.title2)
           .foregroundStyle(.secondary)
           .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)
           .buttonStyle(.borderless)
       case .failed:
-        Button("Retry Download", systemImage: "arrow.clockwise.circle.fill", action: onRetry)
+        Button(ArdiaL10n.text("Retry Download"), systemImage: "arrow.clockwise.circle.fill", action: onRetry)
           .labelStyle(.iconOnly)
           .font(.title2)
           .frame(minWidth: HitTarget.minimum, minHeight: HitTarget.minimum)

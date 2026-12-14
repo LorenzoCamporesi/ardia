@@ -67,7 +67,7 @@ struct DeckClosePlate: View {
     }
     .buttonStyle(.ardiaGlyphOnGlass)
     .padding(.trailing, -(DeckHeaderLayout.closeHit - DeckHeaderLayout.closeSize) / 2)
-    .accessibilityLabel("Close Tab")
+    .accessibilityLabel(ArdiaL10n.text("Close Tab"))
   }
 }
 #endif

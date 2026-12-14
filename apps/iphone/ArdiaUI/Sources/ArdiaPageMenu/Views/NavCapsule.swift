@@ -18,8 +18,8 @@ struct NavCapsule: View {
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: 0) {
-        glyph("chevron.left", label: String(localized: "Back"), enabled: facts.canGoBack) { run(.back) }
-        glyph("chevron.right", label: String(localized: "Forward"), enabled: facts.canGoForward) { run(.forward) }
+        glyph("chevron.left", label: ArdiaL10n.text("Back"), enabled: facts.canGoBack) { run(.back) }
+        glyph("chevron.right", label: ArdiaL10n.text("Forward"), enabled: facts.canGoForward) { run(.forward) }
         if titleBelow {
           Spacer(minLength: 0)
         } else {
@@ -27,12 +27,12 @@ struct NavCapsule: View {
         }
         if PageMenuLayout.showsPin(facts) {
           let pinned = PageMenuLayout.isPinned(facts)
-          glyph(pinned ? "star.fill" : "star", label: pinned ? String(localized: "Pinned to Mac") : String(localized: "Pin to Mac"), enabled: PageMenuLayout.pinEnabled(facts)) { run(.togglePin) }
+          glyph(pinned ? "star.fill" : "star", label: pinned ? ArdiaL10n.text("Pinned to Mac") : ArdiaL10n.text("Pin to Mac"), enabled: PageMenuLayout.pinEnabled(facts)) { run(.togglePin) }
         }
         if facts.isLoading {
-          glyph("xmark", label: String(localized: "Stop Loading"), enabled: true) { run(.stop) }
+          glyph("xmark", label: ArdiaL10n.text("Stop Loading"), enabled: true) { run(.stop) }
         } else {
-          glyph("arrow.clockwise", label: String(localized: "Reload"), enabled: facts.isWebPage) { run(.reload) }
+          glyph("arrow.clockwise", label: ArdiaL10n.text("Reload"), enabled: facts.isWebPage) { run(.reload) }
         }
       }
       if titleBelow {
@@ -72,7 +72,7 @@ struct NavCapsule: View {
     }
     .buttonStyle(.plain)
     .foregroundStyle(.primary)
-    .accessibilityHint(Text("Edits the search"))
+    .accessibilityHint(Text("Edits the search", bundle: ArdiaL10n.bundle))
   }
 
   private var titleText: Text {

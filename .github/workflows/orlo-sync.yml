@@ -43,7 +43,6 @@ jobs:
         working-directory: apps/sync
     env:
       GOTOOLCHAIN: local
-      ORLO_TEST_DATABASE_URL: postgres://orlo:local-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/orlo_test?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -59,10 +58,13 @@ jobs:
           go mod tidy -diff
           go vet ./...
       - name: Test the actual HTTP routes against PostgreSQL
+        env:
+          ORLO_TEST_DATABASE_URL: postgres://orlo:local-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/orlo_test?sslmode=disable
         run: go test -race -count=1 -coverpkg=./... -coverprofile=coverage.cover ./...
       - name: Build and verify the Linux binary
         env:
           CGO_ENABLED: "0"
+          ORLO_TEST_DATABASE_URL: postgres://orlo:local-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/orlo_test?sslmode=disable
         run: |
           out="$RUNNER_TEMP/orlo-sync"
           mkdir -p "$out"

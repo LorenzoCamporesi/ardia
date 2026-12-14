@@ -93,6 +93,12 @@ pub fn start(
     app: gpui::Application,
     config: LaunchConfig,
 ) -> anyhow::Result<()> {
+    if cli::is_orlo_bundle() {
+        anyhow::ensure!(
+            config.data_dir_from_env && config.data_dir.is_absolute() && config.scratch,
+            "Start Orlo with its launcher and a separate, absolute Orlo data directory"
+        );
+    }
     anyhow::ensure!(!is_running(), "the app already runs on this thread");
     #[cfg(target_os = "linux")]
     crate::control_peer::remember_own_executable();

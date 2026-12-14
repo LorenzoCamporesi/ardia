@@ -76,6 +76,9 @@ thread_local! {
 }
 
 pub fn attach(coordinator: &Arc<AppCoordinator>) {
+    if crate::cli::is_orlo_bundle() {
+        return;
+    }
     let config = coordinator.config();
     let data_dir = config.data_dir.clone();
     PREFS.with(|prefs| {

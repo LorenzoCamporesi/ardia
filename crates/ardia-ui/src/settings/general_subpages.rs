@@ -223,7 +223,7 @@ pub fn version_note(blocker: &ContentBlockerView) -> String {
         String::new()
     } else {
         format!(
-            "Blocking by uBlock Origin {}, included with Ardia. Its lists update on their own.",
+            "Blocking by uBlock Origin {}, included with Orlo. Its lists update on their own.",
             blocker.version
         )
     }
@@ -741,7 +741,7 @@ fn hidden_elements_section(view: &SettingsWindowView) -> Vec<AnyElement> {
 pub const MY_FILTERS_NOTE: &str = "Your own rules, in uBlock Origin format: example.com##.banner hides an element and ||ads.example^ blocks a server. Lines starting with ! are notes. Elements you hide are saved here too.";
 pub const MY_FILTERS_SAVED: &str = "Saved. Pages use them from their next load.";
 pub const MY_FILTERS_UNREAD: &str =
-    "Ardia couldn't read your filters, so they can't be changed right now. Revert tries again.";
+    "Orlo couldn't read your filters, so they can't be changed right now. Revert tries again.";
 pub const MY_FILTERS_CHANGED: &str = "Your filters changed since they were loaded, maybe from Hide Element. Revert loads them again; then make your change.";
 pub const MY_FILTERS_LOADING: &str = "Loading your filters…";
 pub const MY_FILTERS_HEIGHT: f32 = 180.;
@@ -1435,7 +1435,7 @@ pub fn run(
                 cx,
                 crate::host::Confirmation {
                     title: "Turn Off Ad Blocker?".to_owned(),
-                    message: "Ardia's Ad Blocker hides ads so pages load faster and feel cleaner."
+                    message: "Orlo's Ad Blocker hides ads so pages load faster and feel cleaner."
                         .to_owned(),
                     confirm: "Turn Off".to_owned(),
                     destructive: false,

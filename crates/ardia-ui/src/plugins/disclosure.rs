@@ -84,7 +84,7 @@ impl Blast {
                 "Reads full browser state and calls Chromium and WebKit engine services directly."
             }
             Blast::Cdp => "Drives pages through Chrome DevTools: it can read and change them.",
-            Blast::ChromeOverrides => "Adds or replaces parts of Ardia's window.",
+            Blast::ChromeOverrides => "Adds or replaces parts of Orlo's window.",
             Blast::WebViewOrigins => "Shows web pages from these sites inside its panels.",
             Blast::SecretsClipboard => "Keeps its own secrets and reads or writes the clipboard.",
             Blast::PageScripts => {
@@ -151,7 +151,7 @@ impl AccessToggle {
             AccessToggle::Enabled => "Enabled",
             AccessToggle::PrivateWindows => "Private Windows",
             AccessToggle::Subprocesses => "Subprocesses",
-            AccessToggle::ArdiaData => "Ardia Data & Config",
+            AccessToggle::ArdiaData => "Orlo Data & Config",
             AccessToggle::Engine => "Engine Services",
             AccessToggle::UiOverrides => "UI Overrides",
             AccessToggle::WindowRoot => "Replace the Whole Window",
@@ -170,10 +170,10 @@ impl AccessToggle {
             AccessToggle::PrivateWindows => "Lets its chrome and tab events reach private windows.",
             AccessToggle::Subprocesses => "Lets it start programs on this computer.",
             AccessToggle::ArdiaData => {
-                "Lets it read and write Ardia's internal data and config folders (profiles, sessions, history, favicons)."
+                "Lets it read and write Orlo's internal data and config folders (profiles, sessions, history, favicons)."
             }
             AccessToggle::Engine => {
-                "Lets it call Ardia's Chromium and WebKit engine services directly."
+                "Lets it call Orlo's Chromium and WebKit engine services directly."
             }
             AccessToggle::UiOverrides => {
                 "Lets it wrap or replace parts of the window, not just add to them."

@@ -23,7 +23,7 @@ pub const ALERT_LEADS: &[(&str, &str)] = &[
     ("10", "Ten Minutes Before"),
 ];
 pub const COUNTDOWN_OFF: &str = "off";
-pub const DEFAULT_DENIED: &str = "Ardia isn't allowed to read your calendars. Allow it in System Settings \u{203a} Privacy & Security \u{203a} Calendars.";
+pub const DEFAULT_DENIED: &str = "Orlo isn't allowed to read your calendars. Allow it in System Settings \u{203a} Privacy & Security \u{203a} Calendars.";
 
 pub fn access_line(calendar: &CalendarView) -> String {
     let count = calendar.calendars.len();

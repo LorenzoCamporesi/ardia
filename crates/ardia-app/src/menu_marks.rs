@@ -346,7 +346,7 @@ pub fn menu_marks(
     if !settings.open_links_in_little_ardia {
         marks.retitle(
             "toggleOpenLinksInLittleArdia",
-            "Open Links from Other Apps in Little Ardia",
+            "Open Links from Other Apps in Little Orlo",
         );
     }
     for command in [Command::HideElement, Command::ShowHiddenElements] {
@@ -409,7 +409,7 @@ pub fn menu_marks(
                 .filter(|spec| spec.little_ardia == InLittleArdia::Off)
                 .map(|spec| spec.command.id()),
         );
-        marks.retitle("openFile", "Open in Ardia");
+        marks.retitle("openFile", "Open in Orlo");
     }
     marks
 }

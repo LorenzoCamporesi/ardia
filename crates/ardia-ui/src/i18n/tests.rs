@@ -29,12 +29,49 @@ fn traditional_chinese_and_other_tags_fall_back_to_english() {
         "en-US",
         "en",
         "ja-JP",
-        "fr",
         "",
         "C",
         "POSIX",
     ] {
         assert_eq!(locale_for_tag(tag), Locale::English, "{tag}");
+    }
+}
+
+#[test]
+fn italian_and_french_follow_system_tags_and_explicit_settings() {
+    for tag in ["it", "it_IT.UTF-8", "it-CH"] {
+        assert_eq!(locale_for_tag(tag), Locale::Italian);
+    }
+    for tag in ["fr", "fr-FR", "fr_CA.UTF-8"] {
+        assert_eq!(locale_for_tag(tag), Locale::French);
+    }
+    assert_eq!(
+        resolve(Language::French, || Locale::Italian),
+        Locale::French
+    );
+    assert_eq!(
+        resolve(Language::Italian, || Locale::French),
+        Locale::Italian
+    );
+    with_locale(Locale::Italian, || assert_eq!(t("New Tab"), "Nuova scheda"));
+    with_locale(Locale::French, || assert_eq!(t("New Tab"), "Nouvel onglet"));
+}
+
+#[test]
+fn italian_and_french_cover_the_reference_catalog_and_keep_named_slots() {
+    for locale in [Locale::Italian, Locale::French] {
+        let translations = super::catalog(locale).expect("translated locale");
+        for (english, _) in entries(Locale::SimplifiedChinese) {
+            let actual = translations
+                .get(english)
+                .unwrap_or_else(|| panic!("{locale:?}: missing {english:?}"));
+            assert!(!actual.trim().is_empty(), "{locale:?}: empty {english:?}");
+            assert_eq!(
+                placeholders(english),
+                placeholders(actual),
+                "{locale:?}: {english:?}"
+            );
+        }
     }
 }
 

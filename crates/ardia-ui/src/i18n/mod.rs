@@ -13,6 +13,8 @@ pub enum Locale {
     #[default]
     English,
     SimplifiedChinese,
+    Italian,
+    French,
 }
 
 impl Locale {
@@ -20,6 +22,8 @@ impl Locale {
         match self {
             Locale::English => "en",
             Locale::SimplifiedChinese => "zh-Hans",
+            Locale::Italian => "it",
+            Locale::French => "fr",
         }
     }
 
@@ -27,6 +31,8 @@ impl Locale {
         match self {
             Locale::English => 0,
             Locale::SimplifiedChinese => 1,
+            Locale::Italian => 2,
+            Locale::French => 3,
         }
     }
 }
@@ -36,9 +42,16 @@ thread_local! {
 }
 
 static ZH_HANS_SOURCE: &str = include_str!("zh_hans.json");
+static IT_SOURCE: &str = include_str!("it.json");
+static FR_SOURCE: &str = include_str!("fr.json");
 
 static ZH_HANS: LazyLock<HashMap<String, String>> =
     LazyLock::new(|| serde_json::from_str(ZH_HANS_SOURCE).unwrap_or_default());
+
+static IT: LazyLock<HashMap<String, String>> =
+    LazyLock::new(|| serde_json::from_str(IT_SOURCE).unwrap_or_default());
+static FR: LazyLock<HashMap<String, String>> =
+    LazyLock::new(|| serde_json::from_str(FR_SOURCE).unwrap_or_default());
 
 const TRADITIONAL_REGIONS: [&str; 3] = ["tw", "hk", "mo"];
 
@@ -51,8 +64,11 @@ pub fn locale_for_tag(tag: &str) -> Locale {
         .replace('_', "-")
         .to_ascii_lowercase();
     let mut parts = tag.split('-');
-    if parts.next() != Some("zh") {
-        return Locale::English;
+    match parts.next() {
+        Some("it") => return Locale::Italian,
+        Some("fr") => return Locale::French,
+        Some("zh") => {}
+        _ => return Locale::English,
     }
     let rest: Vec<&str> = parts.collect();
     if rest.contains(&"hans") {
@@ -81,6 +97,8 @@ pub fn resolve(language: Language, system: impl FnOnce() -> Locale) -> Locale {
         Language::System => system(),
         Language::English => Locale::English,
         Language::SimplifiedChinese => Locale::SimplifiedChinese,
+        Language::Italian => Locale::Italian,
+        Language::French => Locale::French,
     }
 }
 
@@ -108,11 +126,17 @@ pub fn with_locale<R>(locale: Locale, run: impl FnOnce() -> R) -> R {
     run()
 }
 
-pub fn lookup(locale: Locale, english: &str) -> Option<&'static str> {
+fn catalog(locale: Locale) -> Option<&'static HashMap<String, String>> {
     match locale {
         Locale::English => None,
-        Locale::SimplifiedChinese => ZH_HANS.get(english).map(String::as_str),
+        Locale::SimplifiedChinese => Some(&ZH_HANS),
+        Locale::Italian => Some(&IT),
+        Locale::French => Some(&FR),
     }
+}
+
+pub fn lookup(locale: Locale, english: &str) -> Option<&'static str> {
+    catalog(locale)?.get(english).map(String::as_str)
 }
 
 pub fn t(english: &'static str) -> &'static str {
@@ -186,13 +210,11 @@ pub fn is_cjk(c: char) -> bool {
 }
 
 pub fn entries(locale: Locale) -> Vec<(&'static str, &'static str)> {
-    match locale {
-        Locale::English => Vec::new(),
-        Locale::SimplifiedChinese => ZH_HANS
-            .iter()
-            .map(|(english, chinese)| (english.as_str(), chinese.as_str()))
-            .collect(),
-    }
+    catalog(locale)
+        .into_iter()
+        .flatten()
+        .map(|(english, translation)| (english.as_str(), translation.as_str()))
+        .collect()
 }
 
 pub fn placeholders(text: &str) -> Vec<&str> {

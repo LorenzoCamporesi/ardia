@@ -182,7 +182,7 @@ pub fn tab_label(tab: &Tab) -> String {
         return custom.to_owned();
     }
     if tab.url.is_empty() {
-        return "New Tab".to_owned();
+        return crate::i18n::t("New Tab").to_owned();
     }
     if tab.url.starts_with("file:") {
         return if tab.title.is_empty() {

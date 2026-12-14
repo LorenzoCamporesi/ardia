@@ -753,7 +753,7 @@ impl ReportSheetView {
                                     .flex()
                                     .text_size(px(crate::primitives::tokens::type_size::body()))
                                     .text_color(p.text)
-                                    .child("You appear to us as ")
+                                    .child(crate::i18n::tr("You appear to us as "))
                                     .child(div().font_weight(FontWeight::SEMIBOLD).child(sent.name.clone())),
                             )
                             .child(div().text_size(px(crate::primitives::tokens::type_size::small())).text_color(p.text_secondary).child(crate::i18n::t("A made-up name. No account, no email."))),

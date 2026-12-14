@@ -72,3 +72,10 @@ secret or the vault key. Both clients retain their device secrets in OS
 protected storage. Android keeps a sealed pending credential before claiming
 the device, so a connection interruption can be retried without creating
 another account. The separate legacy folder sync stays unchanged.
+
+## Interface language
+
+On desktop, use **Settings → General → Language** to choose Italian or French.
+**System default** follows the supported system language; English is the
+fallback for strings without a translation. Changing this setting does not
+translate websites, tab names, or other user content.

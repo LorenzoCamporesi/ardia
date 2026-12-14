@@ -2988,7 +2988,7 @@ fn new_tab_buttons(c: &Chrome, count: Option<AnyElement>) -> AnyElement {
     let hint = crate::keybindings::hint(c.state, "newTab");
     let tip = format!(
         "{} — ⌥-click to open in Split View",
-        crate::content::find_bar::with_shortcut("New Tab", hint)
+        crate::content::find_bar::with_shortcut(crate::i18n::t("New Tab"), hint)
     );
     let open_emit = c.emit.clone();
     let window = c.window.id.clone();

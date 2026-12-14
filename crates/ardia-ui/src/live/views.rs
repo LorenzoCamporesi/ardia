@@ -327,7 +327,7 @@ pub fn calendar_preview(
                             .when(!view.requesting, |d| d.hover(|s| s.underline()).on_click(emit.click(Msg::Calendar(CalendarCommand::Connect))))
                             .child(if view.requesting { "Connecting…" } else { "Connect your calendar" }),
                     )
-                    .child(" to see your meetings here and get alerts before they start."),
+                    .child(crate::i18n::tr(" to see your meetings here and get alerts before they start.")),
             )
             .when_some(view.request_error.clone(), |d, failure| d.child(note(failure)).child(settings_link()))
             .into_any_element(),

@@ -1966,8 +1966,8 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
                 row(
                     &p,
                     None,
-                    Some("Orlo Server".into()),
-                    Some("Choose the server for this device. Existing local data stays on this device.".into()),
+                    Some(crate::i18n::tr("Orlo Server").into()),
+                    Some(crate::i18n::tr("Choose the server for this device. Existing local data stays on this device.").into()),
                     vec![input],
                 ),
                 row(
@@ -1975,26 +1975,26 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
                     None,
                     None,
                     Some(if view.orlo_sync_server_error {
-                        "Enter an HTTPS origin without a path, query, or credentials.".into()
+                        crate::i18n::tr("Enter an HTTPS origin without a path, query, or credentials.").into()
                     } else {
-                        "Leave blank and save to clear the server address.".into()
+                        crate::i18n::tr("Leave blank and save to clear the server address.").into()
                     }),
                     vec![buttons],
                 ),
                 row(
                     &p,
                     None,
-                    Some("Device Registration".into()),
+                    Some(crate::i18n::tr("Device Registration").into()),
                     Some(if view.orlo_sync_server_dirty {
-                        "Save the server address first.".into()
+                        crate::i18n::tr("Save the server address first.").into()
                     } else if let Some(error) = &view.orlo_registration_error {
-                        error.clone().into()
+                        crate::i18n::tr(error).into()
                     } else if view.orlo_registered {
-                        "This device is registered. Adding a device does not start syncing browser data.".into()
+                        crate::i18n::tr("This device is registered. Adding a device does not start syncing browser data.").into()
                     } else if view.orlo_registration_busy {
-                        "Checking device registration…".into()
+                        crate::i18n::tr("Checking device registration…").into()
                     } else {
-                        "Create a new Orlo sync account on this server. Don't use this to join an existing account.".into()
+                        crate::i18n::tr("Create a new Orlo sync account on this server. Don't use this to join an existing account.").into()
                     }),
                     vec![button(
                         view,
@@ -2090,8 +2090,8 @@ fn orlo_phone_section(view: &SettingsWindowView) -> Option<AnyElement> {
                 row(
                     &p,
                     None,
-                    Some("Pair an Android phone".into()),
-                    Some(detail.to_owned().into()),
+                    Some(crate::i18n::tr("Pair an Android phone").into()),
+                    Some(crate::i18n::tr(detail).into()),
                     buttons,
                 ),
                 div()

@@ -72,7 +72,9 @@ pub fn section(view: &SettingsWindowView, row: &'static Row) -> AnyElement {
                 .py(px(ROW_PAD_Y))
                 .text_size(px(type_size::caption()))
                 .text_color(p.text_secondary)
-                .child("Tab containers aren\u{2019}t available on this system yet.")
+                .child(crate::i18n::tr(
+                    "Tab containers aren\u{2019}t available on this system yet.",
+                ))
                 .into_any_element(),
         );
     } else if rows.is_empty() {
@@ -82,7 +84,9 @@ pub fn section(view: &SettingsWindowView, row: &'static Row) -> AnyElement {
                 .py(px(ROW_PAD_Y))
                 .text_size(px(type_size::caption()))
                 .text_color(p.text_secondary)
-                .child("No containers yet. Add one to keep its site data apart.")
+                .child(crate::i18n::tr(
+                    "No containers yet. Add one to keep its site data apart.",
+                ))
                 .into_any_element(),
         );
     }

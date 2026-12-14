@@ -732,6 +732,8 @@ pub const LANGUAGES: Options = &[
     ("system", "System default"),
     ("en", "English"),
     ("zh-Hans", "简体中文"),
+    ("it", "Italiano"),
+    ("fr", "Français"),
 ];
 const SUGGEST: Options = &[
     ("searchSuggestions", "Searches"),
@@ -1544,6 +1546,10 @@ fn row_words(orlo: bool) -> &'static [RowWords] {
     static CHINESE: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
     static ORLO_ENGLISH: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
     static ORLO_CHINESE: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
+    static ITALIAN: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
+    static FRENCH: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
+    static ORLO_ITALIAN: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
+    static ORLO_FRENCH: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
 
     let locale = crate::i18n::active();
     let cache = match (locale, orlo) {
@@ -1551,6 +1557,10 @@ fn row_words(orlo: bool) -> &'static [RowWords] {
         (Locale::SimplifiedChinese, false) => &CHINESE,
         (Locale::English, true) => &ORLO_ENGLISH,
         (Locale::SimplifiedChinese, true) => &ORLO_CHINESE,
+        (Locale::Italian, false) => &ITALIAN,
+        (Locale::French, false) => &FRENCH,
+        (Locale::Italian, true) => &ORLO_ITALIAN,
+        (Locale::French, true) => &ORLO_FRENCH,
     };
     cache.get_or_init(|| row_words_in(locale, orlo))
 }

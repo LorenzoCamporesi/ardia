@@ -87,8 +87,8 @@ fn snapshot_title(title: &str, custom: Option<&str>, url: &str) -> String {
         .map(str::to_owned)
         .or_else(|| (!title.is_empty()).then(|| title.to_owned()))
         .unwrap_or_else(|| {
-            if url.is_empty() {
-                "New Tab".to_owned()
+            if ardia_state::tabs::is_new_tab_url(url) {
+                crate::i18n::t("New Tab").to_owned()
             } else {
                 url.to_owned()
             }

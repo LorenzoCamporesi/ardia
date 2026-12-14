@@ -337,7 +337,7 @@ fn incognito_heading(c: &Chrome, bar: Rect) -> AnyElement {
                 .text_size(px(crate::primitives::tokens::type_size::body()))
                 .line_height(px(HEADING_BLURB_LINE))
                 .text_color(c.p.text_secondary)
-                .child(INCOGNITO_BLURB),
+                .child(crate::i18n::t(INCOGNITO_BLURB)),
         )
         .into_any_element()
 }

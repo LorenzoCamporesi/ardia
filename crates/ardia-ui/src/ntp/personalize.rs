@@ -318,13 +318,13 @@ fn layout_card(
                                 .text_size(px(crate::primitives::tokens::type_size::small()))
                                 .font_weight(gpui::FontWeight::MEDIUM)
                                 .text_color(ink.title)
-                                .child(title),
+                                .child(crate::i18n::t(title)),
                         )
                         .child(
                             div()
                                 .text_size(px(crate::primitives::tokens::type_size::caption()))
                                 .text_color(ink.subtitle)
-                                .child(subtitle),
+                                .child(crate::i18n::t(subtitle)),
                         ),
                 ),
         )
@@ -560,14 +560,14 @@ fn panel(
                             .text_size(px(crate::primitives::tokens::type_size::title()))
                             .font_weight(gpui::FontWeight::SEMIBOLD)
                             .text_color(p.text)
-                            .child(TITLE),
+                            .child(crate::i18n::t(TITLE)),
                     )
                     .child(
                         div()
                             .text_size(px(crate::primitives::tokens::type_size::small()))
                             .line_height(px(17.))
                             .text_color(p.text_secondary)
-                            .child(SUBTITLE),
+                            .child(crate::i18n::t(SUBTITLE)),
                     ),
             )
             .child(div().flex().flex_wrap().gap(px(SWATCH_GAP)).children(
@@ -591,7 +591,7 @@ fn panel(
                         div()
                             .text_size(px(crate::primitives::tokens::type_size::small()))
                             .text_color(p.text_secondary)
-                            .child(LAYOUTS),
+                            .child(crate::i18n::t(LAYOUTS)),
                     )
                     .child(
                         div()
@@ -642,7 +642,7 @@ fn panel(
                                                 crate::primitives::tokens::type_size::small(),
                                             ))
                                             .text_color(p.text_secondary)
-                                            .child(SIDE),
+                                            .child(crate::i18n::t(SIDE)),
                                     )
                                     .child(
                                         Segmented::new(

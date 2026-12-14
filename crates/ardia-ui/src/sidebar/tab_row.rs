@@ -2050,17 +2050,19 @@ fn split_row_preview(
 }
 
 fn new_tab_tooltip(c: &Chrome) -> String {
+    let label = crate::i18n::t("New Tab");
     let title = match crate::keybindings::hint(c.state, "newTab") {
-        Some(keys) => format!("New Tab {keys}"),
-        None => "New Tab".to_owned(),
+        Some(keys) => format!("{label} {keys}"),
+        None => label.to_owned(),
     };
-    format!(
-        "{title} — {}-click to open in Split View",
-        if cfg!(target_os = "macos") {
-            "⌥"
-        } else {
-            "Alt"
-        }
+    let modifier = if cfg!(target_os = "macos") {
+        "⌥"
+    } else {
+        "Alt"
+    };
+    crate::i18n::tf(
+        "{title} — {modifier}-click to open in Split View",
+        &[("title", &title), ("modifier", modifier)],
     )
 }
 

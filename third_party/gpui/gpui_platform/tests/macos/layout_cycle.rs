@@ -29,6 +29,65 @@ pub(super) fn run() {
     check_layout(hosted_params(&host, None));
     let _: () = unsafe { msg_send![&*host, close] };
     check_observed_host();
+    check_app_appearance_in_hosted_layout();
+}
+
+fn check_app_appearance_in_hosted_layout() {
+    use gpui::WindowAppearance;
+
+    let platform = MacPlatform::new_attached();
+    let app: *mut AnyObject = unsafe { msg_send![class!(NSApplication), sharedApplication] };
+    let original: Option<Retained<AnyObject>> = unsafe { msg_send![app, appearance] };
+    let host = offscreen_host_window();
+    let (window, _) = open_hosted(&platform, 98, &host, None);
+    let probe = layout_probe();
+    unsafe {
+        let content: *mut AnyObject = msg_send![&*host, contentView];
+        let _: () = msg_send![content, addSubview: &*probe];
+    }
+    platform.set_window_appearance(Some(WindowAppearance::Dark));
+
+    let during = Rc::new(Cell::new(None));
+    ON_LAYOUT.set(Some(Box::new({
+        let platform = platform.clone();
+        let during = during.clone();
+        move || {
+            // Multiple renderers can submit a request during the same layout.
+            platform.set_window_appearance(Some(WindowAppearance::VibrantLight));
+            platform.set_window_appearance(Some(WindowAppearance::Light));
+            during.set(Some(platform.window_appearance()));
+        }
+    })));
+    unsafe {
+        let _: () = msg_send![&*probe, setNeedsLayout: Bool::YES];
+        let _: () = msg_send![&*host, layoutIfNeeded];
+    }
+    assert_eq!(during.get(), Some(WindowAppearance::Dark));
+    assert!(run_main_queue_until(
+        || platform.window_appearance() == WindowAppearance::Light
+    ));
+
+    ON_LAYOUT.set(Some(Box::new({
+        let platform = platform.clone();
+        move || {
+            platform.set_window_appearance(None);
+            let current: Option<Retained<AnyObject>> = unsafe { msg_send![app, appearance] };
+            assert!(current.is_some(), "Automatic must also wait for layout");
+        }
+    })));
+    unsafe {
+        let _: () = msg_send![&*probe, setNeedsLayout: Bool::YES];
+        let _: () = msg_send![&*host, layoutIfNeeded];
+    }
+    assert!(run_main_queue_until(|| {
+        let current: Option<Retained<AnyObject>> = unsafe { msg_send![app, appearance] };
+        current.is_none()
+    }));
+    drop(window);
+    unsafe {
+        let _: () = msg_send![&*host, close];
+        let _: () = msg_send![app, setAppearance: original.as_deref()];
+    }
 }
 
 fn check_host_resize() {

@@ -93,11 +93,11 @@ pub(super) fn enter_display_callback() -> CallbackGuard {
     CallbackGuard::enter(&DISPLAY_CALLBACK_DEPTH)
 }
 
-pub(super) fn in_layout_or_display_callback() -> bool {
+pub(crate) fn in_layout_or_display_callback() -> bool {
     LAYOUT_CALLBACK_DEPTH.get() > 0 || DISPLAY_CALLBACK_DEPTH.get() > 0
 }
 
-pub(super) async fn after_callbacks() {
+pub(crate) async fn after_callbacks() {
     while in_layout_or_display_callback() {
         let (tx, rx) = oneshot::channel();
         WAITING_FOR_CALLBACKS.with_borrow_mut(|waiters| waiters.push(tx));

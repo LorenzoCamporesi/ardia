@@ -62,6 +62,37 @@ const MAC_PLATFORM_IVAR: &CStr = c"platform";
 static mut APP_CLASS: *const AnyClass = ptr::null();
 static mut APP_DELEGATE_CLASS: *const AnyClass = ptr::null();
 
+thread_local! {
+    // The application appearance is shared by every window. The outer option
+    // tracks whether a write is queued; Some(None) clears the override.
+    static PENDING_APP_APPEARANCE: Cell<Option<Option<WindowAppearance>>> = const { Cell::new(None) };
+}
+
+fn apply_app_appearance(appearance: Option<WindowAppearance>) {
+    unsafe {
+        let app: *mut AnyObject = msg_send![APP_CLASS, sharedApplication];
+        // Nil tracks the system rather than overriding its current appearance.
+        let target = appearance.and_then(|appearance| {
+            let name = match appearance {
+                WindowAppearance::Light => NSAppearanceNameAqua,
+                WindowAppearance::Dark => NSAppearanceNameDarkAqua,
+                WindowAppearance::VibrantLight => NSAppearanceNameVibrantLight,
+                WindowAppearance::VibrantDark => NSAppearanceNameVibrantDark,
+            };
+            NSAppearance::appearanceNamed(name)
+        });
+        let current: Option<Retained<NSAppearance>> = msg_send![app, appearance];
+        let unchanged = match (current.as_deref(), target.as_deref()) {
+            (None, None) => true,
+            (Some(current), Some(target)) => current.name().isEqualToString(&target.name()),
+            _ => false,
+        };
+        if !unchanged {
+            let _: () = msg_send![app, setAppearance: target.as_deref()];
+        }
+    }
+}
+
 #[ctor(unsafe)]
 unsafe fn build_classes() {
     unsafe {
@@ -874,20 +905,22 @@ impl Platform for MacPlatform {
     }
 
     fn set_window_appearance(&self, appearance: Option<WindowAppearance>) {
-        unsafe {
-            let app: *mut AnyObject = msg_send![APP_CLASS, sharedApplication];
-            // `None` clears the override by setting a nil appearance, so the app
-            // falls back to tracking the system-wide light/dark setting.
-            let ns_appearance = appearance.and_then(|appearance| {
-                let name = match appearance {
-                    WindowAppearance::Light => NSAppearanceNameAqua,
-                    WindowAppearance::Dark => NSAppearanceNameDarkAqua,
-                    WindowAppearance::VibrantLight => NSAppearanceNameVibrantLight,
-                    WindowAppearance::VibrantDark => NSAppearanceNameVibrantDark,
-                };
-                NSAppearance::appearanceNamed(name)
-            });
-            let _: () = msg_send![app, setAppearance: ns_appearance.as_deref()];
+        use crate::window::layout_writes;
+        if layout_writes::in_layout_or_display_callback() {
+            if PENDING_APP_APPEARANCE.replace(Some(appearance)).is_none() {
+                self.foreground_executor()
+                    .spawn(async {
+                        layout_writes::after_callbacks().await;
+                        if let Some(appearance) = PENDING_APP_APPEARANCE.take() {
+                            apply_app_appearance(appearance);
+                        }
+                    })
+                    .detach();
+            }
+        } else {
+            // A newer safe request supersedes anything queued during layout.
+            PENDING_APP_APPEARANCE.set(None);
+            apply_app_appearance(appearance);
         }
     }
 

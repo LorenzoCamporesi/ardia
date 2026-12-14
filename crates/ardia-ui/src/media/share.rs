@@ -823,6 +823,64 @@ fn share_bar_label(is_shared: bool, host: &str, strong: Hsla) -> gpui::StyledTex
     gpui::StyledText::new(text).with_highlights([(lead.len()..lead.len() + what.len(), bold)])
 }
 
+pub(crate) fn tab_share_button(
+    c: &Chrome,
+    tab: &TabId,
+    box_size: f32,
+    corner: f32,
+) -> Option<crate::primitives::controls::IconButton> {
+    let (capturer, share) = c.host.share_target(tab)?;
+    let host = Arc::clone(c.host);
+    let tab = tab.clone();
+    Some(
+        crate::primitives::controls::IconButton::new(
+            SharedString::from(format!("tab-share-instead:{tab}")),
+            crate::primitives::icons::Icon::ScreenShare,
+            c.p,
+        )
+        .selector("tab-share-instead")
+        .glyph(12.)
+        .square(box_size, corner)
+        .tooltip("Share This Tab Instead", c.p)
+        .on_click(move |_, _, _| {
+            host.screen_share_command(crate::host::ScreenShareCommand::ShareInstead {
+                capturer: capturer.clone(),
+                share: share.clone(),
+                tab: tab.clone(),
+            });
+        }),
+    )
+}
+
+pub(crate) fn shared_tab_outline(c: &Chrome, tab: &TabId, radius: f32) -> Option<gpui::Div> {
+    use ardia_state::settings::SharedTabOutlineColor::*;
+    if !c.host.is_shared_tab(tab) {
+        return None;
+    }
+    let hex = match (c.state.settings.shared_tab_outline_color, c.p.dark) {
+        (Red, false) => 0xc92236,
+        (Red, true) => 0xff6a78,
+        (Orange, false) => 0xa64600,
+        (Orange, true) => 0xffa05a,
+        (Blue, false) => 0x205ccb,
+        (Blue, true) => 0x83aaff,
+        (Purple, false) => 0x7039b9,
+        (Purple, true) => 0xc5a0ff,
+        (Green, false) => 0x19734a,
+        (Green, true) => 0x5ddda4,
+    };
+    let tab = tab.clone();
+    Some(
+        div()
+            .absolute()
+            .inset_0()
+            .rounded(px(radius))
+            .border(px(1.5))
+            .border_color(gpui::rgb(hex))
+            .debug_selector(move || format!("shared-tab-outline:{tab}")),
+    )
+}
+
 pub fn share_bar(c: &Chrome, tab: &TabId) -> Option<AnyElement> {
     let window = c.window.id.as_str().to_owned();
     let (capturer, share) = match c.host.share_bar(tab) {

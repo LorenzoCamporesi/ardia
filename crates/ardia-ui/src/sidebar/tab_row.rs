@@ -745,6 +745,21 @@ fn close_slot(c: &Chrome, tab: &Tab, active: bool, renaming: bool) -> AnyElement
     };
     let status = loading_frame.visible() || unread_frame.visible();
     let hovered = row_look::is_hovered(c.window.id.as_str(), tab.id.as_str());
+    let share = if hovered && !renaming {
+        crate::media::share::tab_share_button(
+            c,
+            &tab.id,
+            row_look::CLOSE_BOX,
+            row_look::close_radius(),
+        )
+    } else {
+        None
+    };
+    let close_width = if share.is_some() {
+        row_look::CLOSE_BOX * 2.
+    } else {
+        row_look::CLOSE_BOX
+    };
     div()
         .flex_none()
         .relative()
@@ -752,9 +767,7 @@ fn close_slot(c: &Chrome, tab: &Tab, active: bool, renaming: bool) -> AnyElement
         .flex()
         .items_center()
         .justify_end()
-        .when(!renaming && hovered, |this| {
-            this.min_w(px(row_look::CLOSE_BOX))
-        })
+        .when(!renaming && hovered, |this| this.min_w(px(close_width)))
         .when(status, |this| {
             this.child(
                 div()
@@ -827,6 +840,7 @@ fn close_slot(c: &Chrome, tab: &Tab, active: bool, renaming: bool) -> AnyElement
                     .opacity(0.)
                     .group_hover(ROW_GROUP, |style| style.opacity(1.))
                     .items_center()
+                    .children(share)
                     .child(close_button(c, tab)),
             )
         })
@@ -1195,6 +1209,11 @@ pub fn tab_row(c: &Chrome, tab: &Arc<Tab>, depth: usize) -> AnyElement {
         Vec::new()
     };
     let row = paint_row(row, fill, glow, !renaming, Some(fade))
+        .children(crate::media::share::shared_tab_outline(
+            c,
+            &tab.id,
+            row_look::chrome_radius(),
+        ))
         .when_some(container, |this, mark| {
             this.child(
                 row_look::container_wash(mark, row_look::chrome_radius()).debug_selector({

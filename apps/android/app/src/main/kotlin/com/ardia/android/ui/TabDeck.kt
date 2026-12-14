@@ -5,6 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,20 +59,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.ardia.android.browse.Browser
 import com.ardia.android.browse.LibrarySection
@@ -79,8 +86,10 @@ import com.ardia.android.browse.TabSection
 import com.ardia.android.browse.TabSectionState
 import com.ardia.android.browse.parseTone
 import com.ardia.android.theme.MaterialType
+import com.ardia.android.theme.readableTabTint
 import com.ardia.design.ArdiaSymbols
 import com.ardia.mobile.Tab
+import kotlin.math.roundToInt
 
 internal sealed interface DeckGridItem {
     val key: String
@@ -177,6 +186,21 @@ fun TabDeck(browser: Browser) {
         deckGridItems(tabs, displayedFolders, folder?.id, restrictedToGroups, query)
     }
     val regularSelected = snapshot.open.firstOrNull { it.id == snapshot.selectedId && !it.isPrivate }
+    val dragState = remember(incognito, restrictedToGroups, folder?.id, sections.selectedId, query) { DeckDragState() }
+    val visible = remember(entries) { entries.associateBy { it.key } }
+    val sectionTargets: Map<String, String?> = remember(incognito, sections.sections) {
+        if (incognito) emptyMap() else buildMap {
+            put(deckSectionKey(null), null)
+            sections.sections.forEach { put(deckSectionKey(it.id), it.id) }
+        }
+    }
+    val onDrop: (DeckTabDrop) -> Unit = {
+        when (it) {
+            is DeckTabDrop.OntoTab -> browser.tabFolders.combine(it.sourceId, it.tabId)
+            is DeckTabDrop.IntoGroup -> browser.tabFolders.move(it.sourceId, it.folderId)
+            is DeckTabDrop.ToSection -> browser.tabSections.assign(it.sourceId, it.sectionId)
+        }
+    }
     val openFolder: (String) -> Unit = { folderId = it }
     val newFolder: (String?) -> Unit = { prompt = GroupPrompt.New(it) }
     val renameFolder: (TabFolder) -> Unit = { prompt = GroupPrompt.Rename(it) }
@@ -214,96 +238,110 @@ fun TabDeck(browser: Browser) {
             .imePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().weight(1f)) {
-            DeckToolbar(
-                browser = browser,
-                incognito = incognito,
-                groupsOnly = restrictedToGroups,
-                folder = folder,
-                count = tabs.size,
-                privateCount = snapshot.privates.size,
-                canReopen = snapshot.canReopen,
-                canCloseAllRegular = sections.selectedId == null && !restrictedToGroups,
-                onRegular = regularMode,
-                onGroups = groupsMode,
-                onPrivate = privateMode,
-                onAdd = add,
-                onBack = { folderId = null },
-                onNewFolder = { newFolder(null) },
-                onRename = renameFolder,
-                onDissolve = dissolveFolder,
-            )
-            DeckSearch(query, { query = it }, if (restrictedToGroups && folder == null) "Search Tab Groups" else "Search Tabs")
-            if (!incognito) {
-                DeckSectionPicker(
-                    state = sections,
-                    canAssign = regularSelected != null,
-                    onSelect = { next -> folderId = null; browser.tabSections.select(next) },
-                    onCreate = { sectionPrompt = SectionPrompt.New },
-                    onRename = { sectionPrompt = SectionPrompt.Rename(it) },
-                    onRemove = { sectionPrompt = SectionPrompt.Remove(it) },
-                    onAssign = { regularSelected?.let { sectionPrompt = SectionPrompt.Assign(it) } },
-                )
-            }
-            HorizontalDivider()
-            if (entries.isEmpty()) {
-                DeckEmpty(
-                    searching = query.isNotBlank(),
+        Box(
+            Modifier.widthIn(max = 760.dp).fillMaxWidth().weight(1f)
+                .clipToBounds()
+                .onGloballyPositioned { dragState.viewport = it },
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                DeckToolbar(
+                    browser = browser,
                     incognito = incognito,
                     groupsOnly = restrictedToGroups,
-                    inFolder = folder != null,
-                    inSection = !incognito && sections.selectedId != null,
-                    onArchive = browser::openArchive,
+                    folder = folder,
+                    count = tabs.size,
+                    privateCount = snapshot.privates.size,
+                    canReopen = snapshot.canReopen,
+                    canCloseAllRegular = sections.selectedId == null && !restrictedToGroups,
+                    onRegular = regularMode,
+                    onGroups = groupsMode,
+                    onPrivate = privateMode,
                     onAdd = add,
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                    onBack = { folderId = null },
+                    onNewFolder = { newFolder(null) },
+                    onRename = renameFolder,
+                    onDissolve = dissolveFolder,
                 )
-            } else {
-                val selected = snapshot.selectedId
-                val initial = entries.indexOfFirst { item ->
-                    when (item) {
-                        is DeckGridItem.Page -> item.tab.id == selected
-                        is DeckGridItem.Group -> item.tabs.any { it.id == selected }
-                    }
-                }.coerceAtLeast(0)
-                key(incognito, restrictedToGroups, folder?.id, sections.selectedId) {
-                    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = initial / 2 * 2)
-                    LaunchedEffect(query) {
-                        if (query.isNotBlank()) gridState.scrollToItem(0)
-                    }
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        state = gridState,
-                        contentPadding = PaddingValues(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                    ) {
-                        items(entries, key = DeckGridItem::key) { item ->
-                            when (item) {
-                                is DeckGridItem.Page -> DeckTabCard(
-                                    browser = browser,
-                                    tab = item.tab,
-                                    active = item.tab.id == selected,
-                                    pictureRevision = pictureRevision,
-                                    folders = folders,
-                                    canAssignSection = sections.sections.isNotEmpty(),
-                                    onAssignSection = { sectionPrompt = SectionPrompt.Assign(item.tab) },
-                                    onNewFolder = { newFolder(item.tab.id) },
-                                )
-                                is DeckGridItem.Group -> DeckGroupCard(
-                                    browser = browser,
-                                    group = item,
-                                    active = item.tabs.any { it.id == selected },
-                                    pictureRevision = pictureRevision,
-                                    onOpen = { openFolder(item.folder.id) },
-                                    onRename = { renameFolder(item.folder) },
-                                    onDissolve = { dissolveFolder(item.folder) },
-                                )
+                DeckSearch(query, { query = it }, if (restrictedToGroups && folder == null) "Search Tab Groups" else "Search Tabs")
+                if (!incognito) {
+                    DeckSectionPicker(
+                        state = sections,
+                        dragState = dragState,
+                        canAssign = regularSelected != null,
+                        onSelect = { next -> folderId = null; browser.tabSections.select(next) },
+                        onCreate = { sectionPrompt = SectionPrompt.New },
+                        onRename = { sectionPrompt = SectionPrompt.Rename(it) },
+                        onRemove = { sectionPrompt = SectionPrompt.Remove(it) },
+                        onAssign = { regularSelected?.let { sectionPrompt = SectionPrompt.Assign(it) } },
+                    )
+                }
+                HorizontalDivider()
+                if (entries.isEmpty()) {
+                    DeckEmpty(
+                        searching = query.isNotBlank(),
+                        incognito = incognito,
+                        groupsOnly = restrictedToGroups,
+                        inFolder = folder != null,
+                        inSection = !incognito && sections.selectedId != null,
+                        onArchive = browser::openArchive,
+                        onAdd = add,
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                    )
+                } else {
+                    val selected = snapshot.selectedId
+                    val initial = entries.indexOfFirst { item ->
+                        when (item) {
+                            is DeckGridItem.Page -> item.tab.id == selected
+                            is DeckGridItem.Group -> item.tabs.any { it.id == selected }
+                        }
+                    }.coerceAtLeast(0)
+                    key(incognito, restrictedToGroups, folder?.id, sections.selectedId) {
+                        val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = initial / 2 * 2)
+                        LaunchedEffect(query) {
+                            if (query.isNotBlank()) gridState.scrollToItem(0)
+                        }
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            state = gridState,
+                            contentPadding = PaddingValues(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                        ) {
+                            items(entries, key = DeckGridItem::key) { item ->
+                                when (item) {
+                                    is DeckGridItem.Page -> DeckTabCard(
+                                        browser = browser,
+                                        tab = item.tab,
+                                        active = item.tab.id == selected,
+                                        pictureRevision = pictureRevision,
+                                        folders = folders,
+                                        canAssignSection = sections.sections.isNotEmpty(),
+                                        onAssignSection = { sectionPrompt = SectionPrompt.Assign(item.tab) },
+                                        onNewFolder = { newFolder(item.tab.id) },
+                                        dragState = dragState,
+                                        visible = visible,
+                                        sectionTargets = sectionTargets,
+                                        assignedSectionId = sections.assignments[item.tab.id],
+                                        onDrop = onDrop,
+                                    )
+                                    is DeckGridItem.Group -> DeckGroupCard(
+                                        browser = browser,
+                                        group = item,
+                                        active = item.tabs.any { it.id == selected },
+                                        pictureRevision = pictureRevision,
+                                        onOpen = { openFolder(item.folder.id) },
+                                        onRename = { renameFolder(item.folder) },
+                                        onDissolve = { dissolveFolder(item.folder) },
+                                        dragState = dragState,
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
+            DeckDragGhost(browser, dragState, pictureRevision)
         }
     }
     if (!incognito) {
@@ -532,6 +570,11 @@ private fun DeckTabCard(
     canAssignSection: Boolean,
     onAssignSection: () -> Unit,
     onNewFolder: () -> Unit,
+    dragState: DeckDragState,
+    visible: Map<String, DeckGridItem>,
+    sectionTargets: Map<String, String?>,
+    assignedSectionId: String?,
+    onDrop: (DeckTabDrop) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val title = tab.title.ifBlank { shownHost(tab.url).ifBlank { "Untitled Tab" } }
@@ -540,7 +583,14 @@ private fun DeckTabCard(
     val color = if (active) scheme.primaryContainer else scheme.surfaceContainerHigh
     val ink = if (active) scheme.onPrimaryContainer else scheme.onSurface
     val open = { browser.showTab(tab.id) }
-    DeckCardSurface(color, if (active) scheme.primary else color) {
+    val key = "page:${tab.id}"
+    val target = dragState.targetKey == key
+    DeckCardSurface(
+        color = color,
+        outline = if (active || target) scheme.primary else color,
+        dropTarget = target,
+        modifier = Modifier.deckDragTarget(dragState, key).alpha(if (dragState.draggedId == tab.id) 0.45f else 1f),
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -550,13 +600,8 @@ private fun DeckTabCard(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
-                Modifier.weight(1f).fillMaxHeight().combinedClickable(
-                    role = Role.Button,
-                    onClickLabel = "Open Tab",
-                    onClick = open,
-                    onLongClickLabel = "Tab Options",
-                    onLongClick = if (tab.isPrivate) null else ({ menu = true }),
-                ),
+                Modifier.weight(1f).fillMaxHeight()
+                    .deckTabGesture(tab, dragState, visible, folders, sectionTargets, assignedSectionId, open, { menu = true }, onDrop),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -571,13 +616,7 @@ private fun DeckTabCard(
                 .weight(1f)
                 .padding(start = 4.dp, end = 4.dp, bottom = 4.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .combinedClickable(
-                    role = Role.Button,
-                    onClickLabel = "Open Tab",
-                    onClick = open,
-                    onLongClickLabel = "Tab Options",
-                    onLongClick = if (tab.isPrivate) null else ({ menu = true }),
-                )
+                .deckTabGesture(tab, dragState, visible, folders, sectionTargets, assignedSectionId, open, { menu = true }, onDrop)
                 .semantics { contentDescription = title; selected = active },
         ) {
             DeckPreview(browser, tab, pictureRevision)
@@ -612,13 +651,20 @@ private fun DeckGroupCard(
     onOpen: () -> Unit,
     onRename: () -> Unit,
     onDissolve: () -> Unit,
+    dragState: DeckDragState,
 ) {
     val scheme = MaterialTheme.colorScheme
     val color = if (active) scheme.primaryContainer else scheme.secondaryContainer
     val ink = if (active) scheme.onPrimaryContainer else scheme.onSecondaryContainer
     val count = if (group.tabs.size == 1) "1 tab" else "${group.tabs.size} tabs"
     var menu by remember { mutableStateOf(false) }
-    DeckCardSurface(color, if (active) scheme.primary else color) {
+    val target = dragState.targetKey == group.key
+    DeckCardSurface(
+        color = color,
+        outline = if (active || target) scheme.primary else color,
+        dropTarget = target,
+        modifier = Modifier.deckDragTarget(dragState, group.key),
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -634,7 +680,7 @@ private fun DeckGroupCard(
                 Symbol(ArdiaSymbols.folderFill, size = 18.dp, tint = ink)
                 Column(Modifier.weight(1f)) {
                     Text(group.folder.name, style = MaterialType.labelLarge, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(count, style = MaterialType.bodySmall, color = ink.copy(alpha = 0.8f), maxLines = 1)
+                    Text(count, style = MaterialType.bodySmall, color = ink, maxLines = 1)
                 }
             }
             Box {
@@ -677,14 +723,47 @@ private fun DeckGroupCard(
 }
 
 @Composable
-private fun DeckCardSurface(color: Color, outline: Color, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+private fun DeckCardSurface(
+    color: Color,
+    outline: Color,
+    dropTarget: Boolean,
+    modifier: Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
     Surface(
-        modifier = Modifier.fillMaxWidth().aspectRatio(0.74f),
+        modifier = modifier.fillMaxWidth().aspectRatio(0.74f),
         color = color,
         shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, outline),
+        border = BorderStroke(if (dropTarget) 3.dp else 1.dp, outline),
     ) {
         Column(Modifier.fillMaxSize(), content = content)
+    }
+}
+
+@Composable
+private fun DeckDragGhost(browser: Browser, state: DeckDragState, pictureRevision: Long) {
+    val preview = state.preview ?: return
+    val scheme = MaterialTheme.colorScheme
+    val width = 96.dp
+    val height = 124.dp
+    Surface(
+        modifier = Modifier
+            .absoluteOffset {
+                IntOffset(
+                    (preview.position.x - width.toPx() / 2f).roundToInt(),
+                    (preview.position.y - height.toPx() - 10.dp.toPx()).roundToInt(),
+                )
+            }
+            .size(width, height)
+            .clearAndSetSemantics {},
+        shape = RoundedCornerShape(16.dp),
+        color = scheme.surfaceContainerHigh,
+        border = BorderStroke(2.dp, scheme.primary),
+        shadowElevation = 8.dp,
+    ) {
+        Box(Modifier.padding(3.dp).clip(RoundedCornerShape(13.dp))) {
+            DeckPreview(browser, preview.tab, pictureRevision)
+        }
     }
 }
 
@@ -711,10 +790,11 @@ private fun DeckPreview(browser: Browser, tab: Tab, pictureRevision: Long, minia
 @Composable
 fun TabFace(tab: Tab, title: String, tone: Color?) {
     val scheme = MaterialTheme.colorScheme
+    val backdrop = readableTabTint(tone, scheme.surfaceContainerHigh, scheme.onSurface, scheme.onSurfaceVariant)
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(tone ?: scheme.surfaceContainerHigh, scheme.surfaceContainerLow))),
+            .background(Brush.verticalGradient(listOf(backdrop, scheme.surfaceContainerLow))),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(12.dp)) {
@@ -758,6 +838,7 @@ private fun DeckNameDialog(
 @Composable
 private fun DeckSectionPicker(
     state: TabSectionState,
+    dragState: DeckDragState,
     canAssign: Boolean,
     onSelect: (String?) -> Unit,
     onCreate: () -> Unit,
@@ -765,40 +846,61 @@ private fun DeckSectionPicker(
     onRemove: (TabSection) -> Unit,
     onAssign: () -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
     val current = state.selected
     var open by remember { mutableStateOf(false) }
-    Box(Modifier.padding(start = 12.dp, bottom = 4.dp)) {
-        TextButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = "Sections: ${current?.name ?: "All Tabs"}" }) {
-            Text("Section: ${current?.name ?: "All Tabs"}", maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Symbol(ArdiaSymbols.chevronDown, modifier = Modifier.padding(start = 6.dp), size = 14.dp, tint = scheme.primary)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text("All Tabs") },
-                trailingIcon = if (current == null) ({ Symbol(ArdiaSymbols.checkmark) }) else null,
-                onClick = { open = false; onSelect(null) },
-            )
+    Row(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, bottom = 4.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DeckSectionPill("All Tabs", null, current == null, dragState) { onSelect(null) }
+        Row(
+            Modifier.weight(1f).clipToBounds().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             state.sections.forEach { section ->
+                key(section.id) {
+                    DeckSectionPill(section.name, section.id, current?.id == section.id, dragState) { onSelect(section.id) }
+                }
+            }
+        }
+        Box {
+            BarIconButton(ArdiaSymbols.ellipsis, "Manage Sections", { open = true }, size = 17.dp)
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 DropdownMenuItem(
-                    text = { Text(section.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                    trailingIcon = if (section.id == current?.id) ({ Symbol(ArdiaSymbols.checkmark) }) else null,
-                    onClick = { open = false; onSelect(section.id) },
+                    text = { Text("New Section") },
+                    onClick = { open = false; onCreate() },
+                    enabled = state.sections.size < TabSectionState.MAX_SECTIONS,
                 )
+                if (canAssign && state.sections.isNotEmpty()) {
+                    DropdownMenuItem(text = { Text("Move Current Tab to Section") }, onClick = { open = false; onAssign() })
+                }
+                if (current != null) {
+                    DropdownMenuItem(text = { Text("Rename Section") }, onClick = { open = false; onRename(current) })
+                    DropdownMenuItem(text = { Text("Remove Section") }, onClick = { open = false; onRemove(current) })
+                }
             }
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = { Text("New Section") },
-                onClick = { open = false; onCreate() },
-                enabled = state.sections.size < TabSectionState.MAX_SECTIONS,
-            )
-            if (canAssign && state.sections.isNotEmpty()) {
-                DropdownMenuItem(text = { Text("Move Current Tab to Section") }, onClick = { open = false; onAssign() })
-            }
-            if (current != null) {
-                DropdownMenuItem(text = { Text("Rename Section") }, onClick = { open = false; onRename(current) })
-                DropdownMenuItem(text = { Text("Remove Section") }, onClick = { open = false; onRemove(current) })
-            }
+        }
+    }
+}
+
+@Composable
+private fun DeckSectionPill(label: String, id: String?, active: Boolean, dragState: DeckDragState, onSelect: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val targetKey = deckSectionKey(id)
+    val highlighted = dragState.targetKey == targetKey
+    val fill = if (active) scheme.primaryContainer else scheme.surfaceContainerHigh
+    Surface(
+        modifier = Modifier.deckDragTarget(dragState, targetKey).height(44.dp).clip(CircleShape)
+            .selectable(selected = active, onClick = onSelect, role = Role.Tab),
+        color = fill,
+        contentColor = if (active) scheme.onPrimaryContainer else scheme.onSurface,
+        shape = CircleShape,
+        border = if (highlighted) BorderStroke(3.dp, scheme.primary) else null,
+    ) {
+        Box(Modifier.widthIn(max = 176.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialType.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

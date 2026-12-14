@@ -101,6 +101,7 @@ internal fun SavedLinksScreen(
                 BarIconButton(ArdiaSymbols.chevronLeft, "Close Saved Links", onClose, tint = colors.onSurface)
                 Text(
                     "Saved Links",
+                    color = colors.onSurface,
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                     style = MaterialTheme.typography.titleLarge,
                 )
@@ -139,7 +140,7 @@ internal fun SavedLinksScreen(
             if (filtered.isEmpty()) {
                 Box(Modifier.fillMaxWidth().weight(1f).padding(24.dp), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(if (links.isEmpty()) "No saved links yet" else "No matching links", style = MaterialTheme.typography.titleMedium)
+                        Text(if (links.isEmpty()) "No saved links yet" else "No matching links", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                         if (links.isEmpty()) {
                             Text("Add a link now or save a page while browsing.", color = colors.onSurfaceVariant)
                             TextButton(onClick = { editing = SavedLinkDraft() }) { Text("Add Link") }
@@ -189,10 +190,10 @@ private fun SavedLinkRow(link: SavedLink, onOpen: () -> Unit, onEdit: () -> Unit
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(link.title.ifBlank { savedLinkHost(link.url) }, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(link.title.ifBlank { savedLinkHost(link.url) }, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(link.url, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (link.description.isNotBlank()) {
-                Text(link.description, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(link.description, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
             if (link.tags.isNotEmpty()) {
                 Text(

@@ -147,8 +147,9 @@ private fun BrowserRoot(browser: Browser, chooseFiles: (PageRequest) -> Unit) {
             ) { shown ->
                 when (shown) {
                     Surface.Browsing -> Box(Modifier.fillMaxSize()) {
-                        PageLayer(browser, page)
-                        BrowsingBar(browser, page)
+                        val toolbar = rememberToolbarFold(browser, page)
+                        PageLayer(browser, page, toolbar)
+                        BrowsingBar(browser, page, toolbar)
                     }
                     Surface.Deck -> TabDeck(browser)
                     Surface.Start -> StartScreen(browser)

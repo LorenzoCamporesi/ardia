@@ -28,7 +28,9 @@ On macOS, the Orlo bundle skips Ardia's usage telemetry, in-app report upload, a
 
 ## Android tabs and Saved Links
 
-The tab switcher shows a two-column preview grid. A tab group is a folder for open tabs; dissolving a group does not close its tabs. A section is a separate, local filter for regular tabs. The All tabs view still shows open tabs from every section. Private tabs stay outside both kinds of organization.
+The address bar can sit above or below the page, and can fold to a compact address pill when scrolling in either position.
+
+The tab switcher shows a two-column preview grid. Hold and drag a regular tab onto another tab to create a group, or onto an existing group to move it there. The tab options menu remains available. Dissolving a group does not close its tabs. A section is a separate, local filter for regular tabs. Section pills sit under tab search. Drop a regular tab onto a pill to change its section without changing its group. Drop onto **All Tabs** to clear its section; that view still shows all open regular tabs. Private tabs stay outside both kinds of organization.
 
 Open Saved Links from the tab switcher or page menu. Save a regular page from its page menu, add a URL manually, or choose **Save to Orlo** in Android's share sheet and confirm the draft. The local suggestions use the supplied title, URL and domain, not a network request or an LLM. They can be edited. The collection is separate from the existing bookmarks and does not save private tabs.
 

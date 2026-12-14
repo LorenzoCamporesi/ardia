@@ -319,16 +319,22 @@ fun BarPill(model: PageBarModel, onExpand: () -> Unit, onMenu: () -> Unit, modif
 fun Modifier.combinedClickableCompat(onClick: () -> Unit, onLongClick: (() -> Unit)? = null): Modifier =
     this.combinedClickable(onClick = onClick, onLongClick = onLongClick)
 
+internal fun toolbarFoldOriginY(position: AddressBarPosition): Float =
+    if (position == AddressBarPosition.Top) 0f else 1f
+
 @Composable
-fun FoldingPageBar(
+internal fun FoldingPageBar(
     collapsed: Boolean,
+    position: AddressBarPosition,
     model: PageBarModel,
     bar: @Composable (Modifier) -> Unit,
     onExpand: () -> Unit,
     onMenu: () -> Unit,
 ) {
     val fold by animateFloatAsState(if (collapsed) 1f else 0f, tween(300, easing = Emphasized), label = "fold")
-    Box(contentAlignment = Alignment.BottomCenter) {
+    val top = position == AddressBarPosition.Top
+    val origin = androidx.compose.ui.graphics.TransformOrigin(0.5f, toolbarFoldOriginY(position))
+    Box(contentAlignment = if (top) Alignment.TopCenter else Alignment.BottomCenter) {
         if (fold < 1f) {
             bar(
                 Modifier.graphicsLayer {
@@ -336,7 +342,7 @@ fun FoldingPageBar(
                     scaleX = scale
                     scaleY = scale
                     alpha = 1f - fold
-                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                    transformOrigin = origin
                 },
             )
         }
@@ -350,7 +356,7 @@ fun FoldingPageBar(
                     scaleX = scale
                     scaleY = scale
                     alpha = fold
-                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                    transformOrigin = origin
                 },
             )
         }

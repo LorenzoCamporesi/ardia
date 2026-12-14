@@ -279,7 +279,6 @@ private fun ContentBlockingGroups(blocking: AndroidBlocking) {
 internal fun SiteSettingsPane(browser: Browser) {
     val swipe = settingText(browser, SettingKey.SWIPE_NAVIGATION, "screenEdges")
     val collapses = settingFlag(browser, SettingKey.COLLAPSE_BOTTOM_BAR, true)
-    val addressBar by browser.addressBar.position.collectAsState()
     ContentBlockingGroups(browser.blocking)
     SettingsGroup(header = "Browsing") {
         SettingsPickerRow(
@@ -290,10 +289,9 @@ internal fun SiteSettingsPane(browser: Browser) {
             divider = true,
         ) { browser.store.setText(SettingKey.SWIPE_NAVIGATION, it) }
         SettingsToggleRow(
-            "Collapse Bottom Bar",
+            "Collapse Address Bar",
             collapses,
-            enabled = addressBar == AddressBarPosition.Bottom,
-            detail = if (addressBar == AddressBarPosition.Top) "Available when the address bar is at the bottom." else null,
+            detail = "Show a compact bar while scrolling down, at the top or bottom.",
             leading = { SymbolTile(ArdiaSymbols.platterFilledBottomAndArrowDownIphone, SettingsTint.bottomBar) },
         ) { browser.store.setFlag(SettingKey.COLLAPSE_BOTTOM_BAR, it) }
     }

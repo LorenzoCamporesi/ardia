@@ -3,6 +3,8 @@ package com.ardia.android.ui
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,18 +56,49 @@ import com.ardia.mobile.SettingKey
 import com.ardia.mobile.SettingValue
 import com.ardia.mobile.displayUrl
 
+internal fun shouldFoldToolbar(
+    enabled: Boolean,
+    finding: Boolean,
+    direction: ScrollDirection,
+    atTop: Boolean,
+    scrollRevision: Long,
+    expandedAt: Long?,
+): Boolean = enabled && !finding && direction == ScrollDirection.Down && !atTop && expandedAt != scrollRevision
+
+internal data class ToolbarFold(val collapsed: Boolean, val expand: () -> Unit)
+
 @Composable
-fun PageLayer(browser: Browser, page: Page?) {
+internal fun rememberToolbarFold(browser: Browser, page: Page?): ToolbarFold {
+    val tab by browser.selectedTab.collectAsState()
+    val settings by browser.store.settingValues.collectAsState()
+    val finding by browser.finding.collectAsState()
+    val state = page?.state?.collectAsState()?.value ?: PageState()
+    val scrolled = page?.scrollRevision?.collectAsState()?.value ?: 0L
+    var expandedAt by remember(tab?.id) { mutableStateOf<Long?>(null) }
+    val enabled = (settings[SettingKey.COLLAPSE_BOTTOM_BAR] as? SettingValue.Bool)?.v1 ?: true
+    return ToolbarFold(
+        shouldFoldToolbar(enabled, finding, state.scrollDirection, state.isScrolledToTop, scrolled, expandedAt),
+        { expandedAt = scrolled },
+    )
+}
+
+@Composable
+internal fun PageLayer(browser: Browser, page: Page?, toolbar: ToolbarFold) {
     val scheme = MaterialTheme.colorScheme
     val state = page?.state?.collectAsState()?.value ?: PageState()
     val fullscreen = page?.fullscreen?.collectAsState()?.value
     val tone = state.themeColor ?: state.backgroundColor
     val position by browser.addressBar.position.collectAsState()
+    val reservedTop by animateDpAsState(
+        targetValue = (if (toolbar.collapsed) Bar.pillHeight else Bar.height) + Bar.inset * 2,
+        animationSpec = tween(300, easing = Emphasized),
+        label = "toolbarTopInset",
+    )
     Box(Modifier.fillMaxSize().background(scheme.surface)) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(tone?.let { Color(it) } ?: scheme.surface))
             if (position == AddressBarPosition.Top && fullscreen == null) {
-                Box(Modifier.fillMaxWidth().height(Bar.height + Bar.inset * 2))
+                Box(Modifier.fillMaxWidth().height(reservedTop))
             }
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 val settings by browser.store.settingValues.collectAsState()
@@ -135,11 +168,10 @@ fun barModel(browser: Browser, state: PageState, tabUrl: String, tabFavicon: Str
 }
 
 @Composable
-fun BrowsingBar(browser: Browser, page: Page?) {
+internal fun BrowsingBar(browser: Browser, page: Page?, toolbar: ToolbarFold) {
     val selected by browser.selectedTab.collectAsState()
     val tab = selected ?: return
     val snapshot by browser.snapshot.collectAsState()
-    val settings by browser.store.settingValues.collectAsState()
     val finding by browser.finding.collectAsState()
     val position by browser.addressBar.position.collectAsState()
     val state = page?.state?.collectAsState()?.value ?: PageState(url = tab.url, title = tab.title)
@@ -147,10 +179,6 @@ fun BrowsingBar(browser: Browser, page: Page?) {
     if (fullscreen != null) return
     val line = if (tab.isPrivate) snapshot.privates else snapshot.open.filter { !it.isPrivate }
     val model = barModel(browser, state, tab.url, tab.faviconUrl, tab.isPrivate, line.size)
-    val collapses = (settings[SettingKey.COLLAPSE_BOTTOM_BAR] as? SettingValue.Bool)?.v1 ?: true
-    val scrolled = page?.scrollRevision?.collectAsState()?.value ?: 0L
-    var expandedAt by remember(tab.id) { mutableStateOf(-1L) }
-    val collapsed = position == AddressBarPosition.Bottom && collapses && !finding && state.scrollDirection == ScrollDirection.Down && !state.isScrolledToTop && expandedAt != scrolled
     val recent = line.filter { it.id != tab.id }.sortedByDescending { it.lastActiveMs }.take(5).map { it.id to it.title.ifBlank { shownHost(it.url) } }
     Box(Modifier.fillMaxSize()) {
         BarPlace(position) {
@@ -158,7 +186,8 @@ fun BrowsingBar(browser: Browser, page: Page?) {
                 FindBar(page, onClose = browser::endFind)
             } else {
                 FoldingPageBar(
-                    collapsed = collapsed,
+                    collapsed = toolbar.collapsed,
+                    position = position,
                     model = model,
                     bar = { modifier ->
                         PageBar(
@@ -178,7 +207,7 @@ fun BrowsingBar(browser: Browser, page: Page?) {
                             modifier = modifier,
                         )
                     },
-                    onExpand = { expandedAt = scrolled },
+                    onExpand = toolbar.expand,
                     onMenu = browser::openPageMenu,
                 )
             }

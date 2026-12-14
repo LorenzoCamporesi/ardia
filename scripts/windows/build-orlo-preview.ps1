@@ -33,7 +33,9 @@ try {
 
   . "$PSScriptRoot\vc-runtime.ps1"
   Add-VcRuntime $runtime 'x64' ''
-  $system = @(& "$PSScriptRoot\dependency-check.ps1" -ListSystem)
+  . "$PSScriptRoot\pe-imports.ps1"
+  $system = @(& "$PSScriptRoot\dependency-check.ps1" -App $runtime -ListSystem)
+  if ($LASTEXITCODE -ne 0 -or $system.Count -eq 0) { throw 'Could not load the Windows system DLL list' }
   $missing = @(Find-UnmetDependencies $runtime $system)
   if ($missing.Count) { throw ('Missing runtime DLLs: ' + (($missing | Select-Object -ExpandProperty Name -Unique) -join ', ')) }
   foreach ($name in @('windows-update.pem', 'ardia-update-verify.exe', 'Ardia.test-build', 'chrome.exe')) {

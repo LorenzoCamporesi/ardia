@@ -253,6 +253,8 @@ pub struct SettingsWindowView {
     pub(crate) container_sheet: Option<containers::ContainerSheet>,
     pub(crate) people: Entity<crate::profiles::layer::PeopleLayer>,
     pub(crate) new_tab_url: Entity<TextInput>,
+    pub(crate) orlo_sync_server: Entity<TextInput>,
+    pub(crate) orlo_sync_server_error: bool,
     pub(crate) new_tab_typed: String,
     new_tab_saved: Option<String>,
     pub(crate) swatch_hover: Option<ardia_theme::ProfileColor>,
@@ -286,6 +288,10 @@ pub struct SettingsWindowView {
     _subscriptions: Vec<Subscription>,
 }
 
+fn offers_orlo_sync_server() -> bool {
+    option_env!("ORLO_PREVIEW") == Some("1")
+}
+
 impl Focusable for SettingsWindowView {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
@@ -306,6 +312,18 @@ impl SettingsWindowView {
                 .tab_to_next()
                 .labelled("Close unused tabs after")
         });
+        let server = state
+            .settings
+            .orlo_sync_server
+            .clone()
+            .or_else(ardia_state::settings::default_orlo_sync_server)
+            .unwrap_or_default();
+        let orlo_sync_server = cx.new(|cx| {
+            TextInput::new("https://sync.example.com", cx)
+                .tab_to_next()
+                .labelled("Orlo Server")
+        });
+        orlo_sync_server.update(cx, |input, cx| input.set_text(server, false, cx));
         let new_tab_url = cx.new(|cx| TextInput::new("New Tab page", cx).tab_to_next());
         let rename_input = cx.new(|cx| TextInput::new("Profile name", cx).tab_to_next());
         let container_name = cx.new(|cx| TextInput::new("Container name", cx).tab_to_next());
@@ -316,6 +334,7 @@ impl SettingsWindowView {
         profile_name.update(cx, |input, cx| input.set_style(style, cx));
         sheet_amount.update(cx, |input, cx| input.set_style(style, cx));
         new_tab_url.update(cx, |input, cx| input.set_style(style, cx));
+        orlo_sync_server.update(cx, |input, cx| input.set_style(style, cx));
         rename_input.update(cx, |input, cx| input.set_style(style, cx));
         container_name.update(cx, |input, cx| input.set_style(style, cx));
         site_input.update(cx, |input, cx| input.set_style(style, cx));
@@ -350,6 +369,7 @@ impl SettingsWindowView {
             cx.subscribe_in(&profile_name, window, Self::on_profile_name),
             cx.subscribe_in(&sheet_amount, window, Self::on_sheet_amount),
             cx.subscribe_in(&new_tab_url, window, Self::on_new_tab_url),
+            cx.subscribe_in(&orlo_sync_server, window, Self::on_orlo_sync_server),
             cx.subscribe_in(&rename_input, window, Self::on_rename_input),
             cx.subscribe_in(&container_name, window, Self::on_container_name),
             cx.subscribe_in(&site_input, window, Self::on_site_input),
@@ -455,6 +475,8 @@ impl SettingsWindowView {
             container_sheet: None,
             people,
             new_tab_url,
+            orlo_sync_server,
+            orlo_sync_server_error: false,
             new_tab_typed: String::new(),
             new_tab_saved: None,
             swatch_hover: None,
@@ -903,6 +925,8 @@ impl SettingsWindowView {
         self.sheet_amount
             .update(cx, |input, cx| input.set_style(style, cx));
         self.new_tab_url
+            .update(cx, |input, cx| input.set_style(style, cx));
+        self.orlo_sync_server
             .update(cx, |input, cx| input.set_style(style, cx));
         self.rename_input
             .update(cx, |input, cx| input.set_style(style, cx));
@@ -1393,6 +1417,55 @@ impl SettingsWindowView {
             }
             _ => {}
         }
+    }
+
+    fn on_orlo_sync_server(
+        &mut self,
+        _: &Entity<TextInput>,
+        event: &InputEvent,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            InputEvent::Changed { .. } => {
+                self.orlo_sync_server_error = false;
+                cx.notify();
+            }
+            InputEvent::Submit(_) => self.save_orlo_sync_server(false, cx),
+            _ => {}
+        }
+    }
+
+    pub(crate) fn save_orlo_sync_server(&mut self, restore_default: bool, cx: &mut Context<Self>) {
+        if !offers_orlo_sync_server() {
+            return;
+        }
+        let value = if restore_default {
+            None
+        } else {
+            let input = self.orlo_sync_server.read(cx).text().trim();
+            if input.is_empty() {
+                Some(String::new())
+            } else if let Some(server) = ardia_state::settings::normalize_orlo_sync_server(input) {
+                Some(server)
+            } else {
+                self.orlo_sync_server_error = true;
+                cx.notify();
+                return;
+            }
+        };
+        let shown = value
+            .clone()
+            .or_else(ardia_state::settings::default_orlo_sync_server)
+            .unwrap_or_default();
+        self.host.dispatch(Action::UpdateSettings {
+            patch: ardia_state::settings::SettingsPatch::new().set("orloSyncServer", value),
+            from_sync: false,
+        });
+        self.orlo_sync_server
+            .update(cx, |input, cx| input.set_text(shown, false, cx));
+        self.orlo_sync_server_error = false;
+        cx.notify();
     }
 
     fn on_new_tab_url(

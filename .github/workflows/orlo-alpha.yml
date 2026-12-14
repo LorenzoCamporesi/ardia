@@ -4,11 +4,14 @@ on:
   push:
     branches: [alpha]
   pull_request:
-    branches: [alpha]
+    branches: [alpha, feature/orlo-android-mobile-ui]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  ORLO_SYNC_SERVER_URL: ${{ vars.ORLO_SYNC_SERVER_URL }}
 
 concurrency:
   group: orlo-alpha-${{ github.event.pull_request.number || github.ref }}

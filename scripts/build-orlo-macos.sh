@@ -15,7 +15,7 @@ case "$(uname -m)" in
   *) printf 'Orlo macOS preview requires an Apple Silicon runner.\n' >&2; exit 1 ;;
 esac
 
-bash "$repo/scripts/build-gpui-macos.sh" \
+ORLO_PREVIEW=1 bash "$repo/scripts/build-gpui-macos.sh" \
   --release --strict-engine --arch arm64 --brand release --out "$stage"
 app="$stage/Orlo.app"
 mv "$stage/Ardia.app" "$app"

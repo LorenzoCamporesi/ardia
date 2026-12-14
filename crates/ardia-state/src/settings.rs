@@ -278,6 +278,40 @@ fn command_bar_start(v: &Value) -> bool {
     })
 }
 
+pub fn normalize_orlo_sync_server(raw: &str) -> Option<String> {
+    let raw = raw.trim();
+    if raw.len() > 512 || !raw.is_ascii() {
+        return None;
+    }
+    let (scheme, address) = raw.split_once("://")?;
+    let authority = address.strip_suffix('/').unwrap_or(address);
+    if !scheme.eq_ignore_ascii_case("https")
+        || authority.is_empty()
+        || authority.bytes().any(|b| {
+            b.is_ascii_whitespace()
+                || b.is_ascii_control()
+                || matches!(b, b'/' | b'\\' | b'@' | b'?' | b'#' | b'%')
+        })
+    {
+        return None;
+    }
+    let url = url::Url::parse(raw).ok()?;
+    if url.host().is_none() || url.port() == Some(0) || authority.ends_with(':') {
+        return None;
+    }
+    Some(url.origin().ascii_serialization())
+}
+
+pub fn default_orlo_sync_server() -> Option<String> {
+    option_env!("ORLO_SYNC_SERVER_URL").and_then(normalize_orlo_sync_server)
+}
+
+fn valid_orlo_sync_server(value: &Option<String>) -> bool {
+    value.as_ref().is_none_or(|value| {
+        value.is_empty() || normalize_orlo_sync_server(value).as_ref() == Some(value)
+    })
+}
+
 fn empty_object() -> Value {
     Value::Object(Fields::new())
 }
@@ -390,6 +424,7 @@ settings! {
     app_links_first: "appLinksFirst" => bool = false, any, true;
     new_tab_opens: "newTabOpens" => NewTabOpens = NewTabOpens::Page, any, true;
     new_tab_url: "newTabUrl" => String = String::new(), any, true;
+    orlo_sync_server: "orloSyncServer" => Option<String> = None, valid_orlo_sync_server, false;
     warn_before_closing_last_tab: "warnBeforeClosingLastTab" => bool = true, any, true;
     after_closing_tab: "afterClosingTab" => AfterClosingTab = AfterClosingTab::PreviouslyActive, any, true;
     tab_switcher_order: "tabSwitcherOrder" => TabSwitcherOrder = TabSwitcherOrder::Recent, any, true;
@@ -1439,5 +1474,76 @@ mod tests {
         assert!(Settings::info("tabLayout").unwrap().synced);
         assert!(!Settings::info("sidebarWidth").unwrap().synced);
         assert_eq!(Settings::info("nope"), None);
+    }
+}
+
+#[cfg(test)]
+mod orlo_sync_server_tests {
+    use super::{SETTINGS, Settings, SettingsPatch, normalize_orlo_sync_server};
+
+    #[test]
+    fn only_a_canonical_https_origin_can_be_saved() {
+        for (input, expected) in [
+            (
+                " HTTPS://Sync.Example.COM:443/ ",
+                "https://sync.example.com",
+            ),
+            (
+                "https://sync.example.com:8443",
+                "https://sync.example.com:8443",
+            ),
+            ("https://[::1]:8443/", "https://[::1]:8443"),
+        ] {
+            assert_eq!(normalize_orlo_sync_server(input).as_deref(), Some(expected));
+        }
+        for input in [
+            "http://sync.example.com",
+            "https://",
+            "https://sync.test:",
+            "https://sync.test:0",
+            "https://sync.test/api/v1",
+            "https://sync.test/a/..",
+            "https://sync.test?x=1",
+            "https://sync.test#",
+            "https://a@sync.test",
+            "https://@sync.test",
+            "https://sync.test\\path",
+            "https://sync.test%2Fevil.test",
+        ] {
+            assert_eq!(normalize_orlo_sync_server(input), None, "{input}");
+        }
+    }
+
+    #[test]
+    fn override_and_explicit_empty_are_local_and_round_trip() {
+        let setting = SETTINGS
+            .iter()
+            .find(|setting| setting.key == "orloSyncServer")
+            .unwrap();
+        assert!(!setting.synced);
+        let mut settings = Settings::default();
+        assert!(settings.orlo_sync_server.is_none());
+        for value in ["https://sync.example.com", ""] {
+            let patch = SettingsPatch::new().set("orloSyncServer", Some(value));
+            settings
+                .set("orloSyncServer", patch.get("orloSyncServer").unwrap())
+                .unwrap();
+            let raw = serde_json::to_value(&settings).unwrap();
+            let restored = Settings::from_value(Some(&raw));
+            assert_eq!(restored.orlo_sync_server.as_deref(), Some(value));
+        }
+        let reset = SettingsPatch::new().set("orloSyncServer", None::<String>);
+        settings
+            .set("orloSyncServer", reset.get("orloSyncServer").unwrap())
+            .unwrap();
+        assert!(settings.orlo_sync_server.is_none());
+        assert!(
+            settings
+                .set(
+                    "orloSyncServer",
+                    &serde_json::json!("https://sync.example.com/a")
+                )
+                .is_err()
+        );
     }
 }

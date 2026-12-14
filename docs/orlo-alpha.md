@@ -39,3 +39,9 @@ On a test phone, open the same test site in two named sections and the default e
 Open Saved Links from the tab switcher or page menu. Save a regular page from its page menu, add a URL manually, or choose **Save to Orlo** in Android's share sheet and confirm the draft. The local suggestions use the supplied title, URL and domain, not a network request or an LLM. They can be edited. The collection is separate from the existing bookmarks and does not save private tabs.
 
 Sections, tab groups and Saved Links are stored only on this Android device in this preview. They are not synced to desktop and are not an end-to-end encrypted vault or an EnvAI Teams data source yet.
+
+## Orlo Sync server URL
+
+In Orlo Settings, open **Sync** (desktop: **General → Sync**) and save an HTTPS origin under **Orlo Server**, for example `https://sync.example.com` or `https://sync.example.com:8443`. Do not include `/api/v1`, credentials, query parameters, or a fragment. The address preference is local and is not shared by Ardia's folder sync. Saving an empty field explicitly leaves the server unset. **Use build default** removes your override.
+
+Set the public build-time environment variable `ORLO_SYNC_SERVER_URL` to an HTTPS origin before building the Android app or the desktop binary. A matching GitHub Actions repository variable supplies it to the Orlo Android/macOS workflow. An empty value ships without a server address. The URL is included in the application, not a credential. Saving it does not initiate a request, pair a device, or start sync.

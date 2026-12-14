@@ -30,7 +30,11 @@ plutil -replace NSAppleEventsUsageDescription -string \
   "Orlo asks Dia for its profiles, open tabs and pinned tabs when you import them. It only reads them and changes nothing in Dia." "$plist"
 plutil -replace NSLocalNetworkUsageDescription -string \
   "Orlo finds Cast devices on your network so you can cast tabs to them." "$plist"
-for key in CFBundleIconName SUFeedURL SUPublicEDKey; do
+plutil -replace NSCalendarsFullAccessUsageDescription -string \
+  "Orlo shows upcoming meetings on pinned calendar tabs, alerts you before they start, and groups the tabs you open during a call." "$plist"
+plutil -replace ACReleaseNotesURL -string \
+  "https://github.com/LorenzoCamporesi/ardia/blob/alpha/docs/orlo-alpha.md" "$plist"
+for key in CFBundleIconName ACFeedbackEmail ACFeedbackURL SUFeedURL SUPublicEDKey SUAutomaticallyUpdate SUEnableAutomaticChecks SUScheduledCheckInterval; do
   if plutil -extract "$key" raw "$plist" >/dev/null 2>&1; then
     plutil -remove "$key" "$plist"
   fi
@@ -52,6 +56,10 @@ plutil -lint "$plist"
 codesign --verify --deep --strict "$app"
 [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == "$bundle_id" ]]
 [[ "$(plutil -extract CFBundleDisplayName raw "$plist")" == Orlo ]]
+if plutil -extract SUFeedURL raw "$plist" >/dev/null 2>&1 || plutil -extract ACFeedbackURL raw "$plist" >/dev/null 2>&1; then
+  printf 'The preview must not contain an upstream update or feedback endpoint.\n' >&2
+  exit 1
+fi
 [[ -s "$contents/Resources/AppIcon.icns" && -x "$contents/MacOS/ardia" ]]
 [[ -d "$contents/Frameworks/Chromium Framework.framework" ]]
 if [[ -e "$out/Orlo.app" ]]; then

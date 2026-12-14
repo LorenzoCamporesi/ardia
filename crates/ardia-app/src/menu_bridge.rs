@@ -1051,7 +1051,12 @@ impl AppCoordinator {
                 if crate::report::hub().is_some() {
                     return self.for_ui(run_window, command, arg);
                 }
-                self.open_in_tab(REPORT_PROBLEM_URL)?;
+                let url = if crate::cli::is_orlo_bundle() {
+                    "https://github.com/LorenzoCamporesi/ardia/issues"
+                } else {
+                    REPORT_PROBLEM_URL
+                };
+                self.open_in_tab(url)?;
                 ran
             }
             BridgeCommand::App(other) => fallback_command(other),

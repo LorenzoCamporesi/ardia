@@ -64,6 +64,14 @@ pub fn display_version(version: &str) -> String {
 }
 
 pub fn about_links(version: &str) -> [(&'static str, String); 3] {
+    if crate::cli::is_orlo_bundle() {
+        let repository = "https://github.com/LorenzoCamporesi/ardia";
+        return [
+            ("Source code", format!("{repository}/tree/alpha")),
+            ("License", format!("{repository}/blob/alpha/LICENSE")),
+            ("Credits", format!("{repository}/blob/alpha/NOTICE")),
+        ];
+    }
     [
         ("Source code", format!("{REPOSITORY}/tree/v{version}")),
         ("License", format!("{REPOSITORY}/blob/v{version}/LICENSE")),

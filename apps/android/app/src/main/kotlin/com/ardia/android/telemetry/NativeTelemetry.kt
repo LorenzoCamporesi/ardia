@@ -101,15 +101,18 @@ object NativeTelemetry {
         ExpoDatabase.AlreadyImported, ExpoDatabase.NoExpoData -> LegacyImport.None
     }
 
+    val isAvailable: Boolean
+        get() = !BuildConfig.DEBUG && BuildConfig.APPLICATION_ID == STORE_APPLICATION_ID
+
     fun start(app: Application, store: CoreStore, scope: CoroutineScope) {
-        if (gate != null) return
+        if (!isAvailable || gate != null) return
         val saved = PreferencesTelemetryStore(app)
         val client = OkHttpClient.Builder().callTimeout(POST_TIMEOUT_S, TimeUnit.SECONDS).build()
         val started = TelemetryGate(
             store = saved,
             poster = HttpPoster(client),
             scheduler = ExecutorScheduler(),
-            canPost = { !BuildConfig.DEBUG && BuildConfig.APPLICATION_ID == STORE_APPLICATION_ID },
+            canPost = { isAvailable },
             newId = { UUID.randomUUID().toString() },
             device = ::device,
             now = System::currentTimeMillis,

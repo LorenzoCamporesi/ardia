@@ -5,3 +5,23 @@ Orlo is a personal open-source browser fork based on [Ardia](https://github.com/
 The APK is debug-signed; the Mac app uses an ad-hoc signature and is not notarized. Neither replaces an upstream Ardia installation. Use a fresh test profile and leave real sync data disconnected.
 
 Each workflow artifact includes SHA-256 checksums, upstream license notices, and a link to the application source commit. The desktop preview retains Ardia's matching Chromium engine. The [engine build guide](https://github.com/ardia-browser/ardia/blob/main/spec/engine/build.md), pinned engine key and [upstream engine releases](https://github.com/ardia-browser/ardia/releases) identify the corresponding Chromium and Helium sources. Ardia's licensing and third-party notices remain in LICENSE, LICENSE.Apache-2.0 and NOTICE.
+
+## Build and repository boundaries
+
+| Area | Role in Orlo alpha |
+| --- | --- |
+| `crates/ardia-app` and `crates/ardia-ui` | Native Rust desktop shell and UI. The release wrapper sets the Orlo bundle identity and artwork, and strips upstream Sparkle and feedback configuration. |
+| `apps/android` | Native Compose Android preview. The normal build uses Orlo's application ID. Do not pass the upstream `ardiaUpgradeTarget` option for an Orlo APK. |
+| `apps/iphone` | Native SwiftUI target to evaluate next. Its Xcode project and ArdiaRuntime package depend on `packages/mobile-core`. Not an Orlo artifact yet. |
+| `apps/phone` and `packages/phone` | Legacy Expo tree and shared phone code. Native Android still imports Compose design sources, theme seeds, shortcuts, engine glue and selected Kotlin sources. Keep these trees until that dependency is removed and both mobile targets are checked. |
+| `packages/mobile-core` and `crates/ardia-mobile*` | Shared Rust mobile state, UniFFI build/bindings and existing mobile sync logic. |
+| `crates/ardia-sync` | Existing desktop sync primitives. The future Orlo transport should sit behind the encrypted desktop/mobile sync interfaces, not replace the format or send plaintext to a server. |
+
+The only workflow carried on `alpha` is `orlo-alpha.yml`, with read-only repository permissions and temporary artifact uploads. It does not publish to stores, websites, or GitHub Releases. Upstream workflow definitions remain on unchanged upstream-derived branches; scheduled/default-branch workflows are outside this alpha cleanup. Keep those automations disabled in the fork before enabling or dispatching any inherited workflows.
+
+On macOS, the Orlo bundle skips Ardia's usage telemetry, in-app report upload, and Ardia icon restoration. On the Orlo Android application ID, the upstream telemetry collector and settings do not start. Upstream downloads needed to build, including the matching Chromium engine, are deliberate read-only dependencies. This is not a network audit of the engine, websites, extensions, or other optional browser features.
+
+## Local build
+
+- Apple Silicon with matching Xcode and the Rust toolchain from `rust-toolchain.toml`: run `bash scripts/build-orlo-macos.sh /path/to/empty/output`. It must find the matching published engine; it does not silently substitute another engine.
+- Android with JDK 17, Android SDK 37.0, NDK pinned in `packages/mobile-core/android/core.properties` and the Rust target `aarch64-linux-android`: from `apps/android`, run `./gradlew -Pardia.core.abis=arm64-v8a :app:assembleDebug`. Verify with `apksigner` and run `scripts/verify-orlo-android-brand.sh` from the repository root with the path to `aapt2` and the APK. CI debug signatures and local debug signatures may differ; do not uninstall a copy with user data just to replace its signature.

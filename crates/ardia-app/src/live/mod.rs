@@ -1824,7 +1824,9 @@ impl crate::coordinator::AppCoordinator {
         let hub = install(created);
         hub.start();
         self.start_calendar(Arc::clone(hub));
-        self.start_report();
+        if !crate::cli::is_orlo_bundle() {
+            self.start_report();
+        }
         hub
     }
 }

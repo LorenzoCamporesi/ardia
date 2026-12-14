@@ -1646,7 +1646,9 @@ impl AppCoordinator {
                 }
             });
         }
-        self.after_first_windows(|_| crate::app_icon_choice::restore());
+        if !crate::cli::is_orlo_bundle() {
+            self.after_first_windows(|_| crate::app_icon_choice::restore());
+        }
         crate::system_probe::prewarm_login_item();
         let launch_consent = crate::counted::token();
         crate::system_probe::prewarm_default_browser_then(move |is_default| {
@@ -5435,10 +5437,15 @@ impl UiHost for AppCoordinator {
     }
 
     fn report_command(&self, command: ardia_ui::report::state::ReportCommand) {
-        self.start_report().command(command);
+        if !crate::cli::is_orlo_bundle() {
+            self.start_report().command(command);
+        }
     }
 
     fn report_record(&self, window: &mut gpui::Window, cx: &mut gpui::App) {
+        if crate::cli::is_orlo_bundle() {
+            return;
+        }
         let hub = std::sync::Arc::clone(self.start_report());
         let Some(me) = self.weak().upgrade() else {
             return;
@@ -5603,6 +5610,9 @@ impl UiHost for AppCoordinator {
     }
 
     fn app_icon_count(&self) -> usize {
+        if crate::cli::is_orlo_bundle() {
+            return 0;
+        }
         crate::app_icon_choice::VARIANTS.len()
     }
 
@@ -5623,6 +5633,9 @@ impl UiHost for AppCoordinator {
     }
 
     fn set_app_icon(&self, id: String) {
+        if crate::cli::is_orlo_bundle() {
+            return;
+        }
         crate::app_icon_choice::set(&id, true);
         #[cfg(not(target_os = "macos"))]
         self.effect(ShellEffect::ApplyAppIcon);

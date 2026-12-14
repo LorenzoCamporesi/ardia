@@ -45,6 +45,7 @@ import com.ardia.android.reading.SummaryWriterChoice
 import com.ardia.android.theme.SeededSchemes
 import com.ardia.android.theme.ThemeChoice
 import com.ardia.android.theme.usesWallpaper
+import com.ardia.android.telemetry.NativeTelemetry
 import com.ardia.android.telemetry.UsageSharingRows
 import com.ardia.browser.PageMediaSettings
 import com.ardia.browser.PageMediaSettingsStore
@@ -135,7 +136,9 @@ internal fun GeneralPane(browser: Browser, open: (SettingsPane) -> Unit) {
             detail = "Closes all tabs and clears history, archived tabs, cookies and cached files when you leave Orlo.",
             divider = true,
         ) { browser.store.setFlag(SettingKey.CLEAR_DATA_ON_EXIT, it) }
-        UsageSharingRows(browser) { open(SettingsPane.WhatsSent) }
+        if (NativeTelemetry.isAvailable) {
+            UsageSharingRows(browser) { open(SettingsPane.WhatsSent) }
+        }
     }
     SettingsGroup(header = "About") {
         SettingsNavRow("Set up Orlo again", detail = "Shows the welcome screens again.", chevron = false, divider = true) {

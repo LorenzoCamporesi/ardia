@@ -178,6 +178,9 @@ pub(crate) fn existing_install_for_daily(data_dir: &Path, has_saved_session: boo
 }
 
 pub fn start(data_dir: &Path, scratch: bool, has_saved_session: bool) {
+    if crate::cli::is_orlo_bundle() {
+        return;
+    }
     let info = app_info(scratch);
     let url = ardia_telemetry::test_endpoint(
         scratch,

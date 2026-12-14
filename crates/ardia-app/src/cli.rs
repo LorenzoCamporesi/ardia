@@ -366,6 +366,11 @@ pub fn main_bundle_id() -> Option<String> {
     None
 }
 
+pub fn is_orlo_bundle() -> bool {
+    static IS_ORLO: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *IS_ORLO.get_or_init(|| main_bundle_id().as_deref() == Some("io.github.lorenzocamporesi.orlo"))
+}
+
 pub fn team_signed() -> bool {
     static TEAM_SIGNED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *TEAM_SIGNED.get_or_init(|| {

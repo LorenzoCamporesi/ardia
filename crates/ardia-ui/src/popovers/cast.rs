@@ -22,7 +22,7 @@ pub const LIST_MAX_HEIGHT: f32 = 280.0;
 pub const ROW_MIN_HEIGHT: f32 = 42.0;
 pub const LOCAL_NETWORK_SETTINGS: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork";
-pub const LOCAL_NETWORK_MESSAGE: &str = "Ardia needs Local Network access to find Cast devices.";
+pub const LOCAL_NETWORK_MESSAGE: &str = "Orlo needs Local Network access to find Cast devices.";
 pub const LOCAL_NETWORK_LINK: &str = "Open Local Network Settings";
 pub const LOOKING_MESSAGE: &str =
     "Looking for devices… Cast devices need to be on the same Wi\u{2011}Fi network as this Mac.";

@@ -27,7 +27,7 @@ pub const LEAST_HEIGHT: f32 = 280.0;
 pub const LEAST_DETAIL: f32 = 48.0;
 pub const NO_DISPLAY_MOST_HEIGHT: f32 = 560.0;
 pub const MOST_HEIGHT: f32 = 640.0;
-pub const WINDOW_TITLE: &str = "Ardia";
+pub const WINDOW_TITLE: &str = "Orlo";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AlertButton {

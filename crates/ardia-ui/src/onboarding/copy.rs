@@ -64,7 +64,7 @@ pub const STYLE_CHOICES: [Choice; 2] = [
 ];
 
 pub const LINK_CHOICES: [Choice; 2] = [
-    choice("true", "In a small Little Ardia window"),
+    choice("true", "In a small Little Orlo window"),
     choice("false", "In a new tab"),
 ];
 

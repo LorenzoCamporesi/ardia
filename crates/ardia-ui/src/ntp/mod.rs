@@ -12,10 +12,8 @@ use crate::sidebar::motion_clock;
 use ardia_state::TabId;
 use ardia_state::tabs::Tab;
 use ardia_state::windows::WindowKind;
-use ardia_theme::ProfileColor;
 use ardia_theme::layout::command_bar;
 use ardia_theme::motion::Spring;
-use ardia_theme::profile_theme::ThemeFamily;
 use gpui::{
     AnyElement, Image, ImageFormat, IntoElement, ParentElement, RenderOnce, Styled, div, img,
     prelude::*,
@@ -48,80 +46,10 @@ pub fn mark_image() -> Arc<Image> {
     static MARK: OnceLock<Arc<Image>> = OnceLock::new();
     Arc::clone(MARK.get_or_init(|| {
         Arc::new(Image::from_bytes(
-            ImageFormat::Svg,
-            include_bytes!("../../assets/ardia-mark.svg").to_vec(),
+            ImageFormat::Png,
+            include_bytes!("../../../../branding/orlo.png").to_vec(),
         ))
     }))
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MarkLayer {
-    Sun,
-    Back,
-    Front,
-}
-
-impl MarkLayer {
-    pub const PAINT_ORDER: [MarkLayer; 3] = [MarkLayer::Sun, MarkLayer::Back, MarkLayer::Front];
-}
-
-macro_rules! mark_bytes {
-    ($($color:ident => $name:literal),+ $(,)?) => {
-        fn mark_bytes(color: ProfileColor, layer: MarkLayer) -> &'static [u8] {
-            match (color, layer) {
-                $(
-                    (ProfileColor::$color, MarkLayer::Sun) => include_bytes!(concat!("../../assets/ntp-mark/", $name, "-sun.png")),
-                    (ProfileColor::$color, MarkLayer::Back) => include_bytes!(concat!("../../assets/ntp-mark/", $name, "-back.png")),
-                    (ProfileColor::$color, MarkLayer::Front) => include_bytes!(concat!("../../assets/ntp-mark/", $name, "-front.png")),
-                )+
-            }
-        }
-    };
-}
-
-mark_bytes! {
-    Plum => "plum",
-    Blue => "blue",
-    Purple => "purple",
-    Pink => "pink",
-    Red => "red",
-    Orange => "orange",
-    Yellow => "yellow",
-    Green => "green",
-    Neutral => "neutral",
-}
-
-pub fn mark_layer(color: ProfileColor, layer: MarkLayer) -> Arc<Image> {
-    static LAYERS: OnceLock<Vec<(ProfileColor, MarkLayer, Arc<Image>)>> = OnceLock::new();
-    let layers = LAYERS.get_or_init(|| {
-        ProfileColor::ALL
-            .iter()
-            .flat_map(|&color| {
-                MarkLayer::PAINT_ORDER.iter().map(move |&layer| {
-                    (
-                        color,
-                        layer,
-                        Arc::new(Image::from_bytes(
-                            ImageFormat::Png,
-                            mark_bytes(color, layer).to_vec(),
-                        )),
-                    )
-                })
-            })
-            .collect()
-    });
-    layers
-        .iter()
-        .find(|(c, l, _)| *c == color && *l == layer)
-        .map_or_else(mark_image, |(_, _, image)| Arc::clone(image))
-}
-
-pub fn mark_color(family: ThemeFamily, incognito: bool) -> ProfileColor {
-    match family {
-        _ if incognito => ProfileColor::Neutral,
-        ThemeFamily::Preset(color) => color,
-        ThemeFamily::Incognito => ProfileColor::Neutral,
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -198,27 +126,15 @@ pub fn geometry_with_heading(page: Rect, heading: bool, under: f32) -> NtpGeomet
     }
 }
 
-pub const SUN_DRIFT: f32 = 6.0;
-pub const INTRO_SPRING: Spring = Spring::SMOOTH;
-pub const INTRO_LENGTH: f64 = 1.6;
+pub const INTRO_LENGTH: f64 = 0.6;
+const INTRO_RISE: f32 = 24.0;
 
-pub fn intro_layer(layer: MarkLayer) -> (f32, f64) {
-    match layer {
-        MarkLayer::Sun => (80.0, 0.25),
-        MarkLayer::Back => (46.0, 0.17),
-        MarkLayer::Front => (48.0, 0.08),
-    }
-}
-
-pub fn intro_offsets(layer: MarkLayer, seconds: f64) -> (f32, f32) {
-    let (hidden, delay) = intro_layer(layer);
-    let rise = 1.0 - INTRO_SPRING.value(seconds - delay, 0.0) as f32;
-    let drift = if layer == MarkLayer::Sun {
-        SUN_DRIFT * (1.0 - INTRO_SPRING.value(seconds - 0.25, 0.0) as f32)
-    } else {
+fn intro_offset(seconds: f64) -> f32 {
+    if seconds >= INTRO_LENGTH {
         0.0
-    };
-    (drift, hidden * rise)
+    } else {
+        INTRO_RISE * (1.0 - Spring::SMOOTH.value(seconds, 0.0) as f32)
+    }
 }
 
 const MAX_INTRO_STARTS: usize = 256;
@@ -259,7 +175,6 @@ fn fresh(tab: &Tab) -> bool {
 struct Mark {
     tab: TabId,
     fresh: bool,
-    color: ProfileColor,
     at: Rect,
 }
 
@@ -273,7 +188,6 @@ impl RenderOnce for Mark {
         if seconds < INTRO_LENGTH {
             window.request_animation_frame();
         }
-        let color = self.color;
         div()
             .id("ntp-mark")
             .debug_selector(|| "ntp-mark".into())
@@ -283,18 +197,15 @@ impl RenderOnce for Mark {
             .w(px(self.at.w))
             .h(px(self.at.h))
             .overflow_hidden()
-            .children(MarkLayer::PAINT_ORDER.iter().map(move |&layer| {
-                let (x, y) = if seconds < INTRO_LENGTH {
-                    intro_offsets(layer, seconds)
-                } else {
-                    (0.0, 0.0)
-                };
-                img(mark_layer(color, layer))
-                    .absolute()
-                    .left(px(x))
-                    .top(px(y))
-                    .size(px(MARK_SIZE))
-            }))
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(
+                img(mark_image())
+                    .relative()
+                    .top(px(intro_offset(seconds)))
+                    .size(px(72.0)),
+            )
     }
 }
 
@@ -360,11 +271,10 @@ fn power_up(c: &Chrome, tab: &Tab, page: Rect, bar: Rect) -> Option<AnyElement> 
     Some(power_up::PowerUpLayer::new(&tab.id, request, Arc::clone(c.host)).into_any_element())
 }
 
-fn mark(c: &Chrome, tab: &Tab, at: Rect, page: Rect) -> AnyElement {
+fn mark(tab: &Tab, at: Rect, page: Rect) -> AnyElement {
     Mark {
         tab: tab.id.clone(),
         fresh: fresh(tab),
-        color: mark_color(c.look.theme.nearest, c.window.kind == WindowKind::Incognito),
         at: Rect::new(at.x - page.x, at.y - page.y, at.w, at.h),
     }
     .into_any_element()
@@ -489,7 +399,7 @@ fn stock_new_tab_page(
                     .when(mark_room < MARK_ABOVE_BAR, |this| {
                         this.scale(mark_room / MARK_ABOVE_BAR)
                     })
-                    .child(mark(c, tab, geometry.mark, page)),
+                    .child(mark(tab, geometry.mark, page)),
             )
         })
         .child(crate::omnibox::view::hero_bar(c, local, hero.is_some()))
@@ -549,45 +459,18 @@ mod tests {
     }
 
     #[test]
-    fn every_profile_colour_has_all_three_mark_layers() {
-        for color in ProfileColor::ALL {
-            for layer in MarkLayer::PAINT_ORDER {
-                let bytes = mark_bytes(color, layer);
-                assert!(bytes.starts_with(b"\x89PNG"), "{color:?} {layer:?}");
-            }
-        }
-        assert!(!mark_image().bytes().is_empty());
+    fn new_tab_uses_the_bundled_orlo_logo() {
+        assert_eq!(
+            mark_image().bytes(),
+            include_bytes!("../../../../branding/orlo.png").as_slice()
+        );
     }
 
     #[test]
-    fn the_mark_layers_rise_in_order_and_settle() {
-        let (_, sun_start) = intro_offsets(MarkLayer::Sun, 0.0);
-        assert_eq!(sun_start, 80.0);
-        let (drift, _) = intro_offsets(MarkLayer::Sun, 0.0);
-        assert_eq!(drift, SUN_DRIFT);
-        let (_, front) = intro_offsets(MarkLayer::Front, 0.2);
-        let (_, back) = intro_offsets(MarkLayer::Back, 0.2);
-        assert!(front < 48.0 && back > front * 0.5);
-        for layer in MarkLayer::PAINT_ORDER {
-            let (x, y) = intro_offsets(layer, INTRO_LENGTH);
-            assert!(x.abs() < 0.5 && y.abs() < 0.5, "{layer:?}");
-        }
-    }
-
-    #[test]
-    fn private_windows_get_the_neutral_mark() {
-        assert_eq!(
-            mark_color(ThemeFamily::Preset(ProfileColor::Pink), true),
-            ProfileColor::Neutral
-        );
-        assert_eq!(
-            mark_color(ThemeFamily::Preset(ProfileColor::Pink), false),
-            ProfileColor::Pink
-        );
-        assert_eq!(
-            mark_color(ThemeFamily::Incognito, false),
-            ProfileColor::Neutral
-        );
+    fn the_mark_rises_and_settles() {
+        assert_eq!(intro_offset(0.0), INTRO_RISE);
+        assert!(intro_offset(0.3).abs() < INTRO_RISE);
+        assert_eq!(intro_offset(INTRO_LENGTH), 0.0);
     }
 
     #[test]

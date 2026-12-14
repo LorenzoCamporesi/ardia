@@ -198,7 +198,7 @@ fun TabDeck(browser: Browser) {
         when (it) {
             is DeckTabDrop.OntoTab -> browser.tabFolders.combine(it.sourceId, it.tabId)
             is DeckTabDrop.IntoGroup -> browser.tabFolders.move(it.sourceId, it.folderId)
-            is DeckTabDrop.ToSection -> browser.tabSections.assign(it.sourceId, it.sectionId)
+            is DeckTabDrop.ToSection -> browser.moveTabToSection(it.sourceId, it.sectionId)
         }
     }
     val openFolder: (String) -> Unit = { folderId = it }
@@ -376,7 +376,7 @@ fun TabDeck(browser: Browser) {
                 "New Section", "", { sectionPrompt = null }, fieldLabel = "Section Name",
                 existingNames = sections.sections.map { it.name },
             ) { name ->
-                browser.tabSections.create(name)?.let { folderId = null }
+                browser.createSection(name)?.let { folderId = null }
                 sectionPrompt = null
             }
             is SectionPrompt.Rename -> DeckNameDialog(
@@ -389,11 +389,11 @@ fun TabDeck(browser: Browser) {
             is SectionPrompt.Remove -> AlertDialog(
                 onDismissRequest = { sectionPrompt = null },
                 title = { Text("Remove section?") },
-                text = { Text("The section is removed. Its tabs stay open in All Tabs.") },
+                text = { Text("Its tabs move to the default environment. Website sessions do not move with them.") },
                 confirmButton = {
                     TextButton(onClick = {
                         folderId = null
-                        browser.tabSections.remove(shown.section.id)
+                        browser.removeSection(shown.section.id)
                         sectionPrompt = null
                     }) { Text("Remove Section") }
                 },
@@ -404,7 +404,7 @@ fun TabDeck(browser: Browser) {
                 state = sections,
                 onDismiss = { sectionPrompt = null },
                 onSelect = {
-                    browser.tabSections.assign(shown.tab.id, it)
+                    browser.moveTabToSection(shown.tab.id, it)
                     sectionPrompt = null
                 },
             )

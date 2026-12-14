@@ -77,9 +77,7 @@ internal class TabSections(context: Context, private val isRegularTab: (String) 
     }
 
     @Synchronized
-    fun assign(tabId: String, id: String?) {
-        if (isRegularTab(tabId)) update { it.assign(tabId, id) }
-    }
+    fun assign(tabId: String, id: String?): Boolean = isRegularTab(tabId) && update { it.assign(tabId, id) }
 
     @Synchronized
     fun remove(id: String) {

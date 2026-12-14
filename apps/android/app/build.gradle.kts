@@ -191,12 +191,12 @@ android {
         versionCode = when (upgradeTarget) {
             "store" -> providers.gradleProperty("ardiaVersionCode").get().toInt()
             "dev" -> 2
-            else -> 5
+            else -> 6
         }
         versionName = when (upgradeTarget) {
             "store" -> providers.gradleProperty("ardiaVersionName").get()
             "dev" -> "0.1.0"
-            else -> "0.1.1-alpha.6"
+            else -> "0.1.1-alpha.7"
         }
         ndk {
             abiFilters += architectures

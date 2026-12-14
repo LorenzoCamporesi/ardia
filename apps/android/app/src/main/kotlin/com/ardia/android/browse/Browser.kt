@@ -131,6 +131,7 @@ class Browser(
     private val navigations = HashMap<String, Long>()
     private val committed = HashMap<String, String>()
     private val patched = HashMap<String, TabPatch>()
+    private val invalidatedPageStates = mutableSetOf<String>()
     private var searchSerial = 0L
     private var openedFromApp: String? = null
 
@@ -222,23 +223,66 @@ class Browser(
 
     fun pageOf(id: String): Page? = engine.existing(id)
 
+    private fun sectionOf(tabId: String): String? = tabSections.state.value.assignments[tabId]
+
+    private fun sectionAvailable(sectionId: String?): Boolean {
+        if (sectionId == null || engine.supportsSectionProfiles) return true
+        notice("Update Android System WebView to use isolated sections")
+        return false
+    }
+
+    internal fun createSection(name: String): String? {
+        if (!sectionAvailable("new")) return null
+        return tabSections.create(name)
+    }
+
+    internal fun moveTabToSection(id: String, sectionId: String?) {
+        if (!sectionAvailable(sectionId) || !tabSections.assign(id, sectionId)) return
+        resetSectionPage(id)
+    }
+
+    internal fun removeSection(sectionId: String) {
+        val tabs = tabSections.state.value.assignments.filterValues { it == sectionId }.keys
+        tabSections.remove(sectionId)
+        tabs.forEach(::resetSectionPage)
+    }
+
+    private fun resetSectionPage(id: String) {
+        val wasShown = shownPageState.value?.id == id
+        forgetPage(id)
+        pictures.forget(id)
+        invalidatedPageStates.add(id)
+        scope.launch {
+            if (engine.existing(id) == null) runCatching { store.tabs.saveState(id, byteArrayOf()) }
+        }
+        if (wasShown) showDeck()
+    }
+
     private suspend fun livePage(tab: Tab): Page {
         engine.existing(tab.id)?.let { page ->
             watch(page)
             return page
         }
-        val saved = if (tab.isPrivate) null else runCatching { store.tabs.loadState(tab.id) }.getOrNull()
+        val sectionId = sectionOf(tab.id)
+        val saved = if (tab.isPrivate || tab.id in invalidatedPageStates) null else runCatching {
+            SectionPageState.read(sectionId, store.tabs.loadState(tab.id))
+        }.getOrNull()
         engine.existing(tab.id)?.let { page ->
             watch(page)
             return page
         }
-        val page = engine.open(tab.id, PageSetup(url = tab.url, title = tab.title, isPrivate = tab.isPrivate, savedState = saved, firstVisit = VisitKind.Restored))
+        if (sectionId != sectionOf(tab.id) || this.tab(tab.id) == null) throw kotlinx.coroutines.CancellationException()
+        val page = engine.open(tab.id, PageSetup(url = tab.url, title = tab.title, isPrivate = tab.isPrivate, savedState = saved, firstVisit = VisitKind.Restored, sectionId = sectionId))
         watch(page)
         return page
     }
 
     fun showTab(id: String) {
         val tab = tab(id) ?: return
+        if (!sectionAvailable(sectionOf(id))) {
+            showDeck()
+            return
+        }
         if (store.snapshot.value.selectedId != id) store.apply(TabAction.Select(id))
         incognitoState.value = tab.isPrivate
         closeTransient()
@@ -251,7 +295,14 @@ class Browser(
         }
         shownPageState.value = null
         scope.launch {
-            val page = livePage(tab)
+            val page = runCatching { livePage(tab) }.getOrElse {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                if (store.snapshot.value.selectedId == id) {
+                    showDeck()
+                    notice("Could not open the browsing environment")
+                }
+                return@launch
+            }
             if (store.snapshot.value.selectedId == id && surfaceState.value == Surface.Browsing) present(page)
         }
     }
@@ -394,7 +445,21 @@ class Browser(
         showTab(id)
     }
 
-    fun openTab(url: String, origin: TabOrigin, isPrivate: Boolean, select: Boolean = true, after: String? = store.snapshot.value.selectedId): String? {
+    private fun sectionForNewTab(): String? = if (surfaceState.value == Surface.Browsing) {
+        store.snapshot.value.selectedId?.let(::sectionOf)
+    } else {
+        tabSections.state.value.selectedId
+    }
+
+    fun openTab(
+        url: String,
+        origin: TabOrigin,
+        isPrivate: Boolean,
+        select: Boolean = true,
+        after: String? = store.snapshot.value.selectedId,
+        sectionId: String? = if (isPrivate) null else sectionForNewTab(),
+    ): String? {
+        if (!sectionAvailable(sectionId)) return null
         val request = OpenRequest(
             url = url,
             title = null,
@@ -408,12 +473,21 @@ class Browser(
         )
         val change = store.apply(TabAction.Open(request)) ?: return null
         val opened = change.opened ?: return null
-        if (!opened.isPrivate) {
-            tabSections.assign(opened.id, tabSections.state.value.selectedId)
+        if (sectionId != null && !tabSections.assign(opened.id, sectionId)) {
+            store.apply(TabAction.Close(opened.id))
+            notice("Could not assign the browsing environment")
+            return null
         }
         NativeTelemetry.countPublic(Counted.TabsOpened, isPrivate)
         val kind = if (origin == TabOrigin.LINK) VisitKind.Link else VisitKind.Typed
-        val page = engine.open(opened.id, PageSetup.fresh(url, kind, isPrivate = isPrivate))
+        val page = runCatching {
+            engine.open(opened.id, PageSetup.fresh(url, kind, isPrivate = isPrivate).copy(sectionId = sectionId))
+        }.getOrElse {
+            forgetPage(opened.id)
+            store.apply(TabAction.Close(opened.id))
+            notice("Could not open the browsing environment")
+            return null
+        }
         watch(page)
         if (select) showTab(opened.id)
         return opened.id
@@ -430,7 +504,6 @@ class Browser(
         store.apply(TabAction.Close(id))
         if (tab?.isPrivate == false && this.tab(id) == null) {
             tabFolders.removeClosedTabs(listOf(id))
-            tabSections.removeClosedTabs(listOf(id))
         }
         forgetPage(id)
         pictures.forget(id)
@@ -452,7 +525,6 @@ class Browser(
         } else {
             val closed = ids.filter { tab(it) == null }
             tabFolders.removeClosedTabs(closed)
-            tabSections.removeClosedTabs(closed)
         }
     }
 
@@ -713,14 +785,24 @@ class Browser(
         if (page.isPrivate) return
         val bytes = page.saveState() ?: return
         val id = page.id
-        scope.launch { runCatching { store.tabs.saveState(id, bytes) } }
+        val sectionId = sectionOf(id)
+        scope.launch {
+            if (engine.existing(id) === page && sectionOf(id) == sectionId) {
+                if (runCatching { store.tabs.saveState(id, SectionPageState.write(sectionId, bytes)) }.isSuccess &&
+                    engine.existing(id) === page && sectionOf(id) == sectionId) {
+                    invalidatedPageStates.remove(id)
+                }
+            }
+        }
     }
 
     private fun capture(page: Page) {
         val id = page.id
         scope.launch {
             val shot = runCatching { page.snapshot(Page.SNAPSHOT_WIDTH, true) }.getOrNull() ?: return@launch
+            if (engine.existing(id) !== page) return@launch
             val file = pictures.save(id, shot.bitmap) ?: return@launch
+            if (engine.existing(id) !== page) return@launch
             if (tab(id)?.snapshotFile != file) patch(id, TabPatch(url = null, title = null, faviconUrl = null, themeColor = null, snapshotFile = file, pinnedKey = null))
         }
     }
@@ -812,6 +894,7 @@ class Browser(
         )
         scope.launch {
             try {
+                if (engine.existing(id) !== page) return@launch
                 store.tabs.commitNavigation(commit)
                 store.refreshTabs()
             } catch (error: CoreException) {
@@ -825,6 +908,11 @@ class Browser(
         val request = OpenRequest(url, null, TabOrigin.LINK, opener.isPrivate, opener.id, true, null, null, null)
         val change = store.apply(TabAction.Open(request)) ?: return
         val opened = change.opened ?: return
+        val sectionId = sectionOf(opener.id)
+        if (sectionId != null && !tabSections.assign(opened.id, sectionId)) {
+            store.apply(TabAction.Close(opened.id))
+            return
+        }
         val page = runCatching { engine.openPopup(opened.id, popup) }.getOrNull() ?: run {
             store.apply(TabAction.Close(opened.id))
             return
@@ -836,7 +924,8 @@ class Browser(
 
     fun openLink(url: String, privately: Boolean, background: Boolean) {
         linkMenuState.value = null
-        val id = openTab(url, TabOrigin.LINK, privately, select = !background)
+        val sectionId = if (privately) null else store.snapshot.value.selectedId?.let(::sectionOf)
+        val id = openTab(url, TabOrigin.LINK, privately, select = !background, sectionId = sectionId)
         if (background && id != null) notice(if (privately) "Opened in a new Incognito tab" else "Opened in a new tab")
     }
 

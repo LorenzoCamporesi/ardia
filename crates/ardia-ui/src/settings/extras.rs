@@ -286,11 +286,15 @@ pub fn official_offered(plugins: &[OfficialPlugin], name: &str) -> bool {
 }
 
 pub fn official_plugins(view: &SettingsWindowView) -> Vec<OfficialPlugin> {
+    let orlo = view.host.is_orlo_build();
     view.host
         .official_plugins()
         .unwrap_or_default()
         .into_iter()
-        .filter(|p| p.state != OfficialPluginState::Unsupported)
+        .filter(|p| {
+            p.state != OfficialPluginState::Unsupported
+                && (!orlo || p.state != OfficialPluginState::ComingSoon)
+        })
         .collect()
 }
 

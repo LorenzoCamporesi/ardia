@@ -5648,6 +5648,10 @@ impl UiHost for AppCoordinator {
         crate::app_icon_choice::note()
     }
 
+    fn is_orlo_build(&self) -> bool {
+        crate::cli::is_orlo_bundle()
+    }
+
     fn about(&self) -> Option<ardia_ui::AboutInfo> {
         Some(ardia_ui::AboutInfo {
             app_version: crate::cli::current_app_version(),

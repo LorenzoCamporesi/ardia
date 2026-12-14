@@ -46,6 +46,114 @@ fn updater(configured: bool) -> UpdaterState {
 }
 
 #[gpui::test]
+fn orlo_settings_keeps_real_features_and_hides_unavailable_upstream_ones(cx: &mut TestAppContext) {
+    use crate::settings::{panes, rows};
+
+    let host = MockUiHost::fresh();
+    host.set_orlo_build();
+    // Even if upstream metadata is present, it isn't an Orlo update service.
+    host.set_updater(Some(updater(true)));
+    host.set_official_plugins(
+        Some(vec![
+            installed_cli(None),
+            OfficialPlugin {
+                name: "ai".into(),
+                state: OfficialPluginState::ComingSoon,
+                ..installed_cli(None)
+            },
+        ]),
+        None,
+    );
+    let handle = settings(cx, host);
+    handle
+        .read_with(cx, |view, _| {
+            assert!(view.system.orlo_build);
+            assert!(view.system.official_cli);
+            assert!(!view.system.official_ai);
+            let plan = panes::plan(&view.state.settings, &view.system, rows::Pane::General);
+            assert!(
+                plan.iter()
+                    .any(|block| matches!(block, panes::Planned::Header("About")))
+            );
+            assert!(
+                !plan.iter().any(|block| matches!(
+                    block,
+                    panes::Planned::Header("Crash reports" | "Updates")
+                ))
+            );
+            for kept in [
+                "general.sync",
+                "general.importBrowser",
+                "general.redoSetup",
+                "general.version",
+            ] {
+                assert!(
+                    panes::block_index(
+                        &view.state.settings,
+                        &view.system,
+                        rows::Pane::General,
+                        kept
+                    )
+                    .is_some(),
+                    "{kept}"
+                );
+            }
+            for hidden in [
+                "general.shareDiagnostics",
+                "general.crashDetails",
+                "general.autoUpdate",
+                "general.updateChannel",
+            ] {
+                assert!(
+                    panes::block_index(
+                        &view.state.settings,
+                        &view.system,
+                        rows::Pane::General,
+                        hidden
+                    )
+                    .is_none(),
+                    "{hidden}"
+                );
+            }
+            let commands = panes::shortcut_entries(view);
+            assert!(!commands.iter().any(|entry| {
+                entry.title.contains("Ardia")
+                    || matches!(
+                        entry.id.as_ref(),
+                        "reportProblem" | "videoTour" | "copyLastFreeze"
+                    )
+            }));
+        })
+        .expect("Settings is open");
+
+    assert!(!shown(cx, handle.into(), "setup-code"));
+    send(cx, handle, "settings:sub:open:crashDetails");
+    handle
+        .read_with(cx, |view, _| assert_eq!(view.sub.detail, None))
+        .expect("direct navigation did not reopen the crash report");
+
+    for (query, forbidden) in [
+        ("anonymous crash reports", "general.shareDiagnostics"),
+        ("telemetry data collection", "general.crashDetails"),
+        ("update channel", "general.updateChannel"),
+        ("check for updates", "general.version"),
+    ] {
+        handle
+            .update(cx, |view, _, cx| view.search_for(query, cx))
+            .expect("Search is open");
+        handle
+            .read_with(cx, |view, _| {
+                assert!(
+                    !panes::result_rows(view)
+                        .iter()
+                        .any(|row| row.id == forbidden)
+                );
+            })
+            .expect("Search results are available");
+    }
+}
+
+#[gpui::test]
 fn settings_lists_and_can_clear_both_tab_switcher_shortcuts(cx: &mut TestAppContext) {
     use ardia_state::ctrl_tab_keys::{SWITCHER_BACKWARD, SWITCHER_FORWARD};
     use ardia_state::shortcuts::Platform;

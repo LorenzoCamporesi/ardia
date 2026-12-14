@@ -246,6 +246,7 @@ pub enum When {
     AutomaticEngine,
     WebKitInUse,
     Updater,
+    UpstreamDiagnostics,
     OfficialPlugins,
     OfficialCli,
     NoOfficialCli,
@@ -263,6 +264,7 @@ pub struct System {
     pub sync_on: bool,
     pub webkit: bool,
     pub updater: bool,
+    pub orlo_build: bool,
     pub official_plugins: bool,
     pub official_cli: bool,
     pub official_cli_installed: bool,
@@ -286,6 +288,14 @@ pub struct Row {
 }
 
 impl Row {
+    pub fn section_in(&self, system: &System) -> &'static str {
+        if system.orlo_build && self.id == "general.version" {
+            "About"
+        } else {
+            self.section
+        }
+    }
+
     pub fn inside_sync_section(&self) -> bool {
         matches!(self.control, Control::Custom(Custom::SyncSectionPart))
     }
@@ -327,7 +337,8 @@ impl Row {
             When::WindowButtons => crate::window::caption_buttons::style_choosable(
                 crate::window::caption_buttons::platform(),
             ),
-            When::Updater => system.updater,
+            When::Updater => !system.orlo_build && system.updater,
+            When::UpstreamDiagnostics => !system.orlo_build,
             When::OfficialPlugins => system.official_plugins,
             When::OfficialCli => system.official_cli,
             When::NoOfficialCli => !system.official_cli_installed,
@@ -379,6 +390,7 @@ impl Row {
             | When::AppIcons
             | When::WindowButtons
             | When::Updater
+            | When::UpstreamDiagnostics
             | When::OfficialPlugins
             | When::OfficialCli
             | When::NoOfficialCli
@@ -789,13 +801,15 @@ pub const ROWS: &[Row] = &[
     row("general.version", General, "Updates", "Version", Control::Custom(C::Version))
         .keys("version update about check for updates now engine chromium license"),
     row("general.shareDiagnostics", General, "Crash reports", "Share anonymous crash reports", Control::Custom(C::ShareDiagnostics))
-        .keys("telemetry analytics diagnostics crash share anonymous crash reports and usage stats"),
+        .keys("telemetry analytics diagnostics crash share anonymous crash reports and usage stats")
+        .when(When::UpstreamDiagnostics, ""),
     row("general.crashDetails", General, "Crash reports", "Details", Link(Act::Command(crate::settings::general_subpages::OPEN_CRASH_DETAILS)))
         .says("What's sent and what's kept on this computer.")
-        .keys("telemetry data collection analytics usage data what's sent"),
+        .keys("telemetry data collection analytics usage data what's sent")
+        .when(When::UpstreamDiagnostics, ""),
     row("general.importBrowser", General, "Import", "Import from another browser", Button("Import…", Act::Utility(UtilityWindowKind::Import)))
-        .says("From Chrome, Arc, Safari, Firefox and more.")
-        .keys("migrate switch transfer import from another browser setup code demo preset arc layout"),
+        .says("From Ardia, Arc, Chrome, Safari, Firefox and more.")
+        .keys("migrate switch transfer import from another browser ardia arc"),
     row("general.redoSetup", General, "Import", "Set up Orlo again", Button("Redo Setup…", Act::Utility(UtilityWindowKind::Onboarding)))
         .explains("Run setup again, starting from your current settings.")
         .keys("onboarding setup redo welcome start over walkthrough first run"),
@@ -979,13 +993,13 @@ pub const ROWS: &[Row] = &[
         .explains("Every window shows the same tabs, like Arc.")
         .keys("arc multiple windows same tabs sync windows shared sidebar unpinned"),
     row("tabs.openLinksInLittleArdia", Tabs, "Links", "Open links from other apps in Little Orlo", Control::Custom(C::LinksInLittleArdia))
-        .keys("little orlo little ardia little arc arc little window small window mini window external links links from other apps open links discord slack mail messages"),
+        .keys("little orlo little arc arc little window small window mini window external links links from other apps open links discord slack mail messages"),
     row("tabs.littleArdiaOpensNewTabLinks", Tabs, "Links", "Keep new-tab links inside a Little Orlo window", Toggle("littleArdiaOpensNewTabLinks"))
         .explains("New-tab links load in place. ⌘-click still opens behind.")
-        .keys("target blank new tab links inside little orlo little ardia load right there behind command click"),
+        .keys("target blank new tab links inside little orlo load right there behind command click"),
     row("tabs.littleArdiaShortcutFromAnyApp", Tabs, "Links", "Shortcut opens Little Orlo from other apps", Toggle("littleArdiaShortcutFromAnyApp"))
         .explains("Its shortcut works while another app is in front.")
-        .keys("global shortcut global hotkey hotkey shortcut any app other apps system wide option command n new little ardia window in front")
+        .keys("global shortcut global hotkey hotkey shortcut any app other apps system wide option command n new little orlo window in front")
         .when(When::GlobalShortcut, ""),
     row("tabs.peekLinksToOtherSites", Tabs, "Links", "Links to other sites open in", Control::Custom(C::PeekOtherSites))
         .explains("From Top Apps and pinned tabs.")
@@ -1164,7 +1178,7 @@ pub const ROWS: &[Row] = &[
         .when(When::OfficialPlugins, ""),
     row("plugins.cli", Plugins, "Official", "Command Line", Control::Custom(C::OfficialPlugins))
         .says("Drive Orlo from your terminal or an agent.")
-        .keys("official plugin built in plugin command line commandline control let programs control ardia ardia command cli automation agent terminal control pill show the control pill stop programs you let in programs on your path allow always allow revoke 允许程序控制 显示控制胶囊")
+        .keys("official plugin built in plugin command line commandline control let programs control orlo cli automation agent terminal control pill show the control pill stop programs you let in programs on your path allow always allow revoke 允许程序控制 显示控制胶囊")
         .when(When::OfficialCli, ""),
     row("plugins.ai", Plugins, "Official", "AI", Control::Custom(C::OfficialPlugins))
         .says("Chat that can use your tabs, on your Claude plan.")
@@ -1256,8 +1270,8 @@ pub const ROWS: &[Row] = &[
         .keys("cookies site data sign in logged out separate sign-ins extensions ad blocker ublock content blocker passkey webauthn icloud keychain passwords app security key passkeys widevine streaming webkit limitations limitations not supported unsupported passkeys security keys picture in picture client hints midi casting chromecast chrome.debugger webrequest removeparam about engines how automatic works")
         .when(When::WebKitInUse, NEEDS_WEBKIT),
     row("advanced.programControl", Advanced, "Automation", "Let programs control Orlo", Toggle("cliControl"))
-        .explains("Programs like the ardia command can act in your signed-in pages.")
-        .keys("control cli automation agent stop turn control back on devtools remote debugging control pill let the ardia command control ardia programs you run open read logins ardia command")
+        .explains("Apps and command-line tools you approve can act in your signed-in pages.")
+        .keys("control cli automation agent stop turn control back on devtools remote debugging control pill let the cli command control orlo programs you run open read logins")
         .when(When::NoOfficialCli, ""),
     row("advanced.showCliPill", Advanced, "Automation", "Show the control pill", Toggle("showCliPill"))
         .explains(CONTROL_PILL_LINE)
@@ -1493,14 +1507,23 @@ pub fn search(query: &str, settings: &Settings) -> Vec<&'static Row> {
 
 type RowWords = [Vec<String>; 5];
 
-fn row_words_in(locale: crate::i18n::Locale) -> Vec<RowWords> {
+fn row_words_in(locale: crate::i18n::Locale, orlo: bool) -> Vec<RowWords> {
     ROWS.iter()
         .map(|row| {
+            let system = System {
+                orlo_build: orlo,
+                ..System::default()
+            };
+            let keywords = if orlo && row.id == "general.version" {
+                "version about engine chromium license source code credits"
+            } else {
+                row.keywords
+            };
             [
                 row.title,
-                row.section,
+                row.section_in(&system),
                 row.pane.title(),
-                row.keywords,
+                keywords,
                 row.description,
             ]
             .map(|field| {
@@ -1514,17 +1537,22 @@ fn row_words_in(locale: crate::i18n::Locale) -> Vec<RowWords> {
         .collect()
 }
 
-fn row_words() -> &'static [RowWords] {
+fn row_words(orlo: bool) -> &'static [RowWords] {
+    use crate::i18n::Locale;
+
     static ENGLISH: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
     static CHINESE: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
-    match crate::i18n::active() {
-        crate::i18n::Locale::English => {
-            ENGLISH.get_or_init(|| row_words_in(crate::i18n::Locale::English))
-        }
-        crate::i18n::Locale::SimplifiedChinese => {
-            CHINESE.get_or_init(|| row_words_in(crate::i18n::Locale::SimplifiedChinese))
-        }
-    }
+    static ORLO_ENGLISH: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
+    static ORLO_CHINESE: std::sync::OnceLock<Vec<RowWords>> = std::sync::OnceLock::new();
+
+    let locale = crate::i18n::active();
+    let cache = match (locale, orlo) {
+        (Locale::English, false) => &ENGLISH,
+        (Locale::SimplifiedChinese, false) => &CHINESE,
+        (Locale::English, true) => &ORLO_ENGLISH,
+        (Locale::SimplifiedChinese, true) => &ORLO_CHINESE,
+    };
+    cache.get_or_init(|| row_words_in(locale, orlo))
 }
 
 fn tier_of(fields: &RowWords, wanted: &[String]) -> Option<u8> {
@@ -1543,7 +1571,7 @@ fn tier_of(fields: &RowWords, wanted: &[String]) -> Option<u8> {
 
 pub fn search_in(query: &str, settings: &Settings, system: &System) -> Vec<&'static Row> {
     let wanted: Vec<String> = words(query).collect();
-    let fields = row_words();
+    let fields = row_words(system.orlo_build);
     let mut hits: Vec<(u8, usize, &'static Row)> = ROWS
         .iter()
         .enumerate()
@@ -1605,7 +1633,7 @@ mod tests {
         assert!(match_ranges("Frame", "zz").is_empty());
         let (note, ranges) =
             keyword_note(row("tabs.littleArdiaShortcutFromAnyApp"), "new little").expect("a note");
-        assert_eq!(note, "Also called \u{201c}new little ardia window\u{201d}");
+        assert_eq!(note, "Also called \u{201c}new little orlo window\u{201d}");
         assert_eq!(
             ranges.iter().map(|r| &note[r.clone()]).collect::<Vec<_>>(),
             ["new", "little"]
@@ -1747,6 +1775,7 @@ mod tests {
             sync_on: true,
             webkit: true,
             updater: true,
+            orlo_build: false,
             official_plugins: true,
             official_cli: true,
             official_cli_installed: false,
@@ -1960,7 +1989,7 @@ mod tests {
         assert!(!control.shown_in(&on, &installed));
         assert!(!control.shown_in(&off, &installed));
         assert!(
-            search_in("let programs control ardia", &off, &linux)
+            search_in("let programs control orlo", &off, &linux)
                 .iter()
                 .any(|hit| hit.id == "plugins.cli"),
             "searching for the old switch finds the Command Line plugin"

@@ -5,7 +5,7 @@
       "manifest": 3,
       "name": "cli",
       "title": "Command Line",
-      "blurb": "Drive Ardia from your terminal or an agent.",
+      "blurb": "Drive your browser from your terminal or an agent.",
       "icon": "terminal.fill",
       "version": "0.11.0",
       "release": "https://github.com/ardia-browser/plugins/releases/download/cli-v0.11.0",

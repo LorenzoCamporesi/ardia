@@ -1,19 +1,21 @@
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-pub const PDF_NAME: &str = "Ardia Recovery Kit.pdf";
-pub const TEXT_NAME: &str = "Ardia Recovery Kit.txt";
+const TITLE: &str = "Orlo Recovery Kit";
+pub const PDF_NAME: &str = "Orlo Recovery Kit.pdf";
+pub const TEXT_NAME: &str = "Orlo Recovery Kit.txt";
+// Keep the staging root so cleanup still removes temporary kits from older builds.
 pub const TEMPORARY_FOLDER: &str = "Ardia Recovery Kit";
 pub const HIDDEN_WORD: &str = "••••••";
 pub const QR_SCALE: f64 = 8.0;
 
 pub const INTRO: &str = "If you don’t have access to the Mac on which you first turned on sync, you can still get your synced data on another Mac:";
 pub const STEPS: [&str; 3] = [
-    "Open Ardia › Settings › General › Sync, and choose the same sync folder.",
+    "Open Orlo › Settings › General › Sync, and choose the same sync folder.",
     "Click Enter Recovery Phrase.",
     "Paste the 24 words below.",
 ];
-pub const WARNING: &str = "Keep this kit somewhere safe, like a password manager or a printed copy. Anyone with these words and your sync folder can read your synced data. Ardia can’t recover the words for you: there’s no server and no other copy.";
+pub const WARNING: &str = "Keep this kit somewhere safe, like a password manager or a printed copy. Anyone with these words and your sync folder can read your synced data. Orlo can’t recover the words for you. This kit is for the shared-folder sync option.";
 pub const MOVING_TITLE: &str = "Moving to a new Mac?";
 pub const MOVING_TEXT: &str = "Scan this code with your iPhone’s camera to copy the words, then paste them on the new Mac with Universal Clipboard.";
 
@@ -23,7 +25,7 @@ pub fn hidden_words() -> Vec<String> {
 
 pub fn text(words: &[String], date: &str, device: &str) -> String {
     let mut lines: Vec<String> = vec![
-        "Ardia Recovery Kit".into(),
+        TITLE.into(),
         format!("Created {date} on {device}"),
         String::new(),
         INTRO.into(),
@@ -513,7 +515,7 @@ mod mac {
         ) else {
             return;
         };
-        at.text("Ardia Recovery Kit", &title, &ink, None, None, 4.0);
+        at.text(TITLE, &title, &ink, None, None, 4.0);
         at.text(
             &format!("Created {date} on {device}"),
             &small,
@@ -631,7 +633,7 @@ mod mac {
             if consumer.is_null() {
                 return Vec::new();
             }
-            let title = ns("Ardia Recovery Kit");
+            let title = ns(TITLE);
             let info = dictionary(&[kCGPDFContextTitle], &[Retained::as_ptr(&title).cast()]);
             let page = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(612.0, 792.0));
             let context = CGPDFContextCreate(
@@ -741,12 +743,16 @@ mod tests {
         let words: Vec<String> = (1..=24).map(|i| format!("w{i}")).collect();
         let kit = text(&words, "November 26, 2026", "Studio");
         let lines: Vec<&str> = kit.split('\n').collect();
-        assert_eq!(lines[0], "Ardia Recovery Kit");
+        assert_eq!(lines[0], "Orlo Recovery Kit");
+        assert_eq!(PDF_NAME, "Orlo Recovery Kit.pdf");
+        assert_eq!(TEXT_NAME, "Orlo Recovery Kit.txt");
+        assert_eq!(TEMPORARY_FOLDER, "Ardia Recovery Kit");
+        assert!(!lines.iter().any(|line| line.contains("Ardia")));
         assert_eq!(lines[1], "Created November 26, 2026 on Studio");
         assert_eq!(lines[3], INTRO);
         assert_eq!(
             lines[5],
-            "1. Open Ardia › Settings › General › Sync, and choose the same sync folder."
+            "1. Open Orlo › Settings › General › Sync, and choose the same sync folder."
         );
         assert_eq!(lines[9], "Recovery phrase:");
         assert_eq!(lines[11], " 1. w1");

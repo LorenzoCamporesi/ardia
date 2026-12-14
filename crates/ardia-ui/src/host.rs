@@ -1237,6 +1237,10 @@ pub trait UiHost: Send + Sync + 'static {
         None
     }
 
+    fn is_orlo_build(&self) -> bool {
+        false
+    }
+
     fn about(&self) -> Option<AboutInfo> {
         None
     }
@@ -1432,6 +1436,8 @@ pub struct AppIconChoice {
     pub flat: bool,
     pub preview: Option<Arc<Image>>,
 }
+
+pub const ORLO_REPOSITORY: &str = "https://github.com/LorenzoCamporesi/ardia";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AboutInfo {

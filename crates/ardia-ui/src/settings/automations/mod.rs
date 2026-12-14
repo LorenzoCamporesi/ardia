@@ -129,7 +129,7 @@ impl Automations {
             input
         };
         let fields = Fields {
-            test_link: make("Paste a link, like github.com/ardia", cx),
+            test_link: make("Paste a link, like https://example.com", cx),
             rule_app: make("App name or bundle ID", cx),
             rule_text: make("", cx),
             token: make("", cx),

@@ -555,6 +555,13 @@ impl SettingsWindowView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let destination = if self.system.orlo_build
+            && destination.detail == Some(subpages::Detail::CrashDetails)
+        {
+            SettingsDestination::pane(Pane::General)
+        } else {
+            destination
+        };
         self.stop_recording(cx);
         if !self.query.trim().is_empty() {
             ardia_telemetry::counts::count("settings_searches_dropped");
@@ -1059,7 +1066,8 @@ impl SettingsWindowView {
 
     pub(crate) fn refresh_system(&mut self) {
         self.login = self.host.open_at_login();
-        let official = self.host.official_plugins();
+        let orlo_build = self.host.is_orlo_build();
+        let official = extras::official_plugins(self);
         self.system = rows::System {
             default_browser: self.host.default_browser(),
             login_items: self.login.is_some(),
@@ -1072,21 +1080,14 @@ impl SettingsWindowView {
             sync_on: self.sync_status.enabled,
             webkit: self.host.offers_engine_choice(),
             updater: self.host.updater().is_some(),
-            official_plugins: official
-                .as_deref()
-                .is_some_and(extras::official_in_settings),
-            official_cli: official
-                .as_deref()
-                .is_some_and(|plugins| extras::official_offered(plugins, extras::CONTROL_PLUGIN)),
-            official_cli_installed: official.as_deref().is_some_and(|plugins| {
-                plugins.iter().any(|plugin| {
-                    plugin.name == extras::CONTROL_PLUGIN
-                        && plugin.state == crate::host::OfficialPluginState::Installed
-                })
+            orlo_build,
+            official_plugins: extras::official_in_settings(&official),
+            official_cli: extras::official_offered(&official, extras::CONTROL_PLUGIN),
+            official_cli_installed: official.iter().any(|plugin| {
+                plugin.name == extras::CONTROL_PLUGIN
+                    && plugin.state == crate::host::OfficialPluginState::Installed
             }),
-            official_ai: official
-                .as_deref()
-                .is_some_and(|plugins| extras::official_offered(plugins, "ai")),
+            official_ai: extras::official_offered(&official, "ai"),
             global_shortcut: self.host.offers_global_shortcut(),
             top_tabs: Some(self.shows_top_tabs()),
         };
@@ -2575,8 +2576,9 @@ impl SettingsWindowView {
                 p.text_secondary
             };
             let hover = p.row_hover;
-            let section = crate::i18n::t(row.section);
-            let place = if row.section != row.title && row.section != row.pane.title() {
+            let row_section = row.section_in(&self.system);
+            let section = crate::i18n::t(row_section);
+            let place = if row_section != row.title && row_section != row.pane.title() {
                 format!("{} \u{203a} {}", row.pane.label(), section)
             } else {
                 row.pane.label().to_owned()

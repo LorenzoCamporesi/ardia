@@ -348,6 +348,7 @@ struct Recorded {
     official_plugins: Option<Vec<crate::host::OfficialPlugin>>,
     official_plugins_calls: usize,
     updater: Option<crate::host::UpdaterState>,
+    orlo_build: bool,
     pending_update: Option<crate::host::PendingUpdate>,
     staged: Staged,
     plugin_details: Vec<crate::host::PluginDetail>,
@@ -780,6 +781,11 @@ impl MockUiHost {
         let state = self.store.snapshot();
         self.media.lock().apply(&state, tab, report, now_ms);
         self.signal.emit(crate::host_data::HostTopics::PAGE);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_orlo_build(&self) {
+        self.recorded.lock().orlo_build = true;
     }
 
     pub fn set_updater(&self, updater: Option<crate::host::UpdaterState>) {
@@ -1349,6 +1355,10 @@ impl MockUiHost {
 }
 
 impl UiHost for MockUiHost {
+    fn is_orlo_build(&self) -> bool {
+        self.recorded.lock().orlo_build
+    }
+
     fn watch_sidebar_edge(
         &self,
         _window: &gpui::Window,

@@ -294,6 +294,9 @@ pub fn open_detail(
     window: &mut Window,
     cx: &mut Context<SettingsWindowView>,
 ) {
+    if view.system.orlo_build && detail == Some(Detail::CrashDetails) {
+        return;
+    }
     prepare_detail(view, detail.as_ref(), window, cx);
     view.visit_detail(detail, cx);
 }

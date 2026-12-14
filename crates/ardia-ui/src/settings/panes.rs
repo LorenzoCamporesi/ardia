@@ -658,6 +658,11 @@ fn version_details(view: &SettingsWindowView) -> AnyElement {
         .about()
         .map(|about| about.app_version)
         .unwrap_or_default();
+    let source = if view.system.orlo_build {
+        format!("{}/tree/alpha", crate::host::ORLO_REPOSITORY)
+    } else {
+        format!("https://github.com/ardia-browser/ardia/tree/v{version}")
+    };
     let link = |id: &'static str, label: &'static str, msg: Msg| {
         div()
             .id(id)
@@ -672,7 +677,11 @@ fn version_details(view: &SettingsWindowView) -> AnyElement {
     div()
         .flex()
         .flex_col()
-        .children(crate::settings::updates::status_element(view))
+        .children(
+            (!view.system.orlo_build)
+                .then(|| crate::settings::updates::status_element(view))
+                .flatten(),
+        )
         .child(
             div()
                 .mt(px(2.))
@@ -688,10 +697,7 @@ fn version_details(view: &SettingsWindowView) -> AnyElement {
                 .child(link(
                     "version-source",
                     "Source code",
-                    open_page_owned(
-                        view,
-                        format!("https://github.com/ardia-browser/ardia/tree/v{version}"),
-                    ),
+                    open_page_owned(view, source),
                 ))
                 .child(link(
                     "version-licenses",
@@ -2379,15 +2385,28 @@ fn other_keys(
     also
 }
 
-fn command_rows() -> impl Iterator<Item = ((usize, usize), SharedString, SharedString)> {
+fn command_rows(orlo: bool) -> impl Iterator<Item = ((usize, usize), SharedString, SharedString)> {
     COMMANDS
         .iter()
-        .filter(|spec| spec.command != Command::TabSwitcher)
-        .map(|spec| {
+        .filter(move |spec| {
+            spec.command != Command::TabSwitcher
+                && (!orlo
+                    || !matches!(
+                        spec.command,
+                        Command::ReportProblem | Command::VideoTour | Command::CopyLastFreeze
+                    ))
+        })
+        .map(move |spec| {
+            let title = match (orlo, spec.command) {
+                (true, Command::NewLittleArdia) => "New Little Orlo Window",
+                (true, Command::Quit) => "Quit Orlo",
+                (true, Command::Hide) => "Hide Orlo",
+                _ => spec.title,
+            };
             (
                 (menu_position(spec.command.id()), 1),
                 SharedString::new_static(spec.command.id()),
-                SharedString::new_static(spec.title),
+                SharedString::new_static(title),
             )
         })
 }
@@ -2422,7 +2441,7 @@ fn resolve_shortcuts(view: &SettingsWindowView) -> Vec<ResolvedShortcut> {
     let overrides = &view.state.settings.shortcuts;
     let map = crate::keybindings::resolve_bindings_on(&sources, overrides, &view.shift_layer);
     let paths = menu_paths();
-    let mut listed: Vec<ListedShortcut> = command_rows()
+    let mut listed: Vec<ListedShortcut> = command_rows(view.system.orlo_build)
         .filter(|(_, id, _)| {
             paths.contains_key(id.as_ref()) || (paths.is_empty() && !id.starts_with("std:"))
         })
@@ -3701,7 +3720,9 @@ fn inline_row(view: &SettingsWindowView, row: &'static Row) -> AnyElement {
         Control::Custom(Custom::Version) => row_shell(
             view,
             row,
-            crate::settings::updates::check_now_control(view),
+            (!view.system.orlo_build)
+                .then(|| crate::settings::updates::check_now_control(view))
+                .flatten(),
             Some(version_details(view)),
             None,
         ),
@@ -3879,11 +3900,12 @@ pub fn plan(settings: &Settings, system: &rows::System, pane: Pane) -> Vec<Plann
     for row in
         rows_for(pane).filter(|row| row.shown_in(settings, system) && !row.inside_sync_section())
     {
-        if section != Some(row.section) {
+        let row_section = row.section_in(system);
+        if section != Some(row_section) {
             flush(&mut pending, &mut out, &mut after_header);
-            section = Some(row.section);
+            section = Some(row_section);
             if !draws_own_header(row) {
-                out.push(Planned::Header(row.section));
+                out.push(Planned::Header(row_section));
                 after_header = true;
             }
         }
@@ -3979,7 +4001,7 @@ pub fn blocks(view: &SettingsWindowView, pane: Pane) -> Vec<Block> {
                                 if row.id == "advanced.websiteEngines" {
                                     shown.extend(crate::settings::engines::extra_rows(view));
                                 }
-                                if row.id == "general.importBrowser" {
+                                if row.id == "general.importBrowser" && !view.system.orlo_build {
                                     shown.push(crate::settings::extras::setup_code_row(view));
                                 }
                                 match row.id {
@@ -4060,7 +4082,7 @@ fn resolve_key_hits(view: &SettingsWindowView) -> Vec<KeyHit> {
     );
     let keys = combo.format(platform);
     let paths = menu_paths();
-    command_rows()
+    command_rows(view.system.orlo_build)
         .chain(expanded_rows(&view.state))
         .map(|(_, id, title)| (id, title))
         .filter(|(id, _)| {

@@ -222,10 +222,14 @@ class DevelopmentWebViewEngine(
         })
     }
 
+    val supportsSectionProfiles: Boolean get() = separatesPrivatePages
+
     override fun open(id: String, setup: PageSetup): Page = open(id, setup, primed = false)
 
     fun open(id: String, setup: PageSetup, primed: Boolean): Page {
+        check(setup.sectionId == null || (!setup.isPrivate && supportsSectionProfiles))
         val existing = roster.page(id)
+        check(existing == null || existing.sectionId == setup.sectionId)
         if (existing == null && setup.isPrivate && !separatesPrivatePages) throw PrivatePagesUnavailableException()
         val page = existing ?: WebViewPage(id, setup.isPrivate, this, setup, popup = null).also { roster.register(it, id) }
         if (primed) roster.prime(id) else roster.activate(id)
@@ -235,9 +239,10 @@ class DevelopmentWebViewEngine(
     override fun openPopup(id: String, popup: PopupRequest): Page {
         check(!popup.isClaimed) { "This popup already has a page" }
         if (popup.isPrivate && !separatesPrivatePages) throw PrivatePagesUnavailableException()
+        val opener = checkNotNull(roster.page(popup.openerId))
         popup.isClaimed = true
         roster.page(id)?.let { close(id) }
-        val page = WebViewPage(id, popup.isPrivate, this, PageSetup(url = popup.url, isPrivate = popup.isPrivate), popup)
+        val page = WebViewPage(id, popup.isPrivate, this, PageSetup(url = popup.url, isPrivate = popup.isPrivate, sectionId = opener.sectionId), popup)
         roster.register(page, id)
         roster.activate(id)
         return page
@@ -407,7 +412,7 @@ class DevelopmentWebViewEngine(
     override suspend fun clearWebsiteData(kinds: Set<WebsiteDataKind>) = withContext(Dispatchers.Main) {
         prepareProfiles()
         if (WebsiteDataKind.Cache in kinds) {
-            val live = roster.liveIds.mapNotNull { roster.page(it) }.firstOrNull { !it.isPrivate }?.webViewOrNull
+            val live = roster.liveIds.mapNotNull { roster.page(it) }.firstOrNull { !it.isPrivate && it.sectionId == null }?.webViewOrNull
             val webView = live ?: WebView(appContext)
             webView.clearCache(true)
             if (live == null) webView.destroy()
@@ -422,17 +427,29 @@ class DevelopmentWebViewEngine(
             @Suppress("DEPRECATION")
             WebViewDatabase.getInstance(appContext).clearHttpAuthUsernamePassword()
             grantedPermissions.clear()
+            clearSectionSiteData(WebsiteDataKind.Cache in kinds)
         }
     }
 
     internal fun prepareNewWebView() { prepareProfiles(); spare.prepare() }
 
     @SuppressLint("RequiresFeature")
-    internal fun createWebView(isPrivate: Boolean): WebView {
+    internal fun createWebView(isPrivate: Boolean, sectionId: String? = null): WebView {
         if (isPrivate && !separatesPrivatePages) throw PrivatePagesUnavailableException()
         prepareProfiles()
-        val webView = spare.acquire(isPrivate)
-        if (isPrivate) WebViewCompat.setProfile(webView, privateProfile())
+        check(sectionId == null || (!isPrivate && supportsSectionProfiles))
+        val webView = spare.acquire(isPrivate || sectionId != null)
+        try {
+            if (isPrivate) WebViewCompat.setProfile(webView, privateProfile())
+            if (sectionId != null) {
+                val name = SECTION_PROFILE_PREFIX + sectionId
+                ProfileStore.getInstance().getOrCreateProfile(name)
+                WebViewCompat.setProfile(webView, name)
+            }
+        } catch (error: RuntimeException) {
+            webView.destroy()
+            throw error
+        }
         val passkeys = PagePasskeys.allowForAnySite(webView.settings, passkeysSupported ?: passkeysFeature)
         if (passkeys != passkeysNoted) {
             passkeysNoted = passkeys
@@ -440,6 +457,33 @@ class DevelopmentWebViewEngine(
         }
         webViewLifecycle.viewReady(webView)
         return webView
+    }
+
+    @SuppressLint("RequiresFeature")
+    internal fun cookiesForSection(web: WebView): (String) -> String? {
+        val cookies = WebViewCompat.getProfile(web).cookieManager
+        return { url -> if (BrowserUrl.isWeb(url)) cookies.getCookie(url) else null }
+    }
+
+    @SuppressLint("RequiresFeature")
+    private suspend fun clearSectionSiteData(withCache: Boolean) {
+        if (!supportsSectionProfiles) return
+        val profiles = ProfileStore.getInstance()
+        for (name in profiles.allProfileNames.filter { it.startsWith(SECTION_PROFILE_PREFIX) }) {
+            val profile = profiles.getProfile(name) ?: continue
+            suspendCancellableCoroutine { continuation ->
+                profile.cookieManager.removeAllCookies { continuation.resume(Unit) }
+            }
+            profile.cookieManager.flush()
+            profile.geolocationPermissions.clearAll()
+            if (withCache && SiteStorage.confirmsDeletion) {
+                suspendCancellableCoroutine { continuation ->
+                    WebStorageCompat.deleteBrowsingData(profile.webStorage) { continuation.resume(Unit) }
+                }
+            } else {
+                profile.webStorage.deleteAllData()
+            }
+        }
     }
 
     internal fun beforeDestroyWebView(webView: WebView) {
@@ -595,6 +639,7 @@ class DevelopmentWebViewEngine(
 
     companion object {
         const val LIVE_LIMIT = 6
+        private const val SECTION_PROFILE_PREFIX = "orlo-section-"
         private const val PRIVATE_PROFILE_PREFIX = "ardia-private-"
     }
 }

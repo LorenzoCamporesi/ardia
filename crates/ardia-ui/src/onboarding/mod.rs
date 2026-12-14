@@ -67,7 +67,7 @@ pub mod intro {
     pub const TAGLINE_RISE: f32 = 6.0;
     pub const EXIT_SCALE_RISE: f32 = 0.08;
     pub const EXIT_HOLD: f32 = 0.6;
-    pub const WORDMARK: &str = "Ardia";
+    pub const WORDMARK: &str = "Orlo";
     pub const TAGLINE: &str = "Your new home on the internet";
     pub const LETTER: f32 = 0.52;
     pub const TAGLINE_IN: f32 = 0.6;
@@ -898,7 +898,7 @@ impl OnboardingWindowView {
         if !wants_default {
             Vec::new()
         } else if set_default {
-            vec!["Ardia is your default browser".to_owned()]
+            vec!["Orlo is your default browser".to_owned()]
         } else {
             vec!["A week as your default browser".to_owned()]
         }

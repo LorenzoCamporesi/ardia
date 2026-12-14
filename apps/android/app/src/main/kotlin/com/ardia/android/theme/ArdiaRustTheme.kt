@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -144,7 +145,12 @@ fun ArdiaRustTheme(choice: ThemeChoice, incognito: Boolean = false, content: @Co
     val base = schemeFor(context, choice, dark)
     val scheme = if (incognito) base.incognito() else base
     val look = ProfileLook.forApp(choice.color, syncEnabled = false)
-    CompositionLocalProvider(LocalAppDark provides dark, LocalArdiaDarkTheme provides dark, LocalProfileLook provides look) {
+    CompositionLocalProvider(
+        LocalAppDark provides dark,
+        LocalArdiaDarkTheme provides dark,
+        LocalProfileLook provides look,
+        LocalContentColor provides scheme.onSurface,
+    ) {
         MaterialTheme(colorScheme = scheme, typography = MaterialType.typography, content = content)
     }
 }

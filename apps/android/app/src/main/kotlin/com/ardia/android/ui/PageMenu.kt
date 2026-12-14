@@ -153,6 +153,12 @@ fun PageMenuSheet(browser: Browser, tab: Tab, page: Page?) {
             MenuGroup {
                 MenuRow(ArdiaSymbols.clockArrowCirclepath, "History") { dismiss { browser.openLibrary(com.ardia.android.browse.LibrarySection.History) } }
                 MenuRow(ArdiaSymbols.folderFill, "Bookmarks") { dismiss { browser.openLibrary(com.ardia.android.browse.LibrarySection.Bookmarks) } }
+                if (!tab.isPrivate) {
+                    MenuRow(ArdiaSymbols.link, "Save Link", enabled = com.ardia.browser.BrowserUrl.isWeb(url)) {
+                        feedback = if (browser.savePageLink(tab.id, url, state.title.ifBlank { tab.title })) "Link Saved" else "Couldn’t Save Link"
+                    }
+                    MenuRow(ArdiaSymbols.folderFill, "Saved Links") { dismiss(browser::openSavedLinks) }
+                }
                 MenuRow(ArdiaSymbols.arrowDownCircleFill, "Downloads") { dismiss { browser.openLibrary(com.ardia.android.browse.LibrarySection.Downloads) } }
                 MenuRow(ArdiaSymbols.gearshape, "Settings") { dismiss(browser::openSettings) }
             }

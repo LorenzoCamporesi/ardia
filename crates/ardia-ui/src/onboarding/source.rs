@@ -341,15 +341,8 @@ fn bundled_image(source: Source) -> Option<Arc<Image>> {
 }
 
 pub fn app_icon() -> Arc<Image> {
-    static ICON: OnceLock<Arc<Image>> = OnceLock::new();
-    Arc::clone(ICON.get_or_init(|| {
-        Arc::new(Image::from_bytes(
-            ImageFormat::Png,
-            include_bytes!("../../assets/onboarding/app-icon.png").to_vec(),
-        ))
-    }))
+    crate::ntp::mark_image()
 }
-
 pub fn glide(motion: &mut Motion, to: f32, now: Instant) {
     if (motion.target() - to).abs() > f32::EPSILON {
         motion.go(to, LAYOUT_SHIFT, Curve::EaseOut, now);

@@ -122,7 +122,7 @@ object DownloadRules {
     }
 
     fun cookiesFor(download: PageDownload, cookies: DownloadCookies, sessions: DownloadSessions?): (String) -> String? {
-        if (!download.isPrivate) return { url -> cookies.cookieHeader(url, false) }
+        if (!download.isPrivate) return download.sectionCookies ?: { url -> cookies.cookieHeader(url, false) }
         val session = download.privateSession ?: return { null }
         val bound = sessions ?: return { null }
         return { url -> bound.privateCookieHeader(url, session) }

@@ -17,7 +17,7 @@ Each workflow artifact includes SHA-256 checksums, upstream license notices, and
 | `packages/mobile-core` and `crates/ardia-mobile*` | Shared Rust mobile state, UniFFI build/bindings and existing mobile sync logic. |
 | `crates/ardia-sync` | Existing desktop sync primitives. The future Orlo transport should sit behind the encrypted desktop/mobile sync interfaces, not replace the format or send plaintext to a server. |
 
-The only workflow carried on `alpha` is `orlo-alpha.yml`, with read-only repository permissions and temporary artifact uploads. It does not publish to stores, websites, or GitHub Releases. Upstream workflow definitions remain on unchanged upstream-derived branches; scheduled/default-branch workflows are outside this alpha cleanup. Keep those automations disabled in the fork before enabling or dispatching any inherited workflows.
+The only workflow carried on `alpha` is `orlo-alpha.yml`, with read-only repository permissions and temporary artifact uploads. A same-repository PR targeting `alpha` builds the proposed merge with both Android and macOS and puts the downloads in the run’s **Artifacts** section for three days. A new push cancels the superseded run for that PR. Pushes to `alpha` retain artifacts for seven days. It does not publish to stores, websites, or GitHub Releases. External fork PRs do not run the packaging jobs. The upstream definitions on the unchanged upstream-derived branches are not used by this workflow.
 
 On macOS, the Orlo bundle skips Ardia's usage telemetry, in-app report upload, and Ardia icon restoration. On the Orlo Android application ID, the upstream telemetry collector and settings do not start. Upstream downloads needed to build, including the matching Chromium engine, are deliberate read-only dependencies. This is not a network audit of the engine, websites, extensions, or other optional browser features.
 
@@ -25,3 +25,23 @@ On macOS, the Orlo bundle skips Ardia's usage telemetry, in-app report upload, a
 
 - Apple Silicon with matching Xcode and the Rust toolchain from `rust-toolchain.toml`: run `bash scripts/build-orlo-macos.sh /path/to/empty/output`. It must find the matching published engine; it does not silently substitute another engine.
 - Android with JDK 17, Android SDK 37.0, NDK pinned in `packages/mobile-core/android/core.properties` and the Rust target `aarch64-linux-android`: from `apps/android`, run `./gradlew -Pardia.core.abis=arm64-v8a :app:assembleDebug`. Verify with `apksigner` and run `scripts/verify-orlo-android-brand.sh` from the repository root with the path to `aapt2` and the APK. CI debug signatures and local debug signatures may differ; do not uninstall a copy with user data just to replace its signature.
+
+## Android tabs and Saved Links
+
+The address bar can sit above or below the page, and can fold to a compact address pill when scrolling in either position.
+
+The tab switcher shows a two-column preview grid. Hold and drag a regular tab onto another tab to create a group, or onto an existing group to move it there. The tab options menu remains available. Dissolving a group does not close its tabs. A section is a local browsing environment. On supported Android System WebView versions, each named section uses a distinct WebView profile with its own cookies, login sessions, and site storage. Section pills sit under tab search. Drop a regular tab onto a pill to change its section without changing its group. Drop onto **All Tabs** to clear its section; that view still shows all open regular tabs. Private tabs stay outside both kinds of organization and use their own separate, temporary profile.
+
+Moving a tab between environments reopens its URL in the destination profile; cookies and back/forward state do not move. Existing URLs and the default profile's logins are retained on upgrade, but previously saved WebView back/forward state is not imported. Named profiles start clean. Removing a section returns its tabs to the default environment without importing any site data. A device without WebView multi-profile support cannot create or browse named environments; tabs never silently open in the default profile instead. Browser history, bookmarks, Saved Links, and app settings are still shared within the app.
+
+On a test phone, open the same test site in two named sections and the default environment. Set different cookies and local-storage values in each. Check both values in new tabs, popups and after restarting Orlo. Move one tab between sections and verify it uses only the destination values. In an authenticated download, check that only the initiating environment's cookies are used.
+
+Open Saved Links from the tab switcher or page menu. Save a regular page from its page menu, add a URL manually, or choose **Save to Orlo** in Android's share sheet and confirm the draft. The local suggestions use the supplied title, URL and domain, not a network request or an LLM. They can be edited. The collection is separate from the existing bookmarks and does not save private tabs.
+
+Sections, tab groups and Saved Links are stored only on this Android device in this preview. They are not synced to desktop and are not an end-to-end encrypted vault or an EnvAI Teams data source yet.
+
+## Orlo Sync server URL
+
+In Orlo Settings, open **Sync** (desktop: **General → Sync**) and save an HTTPS origin under **Orlo Server**, for example `https://sync.example.com` or `https://sync.example.com:8443`. Do not include `/api/v1`, credentials, query parameters, or a fragment. The address preference is local and is not shared by Ardia's folder sync. Saving an empty field explicitly leaves the server unset. **Use build default** removes your override.
+
+Set the public build-time environment variable `ORLO_SYNC_SERVER_URL` to an HTTPS origin before building the Android app or the desktop binary. A matching GitHub Actions repository variable supplies it to the Orlo Android/macOS workflow. An empty value ships without a server address. The URL is included in the application, not a credential. Saving it does not initiate a request, pair a device, or start sync.

@@ -562,6 +562,8 @@ pub fn run(
     let info = info_of(&status, &view.sync);
     let locked = status.engine.state == SyncState::Locked;
     match command {
+        "orloServerSave" => view.save_orlo_sync_server(false, cx),
+        "orloServerDefault" => view.save_orlo_sync_server(true, cx),
         "turnOn" => turn_on(view, None, cx),
         "more" => {
             let items = more_menu_items(
@@ -853,7 +855,7 @@ pub fn recreate_question(label: &str) -> Confirmation {
     Confirmation {
         title: "Recreate Sync Folder?".to_owned(),
         message: format!(
-            "Ardia will create a new sync folder at {label} and upload your synced data from this {COMPUTER}. If the folder is on a disconnected drive or still downloading from another device, reconnect it or wait instead."
+            "Orlo will create a new sync folder at {label} and upload your synced data from this {COMPUTER}. If the folder is on a disconnected drive or still downloading from another device, reconnect it or wait instead."
         ),
         confirm: "Recreate Folder".to_owned(),
         destructive: false,
@@ -1447,10 +1449,10 @@ pub const QR_NOTE: &str = qr_note(PLATFORM);
 pub const fn qr_note(platform: Platform) -> &'static str {
     match platform {
         Platform::Mac => {
-            "Click Show Code. On your iPhone, open Ardia, tap Sync With Mac, and scan the code. For another Mac, you can also scan it with your iPhone’s camera and paste the words there with Universal Clipboard."
+            "Click Show Code. On your iPhone, open Orlo, tap Sync With Mac, and scan the code. For another Mac, you can also scan it with your iPhone’s camera and paste the words there with Universal Clipboard."
         }
         Platform::Windows | Platform::Linux => {
-            "Click Show Code. On your phone, open Ardia and scan the code. For another computer, enter the 24 words there instead."
+            "Click Show Code. On your phone, open Orlo and scan the code. For another computer, enter the 24 words there instead."
         }
     }
 }
@@ -1461,7 +1463,7 @@ pub fn connect_subtitle() -> String {
 
 pub fn connect_subtitle_on(platform: Platform) -> String {
     format!(
-        "On your other {}, open Ardia › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
+        "On your other {}, open Orlo › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
         crate::platform_copy::computer(platform)
     )
 }
@@ -1913,6 +1915,70 @@ fn error_row(p: &Palette, error: String) -> AnyElement {
         .into_any_element()
 }
 
+fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
+    let p = view.look.p;
+    let input = crate::primitives::controls::field_box(&p)
+        .debug_selector(|| "orlo-sync-server-url".into())
+        .w(px(250.))
+        .h(px(26.))
+        .when(view.orlo_sync_server_error, |this| {
+            this.border_color(p.destructive)
+        })
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(view.orlo_sync_server.clone()),
+        )
+        .into_any_element();
+    let buttons = div()
+        .flex()
+        .gap(px(8.))
+        .child(button(
+            view,
+            "orlo-sync-server-save",
+            "Save",
+            ButtonKind::Primary,
+            false,
+            cmd("orloServerSave"),
+        ))
+        .child(button(
+            view,
+            "orlo-sync-server-default",
+            "Use Build Default",
+            ButtonKind::Plain,
+            false,
+            cmd("orloServerDefault"),
+        ))
+        .into_any_element();
+    div()
+        .mb(px(space::ML))
+        .child(crate::primitives::list::group(
+            &p,
+            vec![
+                row(
+                    &p,
+                    None,
+                    Some("Orlo Server".into()),
+                    Some("Sync isn’t connected yet. This setting stays on this device.".into()),
+                    vec![input],
+                ),
+                row(
+                    &p,
+                    None,
+                    None,
+                    Some(if view.orlo_sync_server_error {
+                        "Enter an HTTPS origin without a path, query, or credentials.".into()
+                    } else {
+                        "Leave blank and save to clear the server address.".into()
+                    }),
+                    vec![buttons],
+                ),
+            ],
+        ))
+        .into_any_element()
+}
+
 pub fn section(view: &SettingsWindowView) -> AnyElement {
     let p = view.look.p;
     let status = &view.sync_status;
@@ -1923,7 +1989,10 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
     let mut out = div()
         .debug_selector(|| "sync-section".into())
         .relative()
-        .child(header(&p, "Sync", None, None));
+        .child(header(&p, "Sync", None, None))
+        .when(super::offers_orlo_sync_server(), |this| {
+            this.child(orlo_server_section(view))
+        });
     if engine.state == SyncState::Unavailable {
         return out
             .child(crate::primitives::list::group(
@@ -2309,7 +2378,7 @@ mod tests {
         assert!(delete_subtitle_on(Platform::Mac).ends_with("Your data on each Mac stays."));
         assert!(
             connect_subtitle_on(Platform::Mac)
-                .starts_with("On your other Mac, open Ardia › Settings")
+                .starts_with("On your other Mac, open Orlo › Settings")
         );
         assert_eq!(
             remove_profile_question("Work").title,

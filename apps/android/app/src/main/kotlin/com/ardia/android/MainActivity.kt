@@ -155,9 +155,17 @@ class MainActivity : ComponentActivity() {
                 ready.submit(query)
             }
             Intent.ACTION_SEND -> {
-                val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() } ?: return
+                val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: return
                 val link = Patterns.WEB_URL.matcher(text).takeIf { it.find() }?.group()
                 val checked = link?.let { runCatching { validateExternalUrl(it, UrlSource.SHARE_EXTENSION) }.getOrNull() }
+                if (intent.component?.className == "com.ardia.android.SavedLinkShare") {
+                    if (checked != null) {
+                        ready.openSharedLinkDraft(checked.url, intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty().take(240))
+                    } else {
+                        ready.notice("No web link to save.")
+                    }
+                    return
+                }
                 if (checked != null) ready.openFromApp(checked.url) else {
                     ready.setIncognito(false)
                     ready.submit(text)

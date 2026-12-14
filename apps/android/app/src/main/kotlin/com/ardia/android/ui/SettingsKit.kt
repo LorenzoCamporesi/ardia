@@ -1,8 +1,5 @@
 package com.ardia.android.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -33,6 +29,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Switch
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -84,8 +81,6 @@ internal data class SettingsInk(
     val barRim: Color,
     val barGlyph: Color,
     val pressed: Color,
-    val switchOn: Color,
-    val switchOff: Color,
     val destructive: Color,
     val warning: Color,
 ) {
@@ -103,8 +98,6 @@ internal data class SettingsInk(
             barRim = Color(0x5C3C3C43),
             barGlyph = Color(0xFF000000),
             pressed = Color(0x0F000000),
-            switchOn = Color(0xFF34C759),
-            switchOff = Color(0x29787880),
             destructive = Color(0xFFFF3B30),
             warning = Color(0xFFC93400),
         )
@@ -121,8 +114,6 @@ internal data class SettingsInk(
             barRim = Color(0x99000000),
             barGlyph = Color(0xFFFFFFFF),
             pressed = Color(0x1AFFFFFF),
-            switchOn = Color(0xFF30D158),
-            switchOff = Color(0x52787880),
             destructive = Color(0xFFFF453A),
             warning = Color(0xFFFF9F0A),
         )
@@ -380,27 +371,8 @@ internal fun SettingsToggleRow(
 
 @Composable
 internal fun SettingsSwitch(on: Boolean, enabled: Boolean) {
-    val ink = LocalSettingsInk.current
-    val track by animateColorAsState(if (on) ink.switchOn else ink.switchOff, tween(SWITCH_MS), label = "switchTrack")
-    val knob by animateDpAsState(if (on) 22.dp else 2.dp, tween(SWITCH_MS), label = "switchKnob")
-    Box(
-        Modifier
-            .size(width = 51.dp, height = 31.dp)
-            .clip(CircleShape)
-            .background(track.copy(alpha = track.alpha * if (enabled) 1f else 0.5f)),
-    ) {
-        Box(
-            Modifier
-                .offset(x = knob, y = 2.dp)
-                .size(27.dp)
-                .shadow(2.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Color.White),
-        )
-    }
+    Switch(checked = on, onCheckedChange = null, enabled = enabled)
 }
-
-private const val SWITCH_MS = 150
 
 @Composable
 internal fun SettingsCheckRow(title: String, checked: Boolean, detail: String? = null, enabled: Boolean = true, divider: Boolean = false, onClick: () -> Unit) {

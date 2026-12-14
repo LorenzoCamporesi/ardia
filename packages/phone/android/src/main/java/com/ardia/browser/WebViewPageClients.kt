@@ -178,7 +178,7 @@ internal class WebViewPageChromeClient(private val page: WebViewPage) : WebChrom
         ).toTypedArray()
         val origin = request.origin.toString()
         val engine = page.engine
-        if (engine.isGranted(origin, permission, page.isPrivate)) {
+        if (page.sectionId == null && engine.isGranted(origin, permission, page.isPrivate)) {
             request.grant(asked)
             return
         }
@@ -189,7 +189,7 @@ internal class WebViewPageChromeClient(private val page: WebViewPage) : WebChrom
             if (permissionRequest?.second === asking) permissionRequest = null
             runCatching {
                 if (answer == PageRequest.Answer.Accepted && web != null && page.webViewOrNull === web) {
-                    engine.grant(origin, originHost(origin), permission, page.isPrivate, session)
+                    if (page.sectionId == null) engine.grant(origin, originHost(origin), permission, page.isPrivate, session)
                     request.grant(asked)
                 } else {
                     request.deny()
@@ -206,7 +206,7 @@ internal class WebViewPageChromeClient(private val page: WebViewPage) : WebChrom
 
     override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
         val engine = page.engine
-        if (engine.isGranted(origin, SitePermission.Location, page.isPrivate)) {
+        if (page.sectionId == null && engine.isGranted(origin, SitePermission.Location, page.isPrivate)) {
             callback.invoke(origin, true, false)
             return
         }
@@ -215,7 +215,7 @@ internal class WebViewPageChromeClient(private val page: WebViewPage) : WebChrom
         locationRequest = page.ask(PageRequest.Kind.Permission(SitePermission.Location), originHost(origin)) { answer ->
             locationRequest = null
             val allowed = answer == PageRequest.Answer.Accepted && web != null && page.webViewOrNull === web
-            if (allowed) engine.grant(origin, originHost(origin), SitePermission.Location, page.isPrivate, session)
+            if (allowed && page.sectionId == null) engine.grant(origin, originHost(origin), SitePermission.Location, page.isPrivate, session)
             callback.invoke(origin, allowed, false)
         }
     }

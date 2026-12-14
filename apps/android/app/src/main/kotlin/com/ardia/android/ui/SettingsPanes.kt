@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ardia.android.BuildConfig
 import com.ardia.android.R
+import com.ardia.android.browse.AddressBarPosition
 import com.ardia.android.browse.Browser
 import com.ardia.android.filtering.AndroidBlocking
 import com.ardia.android.filtering.BlockingOverview
@@ -288,8 +289,9 @@ internal fun SiteSettingsPane(browser: Browser) {
             divider = true,
         ) { browser.store.setText(SettingKey.SWIPE_NAVIGATION, it) }
         SettingsToggleRow(
-            "Collapse Bottom Bar",
+            "Collapse Address Bar",
             collapses,
+            detail = "Show a compact bar while scrolling down, at the top or bottom.",
             leading = { SymbolTile(ArdiaSymbols.platterFilledBottomAndArrowDownIphone, SettingsTint.bottomBar) },
         ) { browser.store.setFlag(SettingKey.COLLAPSE_BOTTOM_BAR, it) }
     }
@@ -357,6 +359,15 @@ private fun readinessNote(name: String, readiness: ModelReadiness?): String? = w
 
 @Composable
 internal fun AppearancePane(browser: Browser) {
+    val addressBar by browser.addressBar.position.collectAsState()
+    SettingsGroup(header = "Toolbar") {
+        SettingsPickerRow(
+            "Address Bar Position",
+            listOf(AddressBarPosition.Top to "Top", AddressBarPosition.Bottom to "Bottom"),
+            addressBar,
+        ) { browser.addressBar.set(it) }
+    }
+
     val values by browser.store.settingValues.collectAsState()
     val choice = ThemeChoice(
         color = (values[SettingKey.COLOR] as? SettingValue.Text)?.v1,

@@ -862,9 +862,9 @@ impl Shell {
             Err(problem) => {
                 log::info!("ardia-ui didn't open {window} ({problem}), so a placeholder stands in");
                 let title = match kind {
-                    WindowKind::LittleArdia => "Little Ardia",
-                    WindowKind::Incognito => "Ardia — Incognito",
-                    _ => "Ardia",
+                    WindowKind::LittleArdia => "Little Orlo",
+                    WindowKind::Incognito => "Orlo — Incognito",
+                    _ => "Orlo",
                 };
                 match open_placeholder(
                     cx,
@@ -1664,7 +1664,7 @@ impl http_client::HttpClient for BoundedImageHttpClient {
 }
 
 pub const WINDOWS_APP_ID: &str = "Ardia.Browser";
-pub const WINDOWS_APP_NAME: &str = "Ardia";
+pub const WINDOWS_APP_NAME: &str = "Orlo";
 
 pub fn install(
     cx: &mut App,
@@ -1852,7 +1852,7 @@ impl DownloadsQuestion {
             )
         };
         Self {
-            title: format!("Are you sure you want to {verb} Ardia?"),
+            title: format!("Are you sure you want to {verb} Orlo?"),
             detail,
             leave: leave.to_owned(),
             keep: "Cancel".to_owned(),
@@ -1931,7 +1931,7 @@ fn ask_without_a_window(
 fn bind_menu_keys(cx: &mut App) {
     use crate::menu_bridge::native;
     let bar = native::menu_bar(&ardia_engine::macos::menu::MenuContext {
-        app_name: "Ardia".into(),
+        app_name: "Orlo".into(),
         ..Default::default()
     });
     let mut bindings = Vec::new();
@@ -2816,7 +2816,7 @@ mod tests {
         assert_eq!(quitting.keep, "Cancel");
         assert_eq!(
             quitting.title,
-            format!("Are you sure you want to {verb} Ardia?")
+            format!("Are you sure you want to {verb} Orlo?")
         );
         assert_eq!(
             quitting.detail,

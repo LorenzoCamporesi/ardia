@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ardia.android.browse.AddressBarPosition
 import com.ardia.android.browse.Browser
 import com.ardia.android.browse.SearchSession
 import com.ardia.android.reading.BrowseForMeRow
@@ -93,6 +94,8 @@ private suspend fun remoteSuggestions(browser: Browser, query: String): RemoteSu
 fun SearchSheet(browser: Browser, session: SearchSession) {
     val scheme = MaterialTheme.colorScheme
     val incognito by browser.incognito.collectAsState()
+    val position by browser.addressBar.position.collectAsState()
+    val top = position == AddressBarPosition.Top
     val selected by browser.selectedTab.collectAsState()
     val keyboard = LocalSoftwareKeyboardController.current
     var typed by remember(session.serial) { mutableStateOf(session.text) }
@@ -101,7 +104,7 @@ fun SearchSheet(browser: Browser, session: SearchSession) {
     var field by remember(session.serial) { mutableStateOf(TextFieldValue(session.text, TextRange(0, session.text.length))) }
     var rows by remember(session.serial) { mutableStateOf<List<Suggestion>>(emptyList()) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(session.serial) {
+    LaunchedEffect(session.serial, position) {
         delay(60)
         focus.requestFocus()
         keyboard?.show()
@@ -134,6 +137,7 @@ fun SearchSheet(browser: Browser, session: SearchSession) {
         }
     }
     val submit = { text: String -> browser.submit(text) }
+    val bottomInsets = WindowInsets.ime.union(WindowInsets.navigationBars)
     Box(
         Modifier
             .fillMaxSize()
@@ -142,20 +146,73 @@ fun SearchSheet(browser: Browser, session: SearchSession) {
     ) {
         AnimatedVisibility(
             visible = true,
-            enter = slideInVertically(tween(250, easing = EmphasizedDecelerate)) { it / 3 } + fadeIn(tween(150)),
-            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(tween(250, easing = EmphasizedDecelerate)) { if (top) -it / 3 else it / 3 } + fadeIn(tween(150)),
+            modifier = Modifier
+                .align(if (top) Alignment.TopCenter else Alignment.BottomCenter)
+                .then(if (top) Modifier.windowInsetsPadding(bottomInsets) else Modifier),
         ) {
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .widthIn(max = 720.dp)
+                    .fillMaxWidth()
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
                     .windowInsetsPadding(WindowInsets.statusBars),
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                shape = if (top) RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp) else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 color = scheme.surfaceContainerLow,
             ) {
-                Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
-                    Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp, bottom = 8.dp).size(32.dp, 4.dp).clip(CircleShape).background(scheme.onSurfaceVariant.copy(alpha = 0.4f)))
+                Column(if (top) Modifier else Modifier.windowInsetsPadding(bottomInsets)) {
+                    val addressField: @Composable () -> Unit = {
+                        Row(
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .fillMaxWidth()
+                                .height(Bar.field)
+                                .clip(CircleShape)
+                                .background(scheme.surfaceContainerHigh)
+                                .padding(start = 4.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            BarIconButton(ArdiaSymbols.eyes, if (incognito) "Incognito, On" else "Incognito, Off", browser::toggleSearchIncognito, tint = if (incognito) scheme.primary else scheme.onSurfaceVariant, width = 44.dp)
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                                if (field.text.isEmpty()) Text("Search or type address", style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1)
+                                BasicTextField(
+                                    value = field,
+                                    onValueChange = { next ->
+                                        if (next.text == field.text) {
+                                            if (completion.isNotEmpty() && next.selection != field.selection) {
+                                                typed = next.text
+                                                completion = ""
+                                            }
+                                            field = next
+                                            return@BasicTextField
+                                        }
+                                        preventInline = next.text.length < typed.length + completion.length && next.text.length <= typed.length
+                                        typed = next.text
+                                        completion = ""
+                                        field = next
+                                    },
+                                    singleLine = true,
+                                    textStyle = MaterialType.bodyLarge.copy(color = scheme.onSurface),
+                                    cursorBrush = SolidColor(scheme.secondary),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
+                                    keyboardActions = KeyboardActions(onGo = { submit(field.text) }),
+                                    modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Address" },
+                                )
+                            }
+                            if (field.text.isNotEmpty()) {
+                                BarIconButton(ArdiaSymbols.xmarkCircleFill, "Clear Text", {
+                                    typed = ""
+                                    completion = ""
+                                    field = TextFieldValue("")
+                                }, width = 44.dp)
+                            }
+                        }
+                    }
+                    if (top) {
+                        addressField()
+                    } else {
+                        Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp, bottom = 8.dp).size(32.dp, 4.dp).clip(CircleShape).background(scheme.onSurfaceVariant.copy(alpha = 0.4f)))
+                    }
                     if (incognito && typed.isBlank()) {
                         Row(Modifier.padding(horizontal = 28.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Symbol(ArdiaSymbols.eyes, size = 48.dp, tint = scheme.onSurfaceVariant)
@@ -171,7 +228,7 @@ fun SearchSheet(browser: Browser, session: SearchSession) {
                         )
                     }
                     LazyColumn(
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp).padding(horizontal = 16.dp),
+                        modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 340.dp).padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         itemsIndexed(rows, key = { _, row -> row.rowKey() }) { index, row ->
@@ -193,51 +250,7 @@ fun SearchSheet(browser: Browser, session: SearchSession) {
                             )
                         }
                     }
-                    Row(
-                        modifier = Modifier
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                            .fillMaxWidth()
-                            .height(Bar.field)
-                            .clip(CircleShape)
-                            .background(scheme.surfaceContainerHigh)
-                            .padding(start = 4.dp, end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        BarIconButton(ArdiaSymbols.eyes, if (incognito) "Incognito, On" else "Incognito, Off", browser::toggleSearchIncognito, tint = if (incognito) scheme.primary else scheme.onSurfaceVariant, width = 44.dp)
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                            if (field.text.isEmpty()) Text("Search or type address", style = MaterialType.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1)
-                            BasicTextField(
-                                value = field,
-                                onValueChange = { next ->
-                                    if (next.text == field.text) {
-                                        if (completion.isNotEmpty() && next.selection != field.selection) {
-                                            typed = next.text
-                                            completion = ""
-                                        }
-                                        field = next
-                                        return@BasicTextField
-                                    }
-                                    preventInline = next.text.length < typed.length + completion.length && next.text.length <= typed.length
-                                    typed = next.text
-                                    completion = ""
-                                    field = next
-                                },
-                                singleLine = true,
-                                textStyle = MaterialType.bodyLarge.copy(color = scheme.onSurface),
-                                cursorBrush = SolidColor(scheme.secondary),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
-                                keyboardActions = KeyboardActions(onGo = { submit(field.text) }),
-                                modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Address" },
-                            )
-                        }
-                        if (field.text.isNotEmpty()) {
-                            BarIconButton(ArdiaSymbols.xmarkCircleFill, "Clear Text", {
-                                typed = ""
-                                completion = ""
-                                field = TextFieldValue("")
-                            }, width = 44.dp)
-                        }
-                    }
+                    if (!top) addressField()
                 }
             }
         }

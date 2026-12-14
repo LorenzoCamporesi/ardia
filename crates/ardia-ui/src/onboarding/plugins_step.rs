@@ -149,7 +149,7 @@ impl PluginsStep {
             if !ready {
                 return "Finish setting up Command Line in Settings → Plugins.";
             }
-            "Start a new agent session and ask “Use Ardia to read the title of example.com in a temporary tab, then close it.”"
+            "Start a new agent session and ask “Use Orlo to read the title of example.com in a temporary tab, then close it.”"
         } else {
             "Open a new terminal to use it."
         }
@@ -367,7 +367,7 @@ impl OnboardingWindowView {
                     .iter()
                     .any(|p| p.name == "cli" && self.plugins_step.is_picked(p)) =>
             {
-                Some("Let programs control Ardia and install skills for detected coding agents.")
+                Some("Let programs control Orlo and install skills for detected coding agents.")
             }
             Phase::Installed => {
                 let ready = self

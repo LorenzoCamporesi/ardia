@@ -1637,7 +1637,7 @@ fn window_state(k: Kit, v: &Values, frame: f32, slots: Slots) -> AnyElement {
         .unwrap_or_else(|| rows(k, active, rest_row_count(g), Some(0), ROW_TOP));
     let chips_el = slots.chips.unwrap_or_else(|| rest_chips(k, v.site, active));
     let page_el = slots.page.unwrap_or_else(|| match slots.welcome {
-        Some(color) => welcome::page(ck, color),
+        Some(_) => welcome::page(ck),
         None => page(ck, &NOTES, TOOLBAR_H, card.w, None),
     });
     let crumb_el = slots

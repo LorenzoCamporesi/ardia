@@ -50,6 +50,7 @@ pub struct ReadProfile {
     pub cookies: Option<Result<Vec<Cookie>, String>>,
     pub cards: Option<Result<Vec<crate::import_readers::ImportedCard>, String>>,
     pub tabs: Option<Result<Vec<ImportedTab>, String>>,
+    pub(crate) ardia_sidebar: Option<crate::import::ardia::Sidebar>,
     pub spaces: Option<Result<Vec<SpaceSuggestion>, String>>,
     pub favorites: Option<Result<Vec<ImportedTab>, String>>,
     pub extensions: Option<Vec<ImportedExtension>>,
@@ -2561,6 +2562,21 @@ impl AppCoordinator {
                         );
                     }
                     Err(problem) => tallies.entry(kind).or_default().problems.push(problem),
+                }
+            }
+            if let Some(mut sidebar) = profile.ardia_sidebar {
+                let open = std::mem::take(&mut sidebar.space.tabs);
+                let (grouped, skipped) = self.import_space(&destination, &sidebar.space);
+                let tiles = self
+                    .import_tab_list(&destination, &sidebar.tiles, None, false)
+                    .len();
+                let open_count = self.import_chromium_windows(&destination, &open);
+                tallies.entry("tabs").or_default().done += grouped + tiles + open_count;
+                if skipped > 0 {
+                    notes.push(format!(
+                        "{} in Ardia’s folders weren’t imported: each folder brings up to 5,000 links.",
+                        plural(skipped, "link")
+                    ));
                 }
             }
             if let Some(tabs) = profile.tabs {

@@ -905,6 +905,7 @@ fn missing_notice(name: &str, p: &crate::look::Palette) -> gpui::AnyElement {
 pub fn kind_title(browser: &ImportBrowser, kind: &str) -> &'static str {
     let dia_tabs = browser.asks_app_for_tabs || browser.profiles.iter().any(|p| p.dia_sidebar);
     match kind {
+        "tabs" if browser.id == "ardia" => "Tabs, pins and folders",
         "tabs" if browser.by_spaces() => "Spaces and tabs",
         "tabs" if dia_tabs => "Open tabs",
         "favorites" if browser.sidebar == ImportSidebar::Zen => "Essentials",
@@ -2177,6 +2178,11 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(browser.default_profiles(), vec!["Default".to_owned()]);
+        let ardia = ImportBrowser {
+            id: "ardia".into(),
+            ..browser
+        };
+        assert_eq!(ardia.default_profiles().len(), ardia.profiles.len());
         assert_eq!(browser.detail(), "2 profiles");
     }
 

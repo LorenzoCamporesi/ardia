@@ -24,9 +24,10 @@ jobs:
       github.repository == 'LorenzoCamporesi/ardia' &&
       (github.ref == 'refs/heads/alpha' ||
        (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
     env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
       CARGO_BUILD_JOBS: "2"
       CARGO_PROFILE_RELEASE_LTO: "false"
       CARGO_INCREMENTAL: "0"
@@ -38,6 +39,10 @@ jobs:
         run: |
           test "$(uname -m)" = arm64
           xcodebuild -version
+          case "$(xcrun --sdk macosx --show-sdk-version)" in
+            27.*) ;;
+            *) echo "Expected macOS 27 SDK" >&2; exit 1 ;;
+          esac
           scripts/ci/rustup.sh toolchain install --profile minimal
           scripts/ci/metal-toolchain.sh
       - name: Build with the matching Chromium engine

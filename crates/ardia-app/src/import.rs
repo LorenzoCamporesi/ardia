@@ -607,7 +607,7 @@ pub fn read_source(source: &ImportSource) -> Result<BookmarkNode, String> {
     }
 }
 
-pub const DATA_LABELS: [(&str, &str); 13] = [
+pub const DATA_LABELS: [(&str, &str); 14] = [
     ("bookmarks", "Bookmarks"),
     ("history", "History"),
     ("passwords", "Passwords"),
@@ -616,6 +616,7 @@ pub const DATA_LABELS: [(&str, &str); 13] = [
     ("cards", "Payment Cards"),
     ("tabs", "Tabs"),
     ("spaces", "Spaces"),
+    (ardia::SPACE_COLOR, "Space colors"),
     ("pinnedTabs", "Pinned Tabs"),
     ("favorites", "Favorites"),
     ("linkRules", "Air Traffic Control"),
@@ -623,11 +624,12 @@ pub const DATA_LABELS: [(&str, &str); 13] = [
     ("extensions", "Extensions"),
 ];
 
-pub const SUPPORTED_KINDS: [&str; 13] = [
+pub const SUPPORTED_KINDS: [&str; 14] = [
     "autofill",
     "tabs",
     "spaces",
     "pinnedTabs",
+    ardia::SPACE_COLOR,
     "favorites",
     "linkRules",
     "archive",

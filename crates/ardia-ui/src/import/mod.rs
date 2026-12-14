@@ -807,7 +807,7 @@ impl ImportWindowView {
     }
 }
 
-pub const KIND_ORDER: [&str; 12] = [
+pub const KIND_ORDER: [&str; 13] = [
     "bookmarks",
     "history",
     "passwords",
@@ -816,6 +816,7 @@ pub const KIND_ORDER: [&str; 12] = [
     "tabs",
     "spaces",
     "pinnedTabs",
+    "profileColor",
     "favorites",
     "linkRules",
     "archive",
@@ -1466,6 +1467,7 @@ pub fn kind_look(key: &str) -> (&'static str, Icon) {
         "autofill" => ("Addresses and cards", Icon::CreditCard),
         "tabs" => ("Tabs", Icon::Tabs),
         "spaces" => ("Spaces", Icon::Tabs),
+        "profileColor" => ("Space colors", Icon::Palette),
         "pinnedTabs" => ("Pinned tabs", Icon::Tabs),
         "favorites" => ("Favorites", Icon::Tabs),
         "linkRules" => ("Air Traffic Control", Icon::Globe),
@@ -1509,6 +1511,7 @@ pub fn summary(progress: &ImportProgress) -> Vec<String> {
         }),
         (cards > 0).then(|| plural(cards, "card")),
         counted("tabs", "tab"),
+        counted("profileColor", "Space color"),
         counted("linkRules", "Air Traffic Control rule"),
         counted("archive", "archived tab"),
     ]

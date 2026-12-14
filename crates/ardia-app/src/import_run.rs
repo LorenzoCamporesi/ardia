@@ -43,6 +43,7 @@ pub struct DiaOutcome {
 pub struct ReadProfile {
     pub name: String,
     pub color: Option<String>,
+    pub space_color: Option<ardia_theme::ProfileColor>,
     pub bookmarks: Option<Result<BookmarkNode, String>>,
     pub history: Option<Result<Vec<HistoryEntry>, String>>,
     pub passwords: Option<Result<Vec<Credential>, String>>,
@@ -2322,6 +2323,25 @@ impl AppCoordinator {
                 }
                 continue;
             };
+            if let Some(color) = profile.space_color {
+                let tally = tallies
+                    .entry(crate::import::ardia::SPACE_COLOR)
+                    .or_default();
+                if self
+                    .dispatch_quietly(ardia_state::Action::UpdateProfile {
+                        profile: destination.clone(),
+                        patch: ardia_state::ProfilePatch {
+                            color: Some(color),
+                            ..ardia_state::ProfilePatch::default()
+                        },
+                    })
+                    .is_some()
+                {
+                    tally.done += 1;
+                } else {
+                    tally.problems.push("Couldn't apply the Space color".into());
+                }
+            }
             if members.len() <= data_partition {
                 members.resize(data_partition + 1, Vec::new());
             }
@@ -2989,6 +3009,31 @@ mod tests {
                 .collect())),
             ..ReadProfile::default()
         }]
+    }
+
+    #[test]
+    fn ardia_space_color_applies_to_the_selected_destination() {
+        let app = coordinator(|_| {});
+        let target = app.store().snapshot().last_active_profile();
+        let kind = crate::import::ardia::SPACE_COLOR;
+        apply(
+            &app,
+            ImportPlan {
+                source_id: crate::import::ardia::SOURCE_ID.into(),
+                target: Some(target.clone()),
+                kinds: vec![kind.into()],
+                ..ImportPlan::default()
+            },
+            vec![ReadProfile {
+                space_color: Some(ardia_theme::ProfileColor::Green),
+                ..ReadProfile::default()
+            }],
+        );
+        let state = app.store().snapshot();
+        let destination = state.profile(target.as_str()).unwrap();
+        assert_eq!(destination.color.preset(), ardia_theme::ProfileColor::Green);
+        assert!(destination.theme.is_none());
+        assert_eq!(app.import_progress().unwrap().stage(kind).unwrap().done, 1);
     }
 
     #[test]

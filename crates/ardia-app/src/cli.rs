@@ -593,10 +593,12 @@ pub fn parse(
             },
         }
     }
+    let layout_test =
+        main_bundle_id().as_deref() == Some("io.github.lorenzocamporesi.orlo.layout-test");
     let env_data_dir = env(DATA_DIR_ENV)
         .filter(|dir| !dir.is_empty())
         .map(PathBuf::from);
-    let data_dir_from_env = data_dir.is_none() && env_data_dir.is_some();
+    let data_dir_from_env = layout_test || (data_dir.is_none() && env_data_dir.is_some());
     let named = data_dir.or(env_data_dir);
     let home = env("HOME")
         .or_else(|| {
@@ -606,9 +608,21 @@ pub fn parse(
         })
         .map(PathBuf::from);
     let installed = default_data_dir(home.as_deref(), env);
-    let scratch = named
-        .as_deref()
-        .is_some_and(|named| !same_folder(named, &installed));
+    if layout_test
+        && (named_engine.is_some()
+            || named
+                .as_deref()
+                .is_some_and(|path| !same_folder(path, &installed)))
+    {
+        return exit(
+            2,
+            "Orlo Layout Test must use its isolated test profile".to_owned(),
+        );
+    }
+    let scratch = layout_test
+        || named
+            .as_deref()
+            .is_some_and(|named| !same_folder(named, &installed));
     let data_dir = named.unwrap_or(installed);
     let kept_engine_dir = kept_engine_dir_for(
         EngineFolderChoice {

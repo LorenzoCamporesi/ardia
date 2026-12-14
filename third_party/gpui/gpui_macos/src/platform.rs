@@ -906,6 +906,9 @@ impl Platform for MacPlatform {
 
     fn set_window_appearance(&self, appearance: Option<WindowAppearance>) {
         use crate::window::layout_writes;
+        if Self::os_version().major >= 26 && self.0.lock().attached {
+            return;
+        }
         if layout_writes::in_layout_or_display_callback() {
             if PENDING_APP_APPEARANCE.replace(Some(appearance)).is_none() {
                 self.foreground_executor()

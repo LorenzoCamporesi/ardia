@@ -45,6 +45,19 @@ fn check_app_appearance_in_hosted_layout() {
         let content: *mut AnyObject = msg_send![&*host, contentView];
         let _: () = msg_send![content, addSubview: &*probe];
     }
+    let native_version = objc2_foundation::NSProcessInfo::processInfo().operatingSystemVersion();
+    if native_version.majorVersion >= 26 {
+        check_attached_theme_keeps_system_appearance(
+            &platform,
+            app,
+            original.as_deref(),
+            &host,
+            &probe,
+        );
+        drop(window);
+        let _: () = unsafe { msg_send![&*host, close] };
+        return;
+    }
     platform.set_window_appearance(Some(WindowAppearance::Dark));
 
     let during = Rc::new(Cell::new(None));
@@ -88,6 +101,50 @@ fn check_app_appearance_in_hosted_layout() {
         let _: () = msg_send![&*host, close];
         let _: () = msg_send![app, setAppearance: original.as_deref()];
     }
+}
+
+fn check_attached_theme_keeps_system_appearance(
+    platform: &Rc<dyn Platform>,
+    app: *mut AnyObject,
+    original: Option<&AnyObject>,
+    host: &AnyObject,
+    probe: &AnyObject,
+) {
+    use gpui::WindowAppearance;
+
+    let expected = original.map(ptr::from_ref);
+    let native_appearance = || {
+        let current: Option<Retained<AnyObject>> = unsafe { msg_send![app, appearance] };
+        current.as_deref().map(ptr::from_ref)
+    };
+    platform.set_window_appearance(None);
+    platform.set_window_appearance(Some(WindowAppearance::Light));
+    assert_eq!(native_appearance(), expected);
+
+    let observed = Rc::new(Cell::new(false));
+    ON_LAYOUT.set(Some(Box::new({
+        let platform = platform.clone();
+        let observed = observed.clone();
+        move || {
+            platform.set_window_appearance(Some(WindowAppearance::Dark));
+            observed.set(true);
+        }
+    })));
+    unsafe {
+        let _: () = msg_send![probe, setNeedsLayout: Bool::YES];
+        let _: () = msg_send![host, layoutIfNeeded];
+    }
+    assert!(observed.get());
+    let settled = Rc::new(Cell::new(false));
+    platform
+        .foreground_executor()
+        .spawn({
+            let settled = settled.clone();
+            async move { settled.set(true) }
+        })
+        .detach();
+    assert!(run_main_queue_until(|| settled.get()));
+    assert_eq!(native_appearance(), expected);
 }
 
 fn check_host_resize() {

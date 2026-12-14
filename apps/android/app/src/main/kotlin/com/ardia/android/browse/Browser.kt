@@ -60,6 +60,8 @@ class Browser(
     val pictures: TabPictures,
     private val scope: CoroutineScope,
 ) {
+    internal val addressBar = AddressBarPreference(context)
+
     private val surfaceState = MutableStateFlow(Surface.Start)
     val surface: StateFlow<Surface> = surfaceState.asStateFlow()
 

@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ardia.android.BuildConfig
 import com.ardia.android.R
+import com.ardia.android.browse.AddressBarPosition
 import com.ardia.android.browse.Browser
 import com.ardia.android.filtering.AndroidBlocking
 import com.ardia.android.filtering.BlockingOverview
@@ -278,6 +279,7 @@ private fun ContentBlockingGroups(blocking: AndroidBlocking) {
 internal fun SiteSettingsPane(browser: Browser) {
     val swipe = settingText(browser, SettingKey.SWIPE_NAVIGATION, "screenEdges")
     val collapses = settingFlag(browser, SettingKey.COLLAPSE_BOTTOM_BAR, true)
+    val addressBar by browser.addressBar.position.collectAsState()
     ContentBlockingGroups(browser.blocking)
     SettingsGroup(header = "Browsing") {
         SettingsPickerRow(
@@ -290,6 +292,8 @@ internal fun SiteSettingsPane(browser: Browser) {
         SettingsToggleRow(
             "Collapse Bottom Bar",
             collapses,
+            enabled = addressBar == AddressBarPosition.Bottom,
+            detail = if (addressBar == AddressBarPosition.Top) "Available when the address bar is at the bottom." else null,
             leading = { SymbolTile(ArdiaSymbols.platterFilledBottomAndArrowDownIphone, SettingsTint.bottomBar) },
         ) { browser.store.setFlag(SettingKey.COLLAPSE_BOTTOM_BAR, it) }
     }
@@ -357,6 +361,15 @@ private fun readinessNote(name: String, readiness: ModelReadiness?): String? = w
 
 @Composable
 internal fun AppearancePane(browser: Browser) {
+    val addressBar by browser.addressBar.position.collectAsState()
+    SettingsGroup(header = "Toolbar") {
+        SettingsPickerRow(
+            "Address Bar Position",
+            listOf(AddressBarPosition.Top to "Top", AddressBarPosition.Bottom to "Bottom"),
+            addressBar,
+        ) { browser.addressBar.set(it) }
+    }
+
     val values by browser.store.settingValues.collectAsState()
     val choice = ThemeChoice(
         color = (values[SettingKey.COLOR] as? SettingValue.Text)?.v1,

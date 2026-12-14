@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.ardia.android.browse.AddressBarPosition
 import com.ardia.android.browse.Browser
 import com.ardia.android.reading.PinchPageHost
 import com.ardia.android.theme.MaterialType
@@ -59,9 +60,13 @@ fun PageLayer(browser: Browser, page: Page?) {
     val state = page?.state?.collectAsState()?.value ?: PageState()
     val fullscreen = page?.fullscreen?.collectAsState()?.value
     val tone = state.themeColor ?: state.backgroundColor
+    val position by browser.addressBar.position.collectAsState()
     Box(Modifier.fillMaxSize().background(scheme.surface)) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(tone?.let { Color(it) } ?: scheme.surface))
+            if (position == AddressBarPosition.Top && fullscreen == null) {
+                Box(Modifier.fillMaxWidth().height(Bar.height + Bar.inset * 2))
+            }
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 val settings by browser.store.settingValues.collectAsState()
                 val swipe = swipeModeOf((settings[SettingKey.SWIPE_NAVIGATION] as? SettingValue.Text)?.v1)
@@ -136,6 +141,7 @@ fun BrowsingBar(browser: Browser, page: Page?) {
     val snapshot by browser.snapshot.collectAsState()
     val settings by browser.store.settingValues.collectAsState()
     val finding by browser.finding.collectAsState()
+    val position by browser.addressBar.position.collectAsState()
     val state = page?.state?.collectAsState()?.value ?: PageState(url = tab.url, title = tab.title)
     val fullscreen = page?.fullscreen?.collectAsState()?.value
     if (fullscreen != null) return
@@ -144,10 +150,10 @@ fun BrowsingBar(browser: Browser, page: Page?) {
     val collapses = (settings[SettingKey.COLLAPSE_BOTTOM_BAR] as? SettingValue.Bool)?.v1 ?: true
     val scrolled = page?.scrollRevision?.collectAsState()?.value ?: 0L
     var expandedAt by remember(tab.id) { mutableStateOf(-1L) }
-    val collapsed = collapses && !finding && state.scrollDirection == ScrollDirection.Down && !state.isScrolledToTop && expandedAt != scrolled
+    val collapsed = position == AddressBarPosition.Bottom && collapses && !finding && state.scrollDirection == ScrollDirection.Down && !state.isScrolledToTop && expandedAt != scrolled
     val recent = line.filter { it.id != tab.id }.sortedByDescending { it.lastActiveMs }.take(5).map { it.id to it.title.ifBlank { shownHost(it.url) } }
     Box(Modifier.fillMaxSize()) {
-        BarPlace {
+        BarPlace(position) {
             if (finding && page != null) {
                 FindBar(page, onClose = browser::endFind)
             } else {
@@ -167,7 +173,8 @@ fun BrowsingBar(browser: Browser, page: Page?) {
                             onBack = { page?.goBack() },
                             onForward = { page?.goForward() },
                             onStep = browser::step,
-                            onSwipeUp = browser::showDeck,
+                            onSwipeToTabs = browser::showDeck,
+                            swipeDownToTabs = position == AddressBarPosition.Top,
                             modifier = modifier,
                         )
                     },

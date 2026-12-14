@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -64,6 +65,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.ardia.android.browse.AddressBarPosition
 import com.ardia.design.ArdiaSymbols
 import com.ardia.android.theme.MaterialType
 import kotlinx.coroutines.launch
@@ -77,15 +79,17 @@ val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 fun tabCountLabel(count: Int): String = if (count > 99) "99+" else count.toString()
 
 @Composable
-fun BoxScope.BarPlace(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+internal fun BoxScope.BarPlace(position: AddressBarPosition, content: @Composable BoxScope.() -> Unit) {
+    val top = position == AddressBarPosition.Top
+    val anchor = if (top) Alignment.TopCenter else Alignment.BottomCenter
     Box(
-        modifier = modifier
-            .align(Alignment.BottomCenter)
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = Bar.edge, end = Bar.edge, bottom = Bar.inset)
+        modifier = Modifier
+            .align(anchor)
+            .windowInsetsPadding(if (top) WindowInsets.statusBars else WindowInsets.navigationBars)
+            .padding(start = Bar.edge, end = Bar.edge, top = if (top) Bar.inset else 0.dp, bottom = if (top) 0.dp else Bar.inset)
             .widthIn(max = 640.dp)
             .fillMaxWidth(),
-        contentAlignment = Alignment.BottomCenter,
+        contentAlignment = anchor,
         content = content,
     )
 }
@@ -141,7 +145,8 @@ fun PageBar(
     onBack: () -> Unit,
     onForward: () -> Unit,
     onStep: (Int) -> Unit,
-    onSwipeUp: () -> Unit,
+    onSwipeToTabs: () -> Unit,
+    swipeDownToTabs: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -153,12 +158,12 @@ fun PageBar(
     val swipeAt = with(density) { 72.dp.toPx() }
     val upAt = with(density) { 36.dp.toPx() }
     BarSurface(
-        modifier = modifier.pointerInput(Unit) {
+        modifier = modifier.pointerInput(swipeDownToTabs) {
             var travelled = 0f
             detectVerticalDragGestures(
                 onDragStart = { travelled = 0f },
                 onVerticalDrag = { _, amount -> travelled += amount },
-                onDragEnd = { if (travelled < -upAt) onSwipeUp() },
+                onDragEnd = { if ((if (swipeDownToTabs) travelled else -travelled) > upAt) onSwipeToTabs() },
             )
         },
     ) {
@@ -362,6 +367,7 @@ fun DeckBar(
     onIncognito: () -> Unit,
     onCloseIncognito: () -> Unit,
     onNewTab: () -> Unit,
+    onNewRegularTab: () -> Unit,
     onNewIncognitoTab: () -> Unit,
     onReopen: () -> Unit,
     onCloseAll: () -> Unit,
@@ -438,7 +444,7 @@ fun DeckBar(
             }
             DropdownMenu(expanded = plusMenu, onDismissRequest = { plusMenu = false }, shape = RoundedCornerShape(16.dp)) {
                 if (incognito) {
-                    DropdownMenuItem(text = { Text("New Tab") }, leadingIcon = { Symbol(ArdiaSymbols.plus) }, onClick = { plusMenu = false; onNewTab() })
+                    DropdownMenuItem(text = { Text("New Tab") }, leadingIcon = { Symbol(ArdiaSymbols.plus) }, onClick = { plusMenu = false; onNewRegularTab() })
                 } else {
                     DropdownMenuItem(text = { Text("New Incognito Tab") }, leadingIcon = { Symbol(ArdiaSymbols.eyes) }, onClick = { plusMenu = false; onNewIncognitoTab() })
                 }

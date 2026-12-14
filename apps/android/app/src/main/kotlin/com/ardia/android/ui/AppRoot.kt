@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -109,6 +110,7 @@ private fun BrowserRoot(browser: Browser, chooseFiles: (PageRequest) -> Unit) {
     val search by browser.search.collectAsState()
     val library by browser.library.collectAsState()
     val archive by browser.archiveOpen.collectAsState()
+    val savedLinks by browser.savedLinksRoute.collectAsState()
     val settingsOpen by browser.settingsOpen.collectAsState()
     val pageMenu by browser.pageMenuOpen.collectAsState()
     val linkMenu by browser.linkMenu.collectAsState()
@@ -130,7 +132,7 @@ private fun BrowserRoot(browser: Browser, chooseFiles: (PageRequest) -> Unit) {
     ArdiaRustTheme(choice, incognito = privateContext) {
         val scheme = MaterialTheme.colorScheme
         val dark = LocalAppDark.current
-        val covered = settingsOpen || library != null || archive || !onboarded
+        val covered = settingsOpen || library != null || savedLinks != null || archive || !onboarded
         val under = when {
             covered -> null
             surface == Surface.Browsing -> pageTone?.let { Color(it) } ?: scheme.surface
@@ -168,6 +170,13 @@ private fun BrowserRoot(browser: Browser, chooseFiles: (PageRequest) -> Unit) {
         Box(Modifier.fillMaxSize()) {
             Overlay(visible = archive) { ArchiveScreen(browser) }
             Overlay(visible = library != null) { library?.let { LibraryScreen(browser, it) } }
+            Overlay(visible = savedLinks != null && onboarded) {
+                savedLinks?.let { route ->
+                    key(route.draftId) {
+                        SavedLinksScreen(browser.savedLinks, browser::openSavedLink, browser::closeSavedLinks, route.draftUrl, route.draftTitle)
+                    }
+                }
+            }
             AnimatedVisibility(visible = settingsOpen, enter = fadeIn(tween(150)), exit = fadeOut(tween(150))) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)).windowInsetsPadding(WindowInsets.statusBars)) {
                     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp))) {

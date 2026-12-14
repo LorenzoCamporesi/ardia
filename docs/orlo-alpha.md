@@ -25,3 +25,11 @@ On macOS, the Orlo bundle skips Ardia's usage telemetry, in-app report upload, a
 
 - Apple Silicon with matching Xcode and the Rust toolchain from `rust-toolchain.toml`: run `bash scripts/build-orlo-macos.sh /path/to/empty/output`. It must find the matching published engine; it does not silently substitute another engine.
 - Android with JDK 17, Android SDK 37.0, NDK pinned in `packages/mobile-core/android/core.properties` and the Rust target `aarch64-linux-android`: from `apps/android`, run `./gradlew -Pardia.core.abis=arm64-v8a :app:assembleDebug`. Verify with `apksigner` and run `scripts/verify-orlo-android-brand.sh` from the repository root with the path to `aapt2` and the APK. CI debug signatures and local debug signatures may differ; do not uninstall a copy with user data just to replace its signature.
+
+## Android tabs and Saved Links
+
+The tab switcher shows a two-column preview grid. A tab group is a folder for open tabs; dissolving a group does not close its tabs. A section is a separate, local filter for regular tabs. The All tabs view still shows open tabs from every section. Private tabs stay outside both kinds of organization.
+
+Open Saved Links from the tab switcher or page menu. Save a regular page from its page menu, add a URL manually, or choose **Save to Orlo** in Android's share sheet and confirm the draft. The local suggestions use the supplied title, URL and domain, not a network request or an LLM. They can be edited. The collection is separate from the existing bookmarks and does not save private tabs.
+
+Sections, tab groups and Saved Links are stored only on this Android device in this preview. They are not synced to desktop and are not an end-to-end encrypted vault or an EnvAI Teams data source yet.

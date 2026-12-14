@@ -10,33 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class DeckGeometryTest {
-    @Test
-    fun focusedCardIsCenteredAndLeavesAnEqualPeekOnBothSides() {
-        val phone = DeckGeometry.of(width = 360f, height = 600f)
-        assertEquals(360f, phone.sideInset * 2 + phone.cardWidth, 0.01f)
-        assertTrue(phone.sideInset > 12f)
-        assertTrue(phone.cardWidth > 200f)
-        assertTrue(phone.cardHeight + 48f <= 600f)
-    }
-
-    @Test
-    fun carouselFitsLandscapeAndShortMultitaskingWindows() {
-        val landscape = DeckGeometry.of(width = 960f, height = 220f)
-        assertEquals(400f, landscape.cardWidth, 0.01f)
-        assertEquals(280f, landscape.sideInset, 0.01f)
-        assertTrue(landscape.cardHeight + 48f <= 220f)
-        assertEquals(0f, DeckGeometry.of(width = 250f, height = 60f).cardHeight, 0.01f)
-    }
-
-    @Test
-    fun carouselStartsOnTheActiveTabOrTheLastTabInTheCurrentGroup() {
-        assertEquals(1, deckStartPage(listOf("a", "active", "c"), "active"))
-        assertEquals(2, deckStartPage(listOf("a", "b", "c"), "private"))
-        assertEquals(0, deckStartPage(listOf("private"), "regular"))
-        assertEquals(0, deckStartPage(emptyList(), null))
-    }
-
+class AndroidAppearanceTest {
     @Test
     fun unknownOrAbsentAddressBarPositionPreservesTheExistingBottomLayout() {
         assertEquals(AddressBarPosition.Bottom, AddressBarPosition.read(null))

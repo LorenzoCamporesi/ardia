@@ -56,6 +56,8 @@ data class SearchSession(
 
 enum class LibrarySection { History, Bookmarks, Downloads }
 
+internal data class SavedLinksRoute(val draftUrl: String? = null, val draftTitle: String = "", val draftId: Long = 0)
+
 data class LinkMenu(val tabId: String, val target: PressTarget)
 
 class Browser(
@@ -67,9 +69,12 @@ class Browser(
     private val scope: CoroutineScope,
 ) {
     internal val addressBar = AddressBarPreference(context)
-    internal val tabFolders = TabFolders.local(context) { id ->
+    internal val tabFolders = TabFolders.local(context, ::isRegularTab)
+    internal val tabSections = TabSections(context, ::isRegularTab)
+    internal val savedLinks = SavedLinksStore(context)
+
+    private fun isRegularTab(id: String): Boolean =
         store.snapshot.value.open.any { it.id == id && !it.isPrivate }
-    }
 
     private val surfaceState = MutableStateFlow(Surface.Start)
     val surface: StateFlow<Surface> = surfaceState.asStateFlow()
@@ -82,6 +87,10 @@ class Browser(
 
     private val libraryState = MutableStateFlow<LibrarySection?>(null)
     val library: StateFlow<LibrarySection?> = libraryState.asStateFlow()
+
+    private var savedLinksDraftId = 0L
+    private val savedLinksState = MutableStateFlow<SavedLinksRoute?>(null)
+    internal val savedLinksRoute = savedLinksState.asStateFlow()
 
     private val archiveState = MutableStateFlow(false)
     val archiveOpen: StateFlow<Boolean> = archiveState.asStateFlow()
@@ -399,6 +408,9 @@ class Browser(
         )
         val change = store.apply(TabAction.Open(request)) ?: return null
         val opened = change.opened ?: return null
+        if (!opened.isPrivate) {
+            tabSections.assign(opened.id, tabSections.state.value.selectedId)
+        }
         NativeTelemetry.countPublic(Counted.TabsOpened, isPrivate)
         val kind = if (origin == TabOrigin.LINK) VisitKind.Link else VisitKind.Typed
         val page = engine.open(opened.id, PageSetup.fresh(url, kind, isPrivate = isPrivate))
@@ -418,6 +430,7 @@ class Browser(
         store.apply(TabAction.Close(id))
         if (tab?.isPrivate == false && this.tab(id) == null) {
             tabFolders.removeClosedTabs(listOf(id))
+            tabSections.removeClosedTabs(listOf(id))
         }
         forgetPage(id)
         pictures.forget(id)
@@ -437,7 +450,9 @@ class Browser(
             reading.privateBrowsingEnded()
             incognitoState.value = false
         } else {
-            tabFolders.removeClosedTabs(ids.filter { tab(it) == null })
+            val closed = ids.filter { tab(it) == null }
+            tabFolders.removeClosedTabs(closed)
+            tabSections.removeClosedTabs(closed)
         }
     }
 
@@ -519,6 +534,10 @@ class Browser(
             settingsState.value = false
             return true
         }
+        if (savedLinksState.value != null) {
+            closeSavedLinks()
+            return true
+        }
         if (libraryState.value != null) {
             libraryState.value = null
             return true
@@ -576,6 +595,41 @@ class Browser(
 
     fun dismissLinkMenu() {
         linkMenuState.value = null
+    }
+
+    private fun allowsSavedLinks(): Boolean =
+        !incognitoState.value &&
+            (surfaceState.value != Surface.Browsing || store.snapshot.value.selected()?.isPrivate != true)
+
+    fun openSavedLinks() = showSavedLinks(SavedLinksRoute())
+
+    fun openSharedLinkDraft(url: String, title: String) = showSavedLinks(SavedLinksRoute(url, title, ++savedLinksDraftId))
+
+    private fun showSavedLinks(route: SavedLinksRoute) {
+        if (!allowsSavedLinks()) {
+            notice("Leave Incognito to use Saved Links.")
+            return
+        }
+        closeTransient()
+        closeLibrary()
+        closeArchive()
+        closeSettings()
+        cancelSearch()
+        savedLinksState.value = route
+    }
+
+    fun closeSavedLinks() {
+        savedLinksState.value = null
+    }
+
+    fun savePageLink(tabId: String, url: String, title: String): Boolean {
+        if (!allowsSavedLinks() || store.snapshot.value.selectedId != tabId || !isRegularTab(tabId)) return false
+        return savedLinks.save(url, title) != null
+    }
+
+    fun openSavedLink(url: String) {
+        if (!allowsSavedLinks()) return
+        if (openTab(url, TabOrigin.LINK, isPrivate = false) != null) closeSavedLinks()
     }
 
     fun openLibrary(section: LibrarySection) {

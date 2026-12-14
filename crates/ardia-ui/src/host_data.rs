@@ -641,7 +641,7 @@ impl ImportBrowser {
     }
 
     pub fn default_profiles(&self) -> Vec<String> {
-        if self.asks_app_for_tabs {
+        if self.id == "ardia" || self.asks_app_for_tabs {
             return self.profiles.iter().map(|p| p.id.clone()).collect();
         }
         let defaults: Vec<String> = self

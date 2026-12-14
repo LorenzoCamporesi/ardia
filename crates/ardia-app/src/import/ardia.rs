@@ -1,14 +1,17 @@
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use ardia_state::DataDir;
+use ardia_state::groups::{GroupColor, Groups, group_index};
 use ardia_state::ids::ProfileId;
+use ardia_state::model::TabPin;
 use ardia_state::persistence::session::{SessionData, read_import_session};
 use ardia_ui::host_data::{ImportBrowser, ImportBrowserProfile, ImportPlan};
 
 use super::{Places, Platform, chromium_has, inside_root};
-use crate::import_readers::{ImportedTab, is_web_url};
-use crate::import_run::ReadProfile;
+use crate::import_readers::{ImportedTab, PinNode, SpaceSuggestion, is_web_url};
+use crate::import_run::{IncomingTab, ReadProfile};
 
 pub const SOURCE_ID: &str = "ardia";
 pub const RELEASE_BUNDLE_ID: &str = "com.ardia.browser";
@@ -55,34 +58,274 @@ fn profile_dir(root: &Path, engine: &str) -> Option<PathBuf> {
         .find(|path| path.is_dir())
 }
 
-fn tabs(session: &SessionData, profile: &ProfileId) -> Vec<ImportedTab> {
-    if profile.is_incognito() {
-        return Vec::new();
+#[derive(Default)]
+pub(crate) struct Sidebar {
+    pub space: SpaceSuggestion,
+    pub tiles: Vec<IncomingTab>,
+}
+
+#[derive(Clone, Copy)]
+struct Folder<'a> {
+    parent: Option<&'a str>,
+    title: &'a str,
+    icon: Option<&'a str>,
+    color: Option<GroupColor>,
+}
+
+enum Row<'a> {
+    Folder(&'a str),
+    Link(PinNode),
+}
+
+#[derive(Default)]
+struct Tree<'a> {
+    rows: HashMap<Option<&'a str>, Vec<Row<'a>>>,
+    seen: HashSet<&'a str>,
+}
+
+impl<'a> Tree<'a> {
+    fn insert(&mut self, folder: &'a str, folders: &HashMap<&'a str, Folder<'a>>, link: PinNode) {
+        let mut path = vec![folder];
+        while let Some(parent) = folders[path[path.len() - 1]].parent {
+            if path.len() == 64 || path.contains(&parent) || !folders.contains_key(parent) {
+                break;
+            }
+            path.push(parent);
+        }
+        let mut parent = None;
+        for id in path.into_iter().rev() {
+            if self.seen.insert(id) {
+                self.rows.entry(parent).or_default().push(Row::Folder(id));
+            }
+            parent = Some(id);
+        }
+        self.rows.entry(parent).or_default().push(Row::Link(link));
     }
-    session
+
+    fn take(
+        &mut self,
+        parent: Option<&'a str>,
+        folders: &HashMap<&'a str, Folder<'a>>,
+        depth: usize,
+    ) -> Vec<PinNode> {
+        if depth > 64 {
+            return Vec::new();
+        }
+        self.rows
+            .remove(&parent)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|row| match row {
+                Row::Link(link) => link,
+                Row::Folder(id) => {
+                    let folder = folders[id];
+                    PinNode {
+                        title: folder.title.into(),
+                        icon: folder.icon.map(str::to_owned),
+                        color: folder.color.map(|color| color.key().to_owned()),
+                        children: self.take(Some(id), folders, depth + 1),
+                        ..PinNode::default()
+                    }
+                }
+            })
+            .collect()
+    }
+}
+
+fn leaf(url: &str, title: &str, custom_title: Option<&str>) -> PinNode {
+    PinNode {
+        title: custom_title.unwrap_or(title).into(),
+        page_title: custom_title.map(|_| title.to_owned()),
+        url: Some(url.to_owned()),
+        ..PinNode::default()
+    }
+}
+
+fn saved_url<'a>(url: &'a str, home: Option<&'a str>) -> Option<&'a str> {
+    home.filter(|u| is_web_url(u))
+        .or_else(|| is_web_url(url).then_some(url))
+}
+
+fn sidebar(session: &SessionData, profile: &ProfileId) -> Sidebar {
+    let mut result = Sidebar::default();
+    let mut tile_ids = HashMap::new();
+    let mut tile = |url: String, title: String, custom_title: Option<String>, pin: &TabPin| {
+        let mut pin = pin.clone();
+        if let TabPin::Tile {
+            folder: Some(folder),
+        } = &mut pin
+        {
+            folder.id = tile_ids
+                .entry(folder.id.clone())
+                .or_insert_with(|| uuid::Uuid::new_v4().to_string())
+                .clone();
+        }
+        result.tiles.push(IncomingTab {
+            url,
+            title,
+            custom_title,
+            pin: Some(pin),
+            split_id: None,
+        });
+    };
+    let groups: Groups = session
+        .groups
+        .iter()
+        .filter(|(_, group)| &group.profile_id == profile)
+        .map(|(id, group)| (id.clone(), std::sync::Arc::new(group.clone())))
+        .collect();
+    let index = group_index(&groups);
+    let mut live_pins = Tree::default();
+    let mut open_groups = Tree::default();
+    let folders: HashMap<_, _> = groups
+        .values()
+        .map(|group| {
+            (
+                group.id.as_str(),
+                Folder {
+                    parent: group.parent_id.as_ref().and_then(|id| {
+                        groups
+                            .get(id)
+                            .filter(|parent| parent.window_id == group.window_id)
+                            .map(|p| p.id.as_str())
+                    }),
+                    title: &group.name,
+                    icon: group.icon.as_deref(),
+                    color: group.color,
+                },
+            )
+        })
+        .collect();
+
+    for (window_index, window) in session
         .window_order
         .iter()
         .filter_map(|id| session.windows.get(id))
         .enumerate()
-        .flat_map(|(window_index, window)| {
-            window.tab_ids.iter().filter_map(move |id| {
-                let tab = session.tabs.get(id)?;
-                (&tab.profile_id == profile
-                    && tab.window_id == window.id
-                    && !tab.is_incognito()
-                    && is_web_url(&tab.url))
-                .then(|| ImportedTab {
-                    url: tab.url.clone(),
+    {
+        for id in &window.tab_ids {
+            let Some(tab) = session.tabs.get(id).filter(|tab| {
+                &tab.profile_id == profile && tab.window_id == window.id && !tab.is_incognito()
+            }) else {
+                continue;
+            };
+            let pinned = tab.is_pinned() || index.pinned.contains(id);
+            let Some(url) = saved_url(
+                &tab.url,
+                pinned.then_some(tab.pinned_url.as_deref()).flatten(),
+            ) else {
+                continue;
+            };
+            if let Some(group) = index
+                .innermost
+                .get(id)
+                .and_then(|group| groups.get(group))
+                .filter(|group| group.window_id == window.id)
+            {
+                let tree = if pinned {
+                    &mut live_pins
+                } else {
+                    &mut open_groups
+                };
+                tree.insert(
+                    group.id.as_str(),
+                    &folders,
+                    leaf(url, &tab.title, tab.custom_title.as_deref()),
+                );
+            } else if let Some(pin @ TabPin::Tile { .. }) = &tab.pin {
+                tile(
+                    url.to_owned(),
+                    tab.title.clone(),
+                    tab.custom_title.clone(),
+                    pin,
+                );
+            } else if pinned {
+                live_pins.rows.entry(None).or_default().push(Row::Link(leaf(
+                    url,
+                    &tab.title,
+                    tab.custom_title.as_deref(),
+                )));
+            } else {
+                result.space.tabs.push(ImportedTab {
+                    url: url.into(),
                     title: tab.title.clone(),
-                    pinned: tab.is_pinned(),
                     custom_title: tab.custom_title.clone(),
                     window_index,
                     active: window.active_tab_ids.get(profile) == Some(id),
                     ..ImportedTab::default()
-                })
+                });
+            }
+        }
+    }
+    result.space.pinned = live_pins.take(None, &folders, 0);
+    result.space.open_groups = open_groups.take(None, &folders, 0);
+
+    if let Some(parked) = session.parked_pins.get(profile) {
+        let folders: HashMap<_, _> = parked
+            .groups
+            .iter()
+            .map(|group| {
+                (
+                    group.id.as_str(),
+                    Folder {
+                        parent: group.parent_id.as_deref(),
+                        title: &group.name,
+                        icon: group.icon.as_deref(),
+                        color: group.color,
+                    },
+                )
             })
+            .collect();
+        let mut saved = Tree::default();
+        for row in &parked.tabs {
+            let tab = &row.snapshot;
+            if &tab.profile_id != profile || tab.profile_id.is_incognito() {
+                continue;
+            }
+            let Some(url) = saved_url(&tab.url, tab.pinned_url.as_deref()) else {
+                continue;
+            };
+            if let Some(group) = row
+                .group_id
+                .as_deref()
+                .filter(|id| folders.contains_key(id))
+            {
+                saved.insert(
+                    group,
+                    &folders,
+                    leaf(url, &tab.title, tab.custom_title.as_deref()),
+                );
+            } else if let Some(pin @ TabPin::Tile { .. }) = &tab.pin {
+                tile(
+                    url.to_owned(),
+                    tab.title.clone(),
+                    tab.custom_title.clone(),
+                    pin,
+                );
+            } else {
+                saved.rows.entry(None).or_default().push(Row::Link(leaf(
+                    url,
+                    &tab.title,
+                    tab.custom_title.as_deref(),
+                )));
+            }
+        }
+        result.space.pinned.extend(saved.take(None, &folders, 0));
+    }
+    result
+}
+
+fn has_tabs(session: &SessionData, profile: &ProfileId) -> bool {
+    session.tabs.values().any(|tab| {
+        &tab.profile_id == profile
+            && !tab.is_incognito()
+            && saved_url(&tab.url, tab.pinned_url.as_deref()).is_some()
+    }) || session.parked_pins.get(profile).is_some_and(|parked| {
+        parked.tabs.iter().any(|row| {
+            let tab = &row.snapshot;
+            &tab.profile_id == profile && saved_url(&tab.url, tab.pinned_url.as_deref()).is_some()
         })
-        .collect()
+    })
 }
 
 fn space_color(profile: &ardia_state::profiles::Profile) -> Option<ardia_theme::ProfileColor> {
@@ -120,7 +363,7 @@ fn scan_root(root: &Path) -> Option<Source> {
             };
             let path = profile_dir(root, &profile.engine_profile());
             let mut kinds = path.as_deref().map(data_kinds).unwrap_or_default();
-            if !tabs(session, id).is_empty() {
+            if has_tabs(session, id) {
                 kinds.push("tabs".into());
             }
             if space_color(profile).is_some() {
@@ -216,12 +459,13 @@ fn read_from(
         });
         let history = (wants("history") && !cancel.load(Ordering::Acquire))
             .then(|| crate::import_readers::chromium_history::read_cancellable(path, cancel));
-        let tabs = (wants("tabs") && !cancel.load(Ordering::Acquire)).then(|| {
-            if !profile.id.is_empty()
-                && let Some(session) = &source.session
-            {
-                return Ok(tabs(session, &ProfileId::new(&profile.id)));
-            }
+        let want_tabs = wants("tabs") && !cancel.load(Ordering::Acquire);
+        let ardia_sidebar = source
+            .session
+            .as_ref()
+            .filter(|_| want_tabs && !profile.id.is_empty())
+            .map(|session| sidebar(session, &ProfileId::new(&profile.id)));
+        let tabs = (want_tabs && ardia_sidebar.is_none()).then(|| {
             crate::import_readers::chromium_sessions::load(path, None).map(|session| session.tabs)
         });
         let color = wants(SPACE_COLOR)
@@ -241,6 +485,7 @@ fn read_from(
             bookmarks,
             history,
             tabs,
+            ardia_sidebar,
             ..ReadProfile::default()
         });
     }
@@ -296,7 +541,7 @@ mod tests {
         let mut read = read_from(&plan, &places, &AtomicBool::new(false)).unwrap();
         let profile = read.pop().unwrap();
         assert_eq!(profile.bookmarks.unwrap().unwrap().link_count(), 1);
-        let tabs = profile.tabs.unwrap().unwrap();
+        let tabs = profile.ardia_sidebar.unwrap().space.tabs;
         assert_eq!(tabs.len(), 1);
         assert!(tabs[0].active);
         assert_eq!(tabs[0].url, "https://example.test/page?key=value#section");
@@ -311,6 +556,87 @@ mod tests {
         );
         plan.profiles[0].path = home.path().to_string_lossy().into_owned();
         assert!(read_from(&plan, &places, &AtomicBool::new(false)).is_err());
+    }
+
+    #[test]
+    fn stable_session_import_keeps_nested_folders_pin_homes_tiles_and_parked_profiles() {
+        let home = tempfile::tempdir().unwrap();
+        let places = Places::on(Platform::Mac, home.path());
+        let root = &roots(&places)[0];
+        std::fs::create_dir_all(root).unwrap();
+        let fixture = json!({
+            "version": 11,
+            "profiles": {
+                "default": {"id": "default", "name": "Personal"},
+                "work": {"id": "work", "name": "Work"}
+            },
+            "profileOrder": ["default", "work"],
+            "windows": [{"id": "main", "profileId": "default", "tabIds": ["nested", "open", "tile1", "tile2", "private"], "activeTabIds": {"default":"open"}}],
+            "windowOrder": ["main"],
+            "groups": [
+                {"id": "saved", "windowId": "main", "profileId": "default", "tabIds": ["nested", "private"], "name": "Research", "pinned": true, "color": "blue"},
+                {"id": "sub", "parentId": "saved", "windowId": "main", "profileId": "default", "tabIds": ["nested"], "name": "Sources", "pinned": true},
+                {"id": "open-group", "windowId": "main", "profileId": "default", "tabIds": ["open"], "name": "Reading"}
+            ],
+            "tabs": [
+                {"id": "nested", "windowId": "main", "profileId": "default", "url": "https://example.test/temporary", "pinnedUrl": "https://example.test/saved", "title": "Original", "customTitle": "Renamed"},
+                {"id": "open", "windowId": "main", "profileId": "default", "url": "https://example.test/open"},
+                {"id": "tile1", "windowId": "main", "profileId": "default", "url": "https://example.test/one", "pin": {"as":"tile","folder":{"id":"tiles","name":"Favorites"}}},
+                {"id": "tile2", "windowId": "main", "profileId": "default", "url": "https://example.test/two", "pin": {"as":"tile","folder":{"id":"tiles","name":"Favorites"}}},
+                {"id": "private", "windowId": "main", "profileId": "incognito:main@default", "url": "https://example.test/private"}
+            ],
+            "parkedPins": {"work": {
+                "groups": [{"id":"parked","name":"Offline folder"}],
+                "tabs": [{"id":"parked-tab","groupId":"parked","profileId":"work","url":"https://example.test/parked"}]
+            }}
+        }).to_string();
+        std::fs::write(root.join("session.json"), &fixture).unwrap();
+        let browser = detect(&places).unwrap();
+        assert_eq!(browser.profiles.len(), 2);
+        assert!(
+            browser
+                .profiles
+                .iter()
+                .all(|p| p.kinds.iter().any(|k| k == "tabs"))
+        );
+        let plan = ImportPlan {
+            profiles: browser.profiles,
+            kinds: vec!["tabs".into()],
+            ..ImportPlan::default()
+        };
+        let read = read_from(&plan, &places, &AtomicBool::new(false)).unwrap();
+        let personal = read[0].ardia_sidebar.as_ref().unwrap();
+        let work = read[1].ardia_sidebar.as_ref().unwrap();
+        assert_eq!(personal.space.pinned.len(), 1);
+        let root_folder = &personal.space.pinned[0];
+        assert_eq!(root_folder.title, "Research");
+        assert_eq!(root_folder.color.as_deref(), Some("blue"));
+        let nested = &root_folder.children[0];
+        assert_eq!(nested.title, "Sources");
+        assert_eq!(nested.children.len(), 1);
+        assert_eq!(nested.children[0].title, "Renamed");
+        assert_eq!(
+            nested.children[0].url.as_deref(),
+            Some("https://example.test/saved")
+        );
+        assert_eq!(personal.space.open_groups[0].title, "Reading");
+        assert_eq!(personal.space.open_groups[0].link_count(), 1);
+        assert!(personal.space.tabs.is_empty());
+        assert_eq!(personal.tiles.len(), 2);
+        let first = personal.tiles[0].pin.as_ref().unwrap().folder().unwrap();
+        let second = personal.tiles[1].pin.as_ref().unwrap().folder().unwrap();
+        assert_eq!(first, second);
+        assert_ne!(first.id, "tiles");
+        assert_eq!(first.name, "Favorites");
+        assert_eq!(work.space.pinned[0].title, "Offline folder");
+        assert_eq!(
+            work.space.pinned[0].children[0].url.as_deref(),
+            Some("https://example.test/parked")
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("session.json")).unwrap(),
+            fixture
+        );
     }
 
     #[test]

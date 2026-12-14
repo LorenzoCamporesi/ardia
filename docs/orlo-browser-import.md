@@ -8,7 +8,7 @@ found browsers when its profile scan finds importable data.
 
 | Source | Available route |
 | --- | --- |
-| Ardia | Local desktop profile: bookmarks, Chromium history, saved web tabs and Space colors when present. Preset colors are preserved; a custom theme's accent maps to the closest Orlo preset. The full theme is not copied. Source passwords, cookies, site sessions, extensions, and settings are not copied by this route. |
+| Ardia | Local desktop profile: bookmarks, Chromium history, open web tabs, pinned tabs, sidebar folders, and Space colors when present. Preset colors are preserved; a custom theme's accent maps to the closest Orlo preset. The full theme is not copied. Source passwords, cookies, site sessions, extensions, and settings are not copied by this route. |
 | Arc | Direct on macOS and Windows when its local desktop profile is available; its existing importer can read spaces and pinned tabs where supported. |
 | Chrome | Direct from a detected local desktop profile. |
 | Safari | Direct or from a Safari ZIP export on macOS. If you are switching operating systems, export bookmarks to HTML on your Mac and import the file on the destination. |

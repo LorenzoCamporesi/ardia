@@ -904,13 +904,14 @@ fn missing_notice(name: &str, p: &crate::look::Palette) -> gpui::AnyElement {
 
 pub fn kind_title(browser: &ImportBrowser, kind: &str) -> &'static str {
     let dia_tabs = browser.asks_app_for_tabs || browser.profiles.iter().any(|p| p.dia_sidebar);
-    match kind {
+    let title = match kind {
         "tabs" if browser.id == "ardia" => "Tabs, pins and folders",
         "tabs" if browser.by_spaces() => "Spaces and tabs",
         "tabs" if dia_tabs => "Open tabs",
         "favorites" if browser.sidebar == ImportSidebar::Zen => "Essentials",
         other => kind_look(other).0,
-    }
+    };
+    crate::i18n::t(title)
 }
 
 pub fn shown_kinds(browser: &ImportBrowser) -> Vec<&'static str> {
@@ -1526,7 +1527,15 @@ pub fn failures(progress: &ImportProgress) -> Vec<String> {
         .stages
         .iter()
         .filter(|stage| matches!(stage.state, StageState::Failed(_)))
-        .map(|stage| format!("{} import failed", kind_look(&stage.key).0))
+        .map(|stage| {
+            if stage.key == "profileColor"
+                && let StageState::Failed(problem) = &stage.state
+                && problem == "The destination already has a custom theme for this color. Its theme was kept."
+            {
+                return crate::i18n::tr(problem).to_owned();
+            }
+            format!("{} import failed", kind_look(&stage.key).0)
+        })
         .collect()
 }
 
@@ -1612,7 +1621,7 @@ fn category_row(stage: &ImportStage, p: &crate::look::Palette) -> gpui::AnyEleme
                 .flex_1()
                 .text_size(px(TypeSize::Body.points()))
                 .text_color(if pending { p.text_secondary } else { p.text })
-                .child(title),
+                .child(crate::i18n::t(title)),
         )
         .child(match &stage.state {
             StageState::Running => spinner(16., p.text_secondary).into_any_element(),

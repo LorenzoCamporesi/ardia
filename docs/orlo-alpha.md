@@ -79,3 +79,8 @@ On desktop, use **Settings → General → Language** to choose Italian or Frenc
 **System default** follows the supported system language; English is the
 fallback for strings without a translation. Changing this setting does not
 translate websites, tab names, or other user content.
+
+Android follows the device language by default. Android 13 and later also
+offer Orlo in the system’s **App languages** settings. The native iPhone
+source includes Italian and French localizations through iOS settings; it
+remains a separate target to build and validate in Xcode.

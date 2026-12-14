@@ -12,6 +12,7 @@ use crate::import_run::ReadProfile;
 
 pub const SOURCE_ID: &str = "ardia";
 pub const RELEASE_BUNDLE_ID: &str = "com.ardia.browser";
+pub const SPACE_COLOR: &str = "profileColor";
 
 struct Source {
     session: Option<SessionData>,
@@ -84,6 +85,13 @@ fn tabs(session: &SessionData, profile: &ProfileId) -> Vec<ImportedTab> {
         .collect()
 }
 
+fn space_color(profile: &ardia_state::profiles::Profile) -> Option<ardia_theme::ProfileColor> {
+    profile.theme.as_ref().map_or_else(
+        || ardia_theme::ProfileColor::from_key(profile.color.key()),
+        |theme| Some(ardia_theme::profile_theme::nearest_preset(theme.accent())),
+    )
+}
+
 fn data_kinds(path: &Path) -> Vec<String> {
     ["bookmarks", "history"]
         .into_iter()
@@ -114,6 +122,9 @@ fn scan_root(root: &Path) -> Option<Source> {
             let mut kinds = path.as_deref().map(data_kinds).unwrap_or_default();
             if !tabs(session, id).is_empty() {
                 kinds.push("tabs".into());
+            }
+            if space_color(profile).is_some() {
+                kinds.push(SPACE_COLOR.into());
             }
             if !kinds.is_empty() {
                 profiles.push(ImportBrowserProfile {
@@ -157,7 +168,7 @@ fn source(places: &Places) -> Option<Source> {
 
 pub fn detect(places: &Places) -> Option<ImportBrowser> {
     let Source { profiles, .. } = source(places)?;
-    let kinds = ["bookmarks", "history", "tabs"]
+    let kinds = ["bookmarks", "history", "tabs", SPACE_COLOR]
         .into_iter()
         .filter(|kind| profiles.iter().any(|p| p.kinds.iter().any(|k| k == kind)))
         .map(str::to_owned)
@@ -213,7 +224,18 @@ fn read_from(
             }
             crate::import_readers::chromium_sessions::load(path, None).map(|session| session.tabs)
         });
+        let color = wants(SPACE_COLOR)
+            .then(|| {
+                source
+                    .session
+                    .as_ref()?
+                    .profiles
+                    .get(&ProfileId::new(&profile.id))
+            })
+            .flatten()
+            .and_then(|profile| space_color(profile));
         out.push(ReadProfile {
+            space_color: color,
             name: profile.name.clone(),
             default_profile: profile.is_default,
             bookmarks,
@@ -240,7 +262,7 @@ mod tests {
         std::fs::write(engine.join("Bookmarks"), br#"{"roots":{"bookmark_bar":{"name":"Bookmarks Bar","type":"folder","children":[{"name":"Sample","type":"url","url":"https://example.test/bookmark"}]}}}"#).unwrap();
         let fixture = json!({
             "version": ardia_state::persistence::migrations::WRITTEN_SESSION_VERSION,
-            "profiles": { "default": { "id": "default", "name": "Personal" } },
+            "profiles": { "default": { "id": "default", "name": "Personal", "color": "green" } },
             "profileOrder": ["default"],
             "windows": [{
                 "id": "main", "profileId": "default",
@@ -261,12 +283,12 @@ mod tests {
         std::fs::write(root.join("session.json"), &fixture).unwrap();
         std::fs::write(engine.join("Login Data"), "not copied").unwrap();
         let browser = detect(&places).unwrap();
-        assert_eq!(browser.kinds, ["bookmarks", "tabs"]);
+        assert_eq!(browser.kinds, ["bookmarks", "tabs", SPACE_COLOR]);
         assert_eq!(browser.profiles[0].name, "Personal");
         assert!(!browser.needs_keychain);
         let mut plan = ImportPlan {
             profiles: browser.profiles,
-            kinds: ["bookmarks", "tabs", "passwords", "cookies"]
+            kinds: ["bookmarks", "tabs", "passwords", "cookies", SPACE_COLOR]
                 .map(str::to_owned)
                 .to_vec(),
             ..ImportPlan::default()
@@ -279,6 +301,10 @@ mod tests {
         assert!(tabs[0].active);
         assert_eq!(tabs[0].url, "https://example.test/page?key=value#section");
         assert!(profile.passwords.is_none() && profile.cookies.is_none());
+        assert_eq!(profile.space_color, Some(ardia_theme::ProfileColor::Green));
+        plan.kinds.retain(|kind| kind != SPACE_COLOR);
+        let unchecked = read_from(&plan, &places, &AtomicBool::new(false)).unwrap();
+        assert_eq!(unchecked[0].space_color, None);
         assert_eq!(
             std::fs::read_to_string(root.join("session.json")).unwrap(),
             fixture

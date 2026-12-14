@@ -38,7 +38,10 @@ jobs:
           scripts/ci/rustup.sh toolchain install --profile minimal
           scripts/ci/metal-toolchain.sh
       - name: Test browser discovery and Ardia import
-        run: cargo test --locked -p ardia-app --lib import::tests && cargo test --locked -p ardia-app --lib import::ardia::tests
+        run: |
+          cargo test --locked -p ardia-app --lib import::tests
+          cargo test --locked -p ardia-app --lib import::ardia::tests
+          cargo test --locked -p ardia-app --lib ardia_space_color_applies_to_the_selected_destination
       - name: Build and verify Orlo
         run: |
           set -euo pipefail

@@ -46,7 +46,13 @@ enum class Surface { Start, Browsing, Deck }
 
 enum class SearchOrigin { Start, Page, Deck }
 
-data class SearchSession(val origin: SearchOrigin, val text: String, val editsTabId: String?, val serial: Long)
+data class SearchSession(
+    val origin: SearchOrigin,
+    val text: String,
+    val editsTabId: String?,
+    val serial: Long,
+    val folderId: String? = null,
+)
 
 enum class LibrarySection { History, Bookmarks, Downloads }
 
@@ -61,6 +67,9 @@ class Browser(
     private val scope: CoroutineScope,
 ) {
     internal val addressBar = AddressBarPreference(context)
+    internal val tabFolders = TabFolders.local(context) { id ->
+        store.snapshot.value.open.any { it.id == id && !it.isPrivate }
+    }
 
     private val surfaceState = MutableStateFlow(Surface.Start)
     val surface: StateFlow<Surface> = surfaceState.asStateFlow()
@@ -305,6 +314,12 @@ class Browser(
         openSearch(origin)
     }
 
+    fun newTabInFolder(folderId: String) {
+        incognitoState.value = false
+        newTab()
+        searchState.value = searchState.value?.copy(folderId = folderId)
+    }
+
     fun newIncognitoTab() {
         incognitoState.value = true
         newTab()
@@ -357,7 +372,12 @@ class Browser(
                 return
             }
         }
-        openTab(url, origin, incognitoState.value)
+        val privately = incognitoState.value
+        val opened = openTab(url, origin, privately)
+        val folderId = session?.folderId
+        if (!privately && opened != null && folderId != null) {
+            tabFolders.move(opened, folderId)
+        }
     }
 
     fun switchToTab(id: String) {
@@ -396,6 +416,9 @@ class Browser(
         val wasSelected = store.snapshot.value.selectedId == id
         val tab = tab(id)
         store.apply(TabAction.Close(id))
+        if (tab?.isPrivate == false && this.tab(id) == null) {
+            tabFolders.removeClosedTabs(listOf(id))
+        }
         forgetPage(id)
         pictures.forget(id)
         if (!wasSelected) return
@@ -413,6 +436,8 @@ class Browser(
         if (privately) {
             reading.privateBrowsingEnded()
             incognitoState.value = false
+        } else {
+            tabFolders.removeClosedTabs(ids.filter { tab(it) == null })
         }
     }
 

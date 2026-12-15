@@ -634,4 +634,24 @@
     <string name="orlo_zoom_in_5a982c">Ingrandisci</string>
     <string name="orlo_zoom_out_24649e">Riduci</string>
     <string name="save_to_orlo">Salva in Orlo</string>
+    <string name="orlo_phone_paired_links">Telefono abbinato. Apri Link sincronizzati per condividere link con il Mac.</string>
+    <string name="orlo_links_sync_working">Sincronizzazione dei link salvati…</string>
+    <string name="orlo_links_sync_error">Orlo non è riuscito ad aprire o salvare la raccolta.</string>
+    <string name="orlo_links_sync_current">I link salvati sono aggiornati.</string>
+    <string name="orlo_links_sync_more">Ci sono altre modifiche. Sincronizza di nuovo per continuare.</string>
+    <string name="orlo_links_sync_offline">Server non disponibile. Le modifiche locali verranno inviate alla prossima sincronizzazione.</string>
+    <string name="orlo_links_sync_account">Il server non accetta più questo dispositivo o questa versione dell’archivio cifrato.</string>
+    <string name="orlo_links_sync_rejected">Sincronizzazione interrotta: non è stato possibile verificare un evento dal server.</string>
+    <string name="orlo_links_sync_scope">Si sincronizzano solo i link aggiunti qui. Preferiti e cronologia restano sul dispositivo.</string>
+    <string name="orlo_links_sync_title">Link sincronizzati</string>
+    <string name="orlo_links_sync_now">Sincronizza ora</string>
+    <string name="orlo_links_link_title">Titolo del link</string>
+    <string name="orlo_links_save">Salva link</string>
+    <string name="orlo_links_clear">Svuota</string>
+    <string name="orlo_links_open">Apri</string>
+    <string name="orlo_links_edit">Modifica</string>
+    <string name="orlo_links_remove">Rimuovi</string>
+    <string name="orlo_links_copy">Copia nei link sincronizzati</string>
+    <string name="orlo_links_copied">Copiato nei link sincronizzati.</string>
+    <string name="orlo_links_copy_pending">Copia salvata su questo dispositivo. Apri Link sincronizzati per controllare lo stato.</string>
 </resources>

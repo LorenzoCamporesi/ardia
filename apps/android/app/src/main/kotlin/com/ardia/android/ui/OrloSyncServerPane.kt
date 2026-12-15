@@ -28,7 +28,7 @@ import com.ardia.android.sync.OrloSyncServerPreference
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun OrloSyncServerPane() {
+internal fun OrloSyncServerPane(openLink: (String) -> Unit) {
     val context = LocalContext.current.applicationContext
     val preference = remember(context) { OrloSyncServerPreference(context) }
     val buildDefault = BuildConfig.ORLO_SYNC_SERVER_URL
@@ -70,12 +70,12 @@ internal fun OrloSyncServerPane() {
         }
     }
     if (value == OrloSyncServer.effective(stored, buildDefault)) {
-        PairPhoneControls(OrloSyncServer.effective(stored, buildDefault))
+        PairPhoneControls(OrloSyncServer.effective(stored, buildDefault), openLink)
     }
 }
 
 @Composable
-private fun PairPhoneControls(origin: String) {
+private fun PairPhoneControls(origin: String, openLink: (String) -> Unit) {
     if (origin.isEmpty()) return
     val context = LocalContext.current.applicationContext
     val link = remember(origin) { com.ardia.android.sync.OrloPhoneLink(context, origin) }
@@ -103,7 +103,7 @@ private fun PairPhoneControls(origin: String) {
             status = orloText(R.string.orlo_orlo_couldn_t_unlock_the_protected_account_on_this_p_375a92)
         }
     }
-    fun begin(success: String = orloText(R.string.orlo_phone_paired_browser_data_sync_is_not_enabled_yet_064048), work: suspend () -> Unit) {
+    fun begin(success: String = orloText(R.string.orlo_phone_paired_links), work: suspend () -> Unit) {
         if (job?.isActive == true) return
         job = scope.launch {
             status = orloText(R.string.orlo_connecting_to_your_mac_974cdb)
@@ -167,4 +167,8 @@ private fun PairPhoneControls(origin: String) {
             }
         }
     }, onDone = { scanning = false })
+    if (account == "connected") {
+        OrloSyncedLinksPane(link, openLink)
+    }
+
 }

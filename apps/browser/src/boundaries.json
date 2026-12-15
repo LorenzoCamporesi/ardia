@@ -4,6 +4,7 @@
     "frame": "any frame, including cross-origin and sandboxed iframes",
     "main-world": "a value returned from script evaluated in the page's main world, which the page can rewrite (Chromium evaluates there; WebKit uses an isolated world)",
     "sync": "a record from another device that holds the sync key",
+    "orlo-sync-server": "the HTTPS server configured by the user; its journal, acknowledgments, cursors and opaque payloads are not trusted as browser records",
     "sync-drive": "Google Drive metadata, sealed media, upload confirmations, OAuth replies and local OAuth redirects for sync",
     "other-app": "another app on this Mac, through an opened URL, an Apple Event, a notification, or an input event posted while it is in front",
     "plugin": "an approved plugin, within its manifest's permissions",
@@ -36,6 +37,16 @@
     "ardia:notification": "WebKit's page-world Notification shim posts it to the isolated world. Any page script can send the same; native ignores the claimed origin and requires the main frame, frameInfo.securityOrigin equal to the top origin and the site's permission set to allow (WebKitTab+Site.swift)"
   },
   "rows": [
+    {
+      "id": "orlo-sync:encrypted-saved-links",
+      "source": "orlo-sync-server",
+      "guard": "HTTP replies and disk reads are bounded. The event is authenticated for the paired account, version, epoch and event ID before decoding or advancing a contiguous cursor. Only HTTP(S) links without credentials reach the collection. Push receipts never advance replay. Local pending changes retain their original sealed ID across retries.",
+      "checks": [
+        "crates/orlo-sync-client/src/lib.rs#rejects_modified_ciphertext_or_context",
+        "crates/orlo-sync-client/src/links.rs#rejects_invalid_data_without_advancing_cursor",
+        "crates/orlo-sync-client/src/client.rs#two_clients_share_edits_and_removals_after_a_lost_http_response"
+      ]
+    },
     {
       "id": "native-crash:layout-exception",
       "source": "native",

@@ -110,7 +110,10 @@ fun SettingsScreen(browser: Browser) {
             ) {
                 when (pane) {
                     SettingsPane.Root -> RootPane(sync, push)
-                    SettingsPane.OrloSync -> OrloSyncServerPane()
+                    SettingsPane.OrloSync -> OrloSyncServerPane { url ->
+                        browser.openSavedLink(url)
+                        browser.closeSettings()
+                    }
                     SettingsPane.Sync -> sync?.let { Column(Modifier.fillMaxWidth()) { SyncSettingsPage(it) } }
                     SettingsPane.General -> GeneralPane(browser, push)
                     SettingsPane.Passwords -> PasswordsPane(syncOffered = sync != null, openSync = { push(SettingsPane.Sync) })

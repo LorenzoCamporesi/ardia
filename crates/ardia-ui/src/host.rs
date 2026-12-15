@@ -537,6 +537,17 @@ pub trait UiHost: Send + Sync + 'static {
         let _ = event;
     }
 
+    fn orlo_links(
+        &self,
+        _origin: String,
+        _command: orlo_sync_client::client::Command,
+        reply: futures::channel::oneshot::Sender<
+            Result<orlo_sync_client::client::ResultView, String>,
+        >,
+    ) {
+        let _ = reply.send(Err("Saved link sync is unavailable in this build.".into()));
+    }
+
     fn orlo_registration(
         &self,
         _origin: String,

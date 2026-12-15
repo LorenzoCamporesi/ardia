@@ -558,6 +558,10 @@ pub fn run(
     let Some(command) = id.strip_prefix(PREFIX) else {
         return;
     };
+    if command.starts_with("orloLinks") {
+        view.orlo_link_command(command, cx);
+        return;
+    }
     let status = view.sync_status.clone();
     let info = info_of(&status, &view.sync);
     let locked = status.engine.state == SyncState::Locked;
@@ -1990,7 +1994,7 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
                     } else if let Some(error) = &view.orlo_registration_error {
                         crate::i18n::tr(error).into()
                     } else if view.orlo_registered {
-                        crate::i18n::tr("This device is registered. Adding a device does not start syncing browser data.").into()
+                        crate::i18n::tr("This device is registered. Use Synced Links to share links with paired devices.").into()
                     } else if view.orlo_registration_busy {
                         crate::i18n::tr("Checking device registration…").into()
                     } else {
@@ -2011,7 +2015,123 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
             ],
         ))
         .children(orlo_phone_section(view))
+        .children(orlo_links_section(view))
         .into_any_element()
+}
+
+fn orlo_links_section(view: &SettingsWindowView) -> Option<AnyElement> {
+    use orlo_sync_client::client::Status;
+    if !cfg!(target_os = "macos") || !view.orlo_registered || view.orlo_sync_server_dirty {
+        return None;
+    }
+    let links = &view.orlo_links;
+    let p = view.look.p;
+    let tr = crate::i18n::tr;
+    let action = |id: &str, title: &str, command: &str, kind| {
+        button(
+            view,
+            SharedString::from(id.to_owned()),
+            tr(title),
+            kind,
+            links.busy,
+            cmd(command),
+        )
+    };
+    let detail = if links.busy {
+        tr("Synchronizing saved links…")
+    } else if let Some(error) = &links.error {
+        tr(error)
+    } else {
+        tr(match links.view.as_ref().map(|view| view.status) {
+            Some(Status::Synced) => "Saved links are up to date.",
+            Some(Status::More) => "More changes are available. Sync again to continue.",
+            Some(Status::Offline) => {
+                "Server unavailable. Local changes will be sent when you sync again."
+            }
+            Some(Status::AccountChanged) => {
+                "The server no longer accepts this device or vault version."
+            }
+            Some(Status::Rejected) => "Sync stopped because a server event could not be verified.",
+            _ => "Only links added here sync. Your bookmarks and history stay local.",
+        })
+    };
+    let field = |input| {
+        crate::primitives::controls::field_box(&p)
+            .w(px(180.))
+            .h(px(26.))
+            .child(div().flex_1().min_w_0().child(input))
+            .into_any_element()
+    };
+    let mut rows = vec![row(
+        &p,
+        None,
+        Some(tr("Synced Links").into()),
+        Some(detail.into()),
+        vec![action(
+            "orlo-links-refresh",
+            "Sync Now",
+            "orloLinksRefresh",
+            ButtonKind::Primary,
+        )],
+    )];
+    rows.push(row(
+        &p,
+        None,
+        None,
+        None,
+        vec![
+            field(links.url.clone()),
+            field(links.title.clone()),
+            action(
+                "orlo-links-save",
+                "Save Link",
+                "orloLinksSave",
+                ButtonKind::Primary,
+            ),
+            action(
+                "orlo-links-clear",
+                "Clear",
+                "orloLinksClear",
+                ButtonKind::Plain,
+            ),
+        ],
+    ));
+    if let Some(data) = &links.view {
+        rows.extend(data.rows.iter().map(|item| {
+            let item_title = if item.link.title.is_empty() {
+                &item.link.url
+            } else {
+                &item.link.title
+            };
+            row(
+                &p,
+                None,
+                Some(item_title.clone().into()),
+                Some(item.link.url.clone().into()),
+                vec![
+                    action(
+                        &format!("orlo-link-open-{}", item.id),
+                        "Open",
+                        &format!("orloLinksOpen:{}", item.id),
+                        ButtonKind::Plain,
+                    ),
+                    action(
+                        &format!("orlo-link-edit-{}", item.id),
+                        "Edit",
+                        &format!("orloLinksEdit:{}", item.id),
+                        ButtonKind::Plain,
+                    ),
+                    action(
+                        &format!("orlo-link-remove-{}", item.id),
+                        "Remove",
+                        &format!("orloLinksRemove:{}", item.id),
+                        ButtonKind::Plain,
+                    ),
+                ],
+            )
+        }));
+    }
+    Some(crate::primitives::list::group(&p, rows).into_any_element())
 }
 
 fn orlo_phone_section(view: &SettingsWindowView) -> Option<AnyElement> {

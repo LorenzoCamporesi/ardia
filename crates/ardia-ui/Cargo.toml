@@ -14,6 +14,7 @@ path = "preview.rs"
 required-features = ["preview"]
 
 [dependencies]
+orlo-sync-client = { path = "../orlo-sync-client" }
 ardia-theme.workspace = true
 ardia-state.workspace = true
 ardia-engine.workspace = true

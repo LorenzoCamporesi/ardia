@@ -7,6 +7,7 @@ members = [
   "crates/ardia-import-readers",
   "crates/ardia-fs",
   "crates/ardia-sync",
+  "crates/orlo-sync-client",
   "crates/ardia-webkit",
   "crates/ardia-ui",
   "crates/ardia-app",

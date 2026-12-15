@@ -59,3 +59,18 @@ Keep the gateway's own rate limit in place for public deployments. The
 endpoint has a request-level throttle and an hourly creation budget shared
 by all API replicas. Registration does not grant access to existing
 accounts, other people's devices or stored events.
+
+## Synced Links on macOS and Android
+
+After registration and QR pairing, use **Settings → Sync → Synced Links** on both devices. On desktop, Sync is in General. Add a link there, then choose **Sync Now** on the other device. Android also lets you explicitly copy an item from the existing local Saved Links list. That copy does not enroll the local collection in sync. Editing or removing an item in Synced Links propagates to the other device. Bookmarks, history, open tabs, passwords, private sessions and existing local collections are not uploaded by this feature.
+
+Clients derive a separate AES-256-GCM event key from the paired vault key, account and epoch. The server sees a device credential and opaque journal data; not URLs, titles, tags or descriptions. Clients persist pending encrypted changes before sending. If the reply is lost, the same event ID and ciphertext are sent again. The replay cursor is saved atomically with the applied collection. A changed epoch stops the current session until a new authorized key is available; this preview does not rotate or recover keys automatically.
+
+With a disposable local API, PostgreSQL and self-registration enabled, exercise the same client code without either UI:
+
+```sh
+ORLO_TEST_LINKS_ORIGIN=http://127.0.0.1:8080 cargo test --locked -p orlo-sync-client \
+  --features live-test saved_links_exchange_with_laravel_and_postgresql
+```
+
+That fixture permits cleartext only over loopback and uses synthetic accounts. Application clients require HTTPS and reject redirects.

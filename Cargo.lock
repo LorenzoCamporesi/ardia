@@ -362,6 +362,7 @@ dependencies = [
  "objc2-uniform-type-identifiers",
  "objc2-web-kit",
  "oo7",
+ "orlo-sync-client",
  "parking_lot",
  "proptest",
  "raw-window-handle",
@@ -541,6 +542,7 @@ dependencies = [
  "ardia-omnibox",
  "ardia-sync-core",
  "base64 0.22.1",
+ "orlo-sync-client",
  "parking_lot",
  "rusqlite",
  "serde_json",
@@ -788,6 +790,7 @@ dependencies = [
  "libc",
  "log",
  "objc2-core-foundation",
+ "orlo-sync-client",
  "parking_lot",
  "proptest",
  "resvg",
@@ -3887,7 +3890,7 @@ dependencies = [
  "log",
  "rustls",
  "rustls-platform-verifier",
- "webpki-roots",
+ "webpki-roots 1.0.12",
 ]
 
 [[package]]
@@ -3942,6 +3945,7 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "tower-service",
+ "webpki-roots 1.0.12",
 ]
 
 [[package]]
@@ -5600,6 +5604,23 @@ checksum = "9aa2b01e1d916879f73a53d01d1d6cee68adbb31d6d9177a8cfce093cced1d50"
 dependencies = [
  "futures-core",
  "pin-project-lite",
+]
+
+[[package]]
+name = "orlo-sync-client"
+version = "0.3.0"
+dependencies = [
+ "ardia-crypto",
+ "base64 0.22.1",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "url",
+ "uuid",
+ "zed-reqwest",
+ "zeroize",
 ]
 
 [[package]]
@@ -9152,6 +9173,15 @@ dependencies = [
 
 [[package]]
 name = "webpki-roots"
+version = "0.26.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "521bc38abb08001b01866da9f51eb7c5d647a19260e00054a8c7fd5f9e57f7a9"
+dependencies = [
+ "webpki-roots 1.0.12",
+]
+
+[[package]]
+name = "webpki-roots"
 version = "1.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297"
@@ -10286,6 +10316,7 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-streams",
  "web-sys",
+ "webpki-roots 0.26.11",
  "windows-registry 0.4.0",
 ]
 

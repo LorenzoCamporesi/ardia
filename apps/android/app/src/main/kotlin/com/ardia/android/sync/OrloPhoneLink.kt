@@ -65,13 +65,28 @@ private fun newToken(): String {
     return try { Base64.getUrlEncoder().withoutPadding().encodeToString(bytes) } finally { bytes.fill(0) }
 }
 
-internal class OrloPhoneLink(context: Context, private val origin: String) {
+internal class OrloPhoneLink(private val context: Context, private val origin: String) {
     private val store = OrloPhoneCredentialStore(context.applicationContext, origin)
     private val http = OkHttpClient.Builder()
         .followRedirects(false)
         .followSslRedirects(false)
         .callTimeout(10, TimeUnit.SECONDS)
         .build()
+
+    suspend fun syncLinks(command: JSONObject): JSONObject = withContext(Dispatchers.IO) {
+        val credential = store.read() ?: error("Pair this device first.")
+        check(credential.optBoolean("connected"))
+        val key = Base64.getUrlDecoder().decode(checkedId(credential, "key"))
+        try {
+            JSONObject(com.ardia.mobile.orloSyncLinks(
+                File(context.noBackupFilesDir, "orlo-saved-links").absolutePath,
+                origin, checkedId(credential, "account"), checkedId(credential, "token"),
+                credential.getLong("epoch").toULong(), key, command.toString(),
+            ))
+        } finally {
+            key.fill(0)
+        }
+    }
 
     suspend fun state(): String? = withContext(Dispatchers.IO) {
         store.read()?.let { if (it.optBoolean("connected")) "connected" else "pending" }

@@ -634,4 +634,24 @@
     <string name="orlo_zoom_in_5a982c">Agrandir</string>
     <string name="orlo_zoom_out_24649e">Réduire</string>
     <string name="save_to_orlo">Enregistrer dans Orlo</string>
+    <string name="orlo_phone_paired_links">Téléphone associé. Ouvrez Liens synchronisés pour partager des liens avec votre Mac.</string>
+    <string name="orlo_links_sync_working">Synchronisation des liens enregistrés…</string>
+    <string name="orlo_links_sync_error">Orlo n’a pas pu ouvrir ou enregistrer la collection.</string>
+    <string name="orlo_links_sync_current">Les liens enregistrés sont à jour.</string>
+    <string name="orlo_links_sync_more">D’autres modifications sont disponibles. Relancez la synchronisation pour continuer.</string>
+    <string name="orlo_links_sync_offline">Serveur indisponible. Les modifications locales seront envoyées à la prochaine synchronisation.</string>
+    <string name="orlo_links_sync_account">Le serveur n’accepte plus cet appareil ou cette version du coffre.</string>
+    <string name="orlo_links_sync_rejected">Synchronisation interrompue : un événement du serveur n’a pas pu être vérifié.</string>
+    <string name="orlo_links_sync_scope">Seuls les liens ajoutés ici sont synchronisés. Vos favoris et votre historique restent sur l’appareil.</string>
+    <string name="orlo_links_sync_title">Liens synchronisés</string>
+    <string name="orlo_links_sync_now">Synchroniser</string>
+    <string name="orlo_links_link_title">Titre du lien</string>
+    <string name="orlo_links_save">Enregistrer le lien</string>
+    <string name="orlo_links_clear">Effacer</string>
+    <string name="orlo_links_open">Ouvrir</string>
+    <string name="orlo_links_edit">Modifier</string>
+    <string name="orlo_links_remove">Supprimer</string>
+    <string name="orlo_links_copy">Copier dans les liens synchronisés</string>
+    <string name="orlo_links_copied">Copié dans les liens synchronisés.</string>
+    <string name="orlo_links_copy_pending">Copie enregistrée sur cet appareil. Ouvrez Liens synchronisés pour vérifier son état.</string>
 </resources>

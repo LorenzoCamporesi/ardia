@@ -6786,6 +6786,61 @@ impl UiHost for AppCoordinator {
         crate::theme_preset_counts::note(event);
     }
 
+    fn orlo_links(
+        &self,
+        origin: String,
+        command: orlo_sync_client::client::Command,
+        reply: futures::channel::oneshot::Sender<
+            Result<orlo_sync_client::client::ResultView, String>,
+        >,
+    ) {
+        if !cfg!(target_os = "macos")
+            || !crate::cli::is_orlo_bundle()
+            || self.config.scratch
+            || self.config.background
+            || self.is_shutting_down()
+        {
+            let _ = reply.send(Err("Saved link sync is unavailable in this build.".into()));
+            return;
+        }
+        let Some(root) = self.data_dir().map(|dir| dir.join("orlo-saved-links")) else {
+            let _ = reply.send(Err("Orlo could not open the saved link collection.".into()));
+            return;
+        };
+        let state = self.store.snapshot();
+        let effective = state
+            .settings
+            .orlo_sync_server
+            .clone()
+            .or_else(ardia_state::settings::default_orlo_sync_server);
+        if effective.as_deref() != Some(&origin) {
+            let _ = reply.send(Err("Save the server address first.".into()));
+            return;
+        }
+        let _ = std::thread::Builder::new()
+            .name("orlo-link-sync".into())
+            .spawn(move || {
+                use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+                let result = (|| {
+                    let (token, key, account, epoch) =
+                        crate::orlo_registration::pairing_secrets(&origin)?;
+                    let mut vault_key = zeroize::Zeroizing::new([0u8; 32]);
+                    let count = URL_SAFE_NO_PAD
+                        .decode_slice(&*key, &mut *vault_key)
+                        .map_err(|_| "Orlo could not open the linked account.".to_owned())?;
+                    if count != 32 {
+                        return Err("Orlo could not open the linked account.".into());
+                    }
+                    let client = orlo_sync_client::client::Client::new(
+                        &root, &origin, &account, &token, epoch, &vault_key,
+                    )
+                    .map_err(|error| error.to_string())?;
+                    client.execute(command).map_err(|error| error.to_string())
+                })();
+                let _ = reply.send(result);
+            });
+    }
+
     fn orlo_registration(
         &self,
         origin: String,

@@ -12,6 +12,8 @@ mod keyword_phrase_table;
 pub mod keyword_phrases;
 pub(crate) mod memo;
 pub mod mini_window;
+mod orlo_browser_data;
+mod orlo_links;
 pub(crate) mod orlo_pairing;
 pub mod panes;
 pub mod profiles;
@@ -254,6 +256,9 @@ pub struct SettingsWindowView {
     pub(crate) container_sheet: Option<containers::ContainerSheet>,
     pub(crate) people: Entity<crate::profiles::layer::PeopleLayer>,
     pub(crate) new_tab_url: Entity<TextInput>,
+    orlo_links: orlo_links::LinksUi,
+    orlo_browser_data: orlo_browser_data::BrowserDataUi,
+    orlo_browser_profile_code: Entity<TextInput>,
     pub(crate) orlo_pairing: orlo_pairing::PairingUi,
     pub(crate) orlo_sync_server: Entity<TextInput>,
     pub(crate) orlo_sync_server_error: bool,
@@ -329,9 +334,14 @@ impl SettingsWindowView {
         let orlo_sync_server = cx.new(|cx| {
             TextInput::new("https://sync.example.com", cx)
                 .tab_to_next()
-                .labelled("Orlo Server")
+                .labelled("Volta Server")
         });
         orlo_sync_server.update(cx, |input, cx| input.set_text(server, false, cx));
+        let orlo_browser_profile_code = cx.new(|cx| {
+            TextInput::new(crate::i18n::tr("Profile code"), cx)
+                .tab_to_next()
+                .labelled(crate::i18n::tr("Profile code"))
+        });
         let new_tab_url = cx.new(|cx| TextInput::new("New Tab page", cx).tab_to_next());
         let rename_input = cx.new(|cx| TextInput::new("Profile name", cx).tab_to_next());
         let container_name = cx.new(|cx| TextInput::new("Container name", cx).tab_to_next());
@@ -343,6 +353,7 @@ impl SettingsWindowView {
         sheet_amount.update(cx, |input, cx| input.set_style(style, cx));
         new_tab_url.update(cx, |input, cx| input.set_style(style, cx));
         orlo_sync_server.update(cx, |input, cx| input.set_style(style, cx));
+        orlo_browser_profile_code.update(cx, |input, cx| input.set_style(style, cx));
         rename_input.update(cx, |input, cx| input.set_style(style, cx));
         container_name.update(cx, |input, cx| input.set_style(style, cx));
         site_input.update(cx, |input, cx| input.set_style(style, cx));
@@ -483,6 +494,9 @@ impl SettingsWindowView {
             container_sheet: None,
             people,
             new_tab_url,
+            orlo_links: orlo_links::LinksUi::new(cx),
+            orlo_browser_data: Default::default(),
+            orlo_browser_profile_code,
             orlo_pairing: Default::default(),
             orlo_sync_server,
             orlo_sync_server_error: false,
@@ -590,6 +604,8 @@ impl SettingsWindowView {
         if place_changed || profile_changed {
             if destination.pane == Pane::General && self.pane != Pane::General {
                 self.host.sync_command(crate::host::SyncCommand::Refresh);
+                self.orlo_link_command("orloLinksRefresh", cx);
+                self.orlo_browser_data_command("orloDataRead", cx);
             }
             self.save_new_tab_edit();
             self.history.visit(
@@ -951,6 +967,8 @@ impl SettingsWindowView {
         self.new_tab_url
             .update(cx, |input, cx| input.set_style(style, cx));
         self.orlo_sync_server
+            .update(cx, |input, cx| input.set_style(style, cx));
+        self.orlo_browser_profile_code
             .update(cx, |input, cx| input.set_style(style, cx));
         self.rename_input
             .update(cx, |input, cx| input.set_style(style, cx));
@@ -1491,6 +1509,8 @@ impl SettingsWindowView {
 
     fn refresh_orlo_registration(&mut self, origin: String, cx: &mut Context<Self>) {
         self.cancel_orlo_pairing();
+        self.orlo_links.reset(cx);
+        self.orlo_browser_data.reset();
         self.orlo_registration_origin = origin;
         self.orlo_sync_server_dirty = false;
         self.orlo_registered = false;
@@ -1519,14 +1539,25 @@ impl SettingsWindowView {
         cx.spawn(async move |this, cx| {
             let result = result
                 .await
-                .unwrap_or_else(|_| Err("Orlo couldn't start device registration.".to_owned()));
+                .unwrap_or_else(|_| Err("Volta couldn't start device registration.".to_owned()));
             let _ = this.update(cx, |view, cx| {
                 if view.orlo_registration_generation != generation {
                     return;
                 }
                 view.orlo_registration_busy = false;
                 match result {
-                    Ok(registered) => view.orlo_registered = registered,
+                    Ok(registered) => {
+                        view.orlo_registered = registered;
+                        if registered {
+                            let command = if view.pane == Pane::General {
+                                "orloLinksRefresh"
+                            } else {
+                                "orloLinksRead"
+                            };
+                            view.orlo_link_command(command, cx);
+                            view.orlo_browser_data_command("orloDataRead", cx);
+                        }
+                    }
                     Err(error) if create => view.orlo_registration_error = Some(error),
                     Err(_) => {}
                 }

@@ -107,21 +107,21 @@ impl Frame {
     fn caption(self) -> &'static str {
         if self.dock_caption {
             return if self.choices.dock {
-                "Orlo stays in the Dock after you quit."
+                "Volta stays in the Dock after you quit."
             } else {
-                "Orlo appears in the Dock only while it’s running."
+                "Volta appears in the Dock only while it’s running."
             };
         }
         match self.action {
             Action::Start => match self.choices.links {
-                Destination::Ardia => "Links from other apps open in Orlo.",
-                Destination::Trial => "Links open in Orlo during your seven-day trial.",
+                Destination::Ardia => "Links from other apps open in Volta.",
+                Destination::Trial => "Links open in Volta during your seven-day trial.",
                 Destination::Current => "Links from other apps open in your current browser.",
             },
-            Action::Launch => "Orlo opens from the Dock.",
+            Action::Launch => "Volta opens from the Dock.",
             Action::Login if self.signing_in => "Signing in…",
-            Action::Login if self.choices.login => "Orlo opens automatically when you sign in.",
-            Action::Login => "When you sign in, Orlo stays closed.",
+            Action::Login if self.choices.login => "Volta opens automatically when you sign in.",
+            Action::Login => "When you sign in, Volta stays closed.",
         }
     }
 }
@@ -551,7 +551,7 @@ impl OnboardingWindowView {
                         .rounded(px(radius::panel()))
                         .when(self.demo_interactive(frame), |el| {
                             self.demo_button(
-                                el.a11y_button("Preview opening Orlo from the Dock"),
+                                el.a11y_button("Preview opening Volta from the Dock"),
                                 Action::Launch,
                                 radius::panel(),
                                 window,

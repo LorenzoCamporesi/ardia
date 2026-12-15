@@ -12,7 +12,7 @@ icons already replaced from ardia_resources.txt); it covers what those can't rea
 - chrome://credits names Ardia and its source repository; Helium's GPL-3.0 licence entry stays in the list;
 - chrome://crashes files bugs on Ardia's issue tracker; the Safari import dialog has no help link (it pointed at
   Helium's wiki);
-- screenshots save as ardia_screenshot*.png; the Web Store's button says "Add to Ardia";
+- screenshots save as ardia_screenshot*.png; the Web Store's button says "Add to Volta";
 - chrome://flags: descriptions say Ardia, Helium's flag ids are ardia-*, and the updater channel and update server
   flags are gone (the app has its own updater), as are the Proxy server and Proxy bypass list flags (on a real profile
   ArdiaCore drops --proxy-server from the browser's command line, after chrome://flags apply);
@@ -277,7 +277,7 @@ icons already replaced from ardia_resources.txt); it covers what those can't rea
    const replaceDownloadButtonText = (el) => {
      if (el.nodeType === Node.TEXT_NODE) {
 -      const replacement = el.nodeValue.replace(CHROME_NAME_REGEX, 'Helium');
-+      const replacement = el.nodeValue.replace(CHROME_NAME_REGEX, 'Ardia');
++      const replacement = el.nodeValue.replace(CHROME_NAME_REGEX, 'Volta');
        if (replacement === el.nodeValue) {
          return false;
        }

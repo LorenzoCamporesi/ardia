@@ -2,8 +2,8 @@
 
 On desktop, open **Settings → General → Import → Import from another browser**,
 choose a detected browser and select the data to bring over. The importer adds
-data to the chosen Orlo profile; it does not replace the source browser's profile.
-Orlo also offers Ardia in the first-run browser picker and moves it to the
+data to the chosen Volta profile; it does not replace the source browser's profile.
+Volta also offers Ardia in the first-run browser picker and moves it to the
 found browsers when its profile scan finds importable data.
 
 | Source | Available route |
@@ -21,8 +21,8 @@ password transfers on the inherited import routes depend on the source format,
 platform and system permission; do not assume website sign-ins will carry over.
 
 
-To repair an existing Orlo Space whose colors were flattened by an earlier
-import, select **one** source profile, choose the corresponding existing Orlo
+To repair an existing Volta Space whose colors were flattened by an earlier
+import, select **one** source profile, choose the corresponding existing Volta
 profile as the destination, and leave **Space colors** as the only selected
 data type. This does not re-import tabs, folders, history or bookmarks.
 If the destination has a different custom theme already saved for the selected

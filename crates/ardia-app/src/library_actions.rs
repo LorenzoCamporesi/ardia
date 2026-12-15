@@ -1066,6 +1066,19 @@ impl AppCoordinator {
                 Some(settled) => settled.await,
                 None => true,
             };
+            let synced_history_queued = if request.history
+                && let Some(me) = me.upgrade()
+            {
+                crate::orlo_history::queue_native_clear(
+                    &me,
+                    &profile,
+                    request.since,
+                    request.started_at,
+                )
+                .await
+            } else {
+                true
+            };
             let cleared = engine_side.map(|(engine, engine_profile)| {
                 engine.clear_browsing_data(engine_profile, &kinds, since)
             });
@@ -1126,6 +1139,9 @@ impl AppCoordinator {
                     since: request.since,
                     until: request.started_at,
                 });
+                if !synced_history_queued {
+                    crate::orlo_history::local_only_notice(&me);
+                }
             }
             let _ = answer.send(!held_back);
         });

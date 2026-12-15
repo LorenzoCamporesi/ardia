@@ -38,7 +38,7 @@ pub(super) fn rows(
         && entry.as_ref().is_some_and(PluginPrograms::links_ardia)
     {
         let prompt = crate::i18n::t(
-            "Use Orlo to read the title of example.com in a temporary tab, then close it.",
+            "Use Volta to read the title of example.com in a temporary tab, then close it.",
         );
         let copied = view
             .extras

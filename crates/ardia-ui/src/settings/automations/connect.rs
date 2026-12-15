@@ -30,7 +30,7 @@ pub const DEVICE_HELP: &str = "Enter this code on GitHub (it's on your clipboard
 pub const BITBUCKET_HELP: &str = "Create an API token (bitbucket.org \u{203a} Personal settings \u{203a} API tokens, with read access to pull requests and repositories), then enter your Atlassian account email with it. Bitbucket can't search review requests across repositories, so the folder lists your own pull requests.";
 pub const NOTION_HELP: &str = "Create an internal integration at notion.so/my-integrations (read content; read user information for editor names), copy its secret, and share the pages or teamspaces you want with it (\u{2022}\u{2022}\u{2022} \u{203a} Connections).";
 pub const CONFLUENCE_HELP: &str = "Create an API token at id.atlassian.com \u{203a} Security \u{203a} API tokens, then enter your Confluence Cloud site and account email.";
-pub const GOOGLE_HELP: &str = "In Google Cloud Console, enable the Drive API and create an OAuth client of type \"Desktop app\" (add yourself as a test user). Orlo opens Google's consent page in a tab and reads the result from its redirect; it asks only to see your files' names and dates.";
+pub const GOOGLE_HELP: &str = "In Google Cloud Console, enable the Drive API and create an OAuth client of type \"Desktop app\" (add yourself as a test user). Volta opens Google's consent page in a tab and reads the result from its redirect; it asks only to see your files' names and dates.";
 
 pub fn fields_of(source: LiveSourceId) -> &'static [(Field, &'static str, &'static str, bool)] {
     match source {

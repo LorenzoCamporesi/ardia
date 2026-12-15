@@ -1,0 +1,25 @@
+[package]
+name = "orlo-sync-client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+live-test = []
+
+[dependencies]
+ardia-crypto = { workspace = true, features = ["rustcrypto"] }
+base64.workspace = true
+reqwest = { git = "https://github.com/zed-industries/reqwest.git", rev = "33bc764aa15ff7b200bf7c93bd96e24878d53e14", package = "zed-reqwest", version = "0.12.15-zed", default-features = false, features = ["rustls-tls-webpki-roots"] }
+tempfile = "3"
+tokio = { version = "1.54", default-features = false, features = ["rt", "net", "time"] }
+uuid.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true
+
+[lints]
+workspace = true

@@ -1,4 +1,4 @@
-name: Orlo desktop import
+name: Volta desktop import
 
 on:
   pull_request:
@@ -42,17 +42,17 @@ jobs:
           cargo test --locked -p ardia-app --lib import::tests
           cargo test --locked -p ardia-app --lib import::ardia::tests
           cargo test --locked -p ardia-app --lib ardia_space_color_applies_to_the_selected_destination
-      - name: Build and verify Orlo
+      - name: Build and verify Volta
         run: |
           set -euo pipefail
           export ARDIA_ENGINE_CACHE="$RUNNER_TEMP/engines"
           bash scripts/build-orlo-macos.sh "$RUNNER_TEMP/orlo"
-          app="$RUNNER_TEMP/orlo/Orlo.app"
+          app="$RUNNER_TEMP/orlo/Volta.app"
           if [[ ! -d "$app" ]]; then mv "$RUNNER_TEMP/orlo/Ardia.app" "$app"; fi
           test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = io.github.lorenzocamporesi.orlo
           codesign --verify --deep --strict "$app"
           mkdir -p "$RUNNER_TEMP/dist"
-          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/dist/Orlo-macos-arm64.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/dist/Volta-macos-arm64.zip"
           cp LICENSE LICENSE.Apache-2.0 NOTICE docs/orlo-browser-import.md "$RUNNER_TEMP/dist/"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

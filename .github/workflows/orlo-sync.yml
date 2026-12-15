@@ -1,4 +1,4 @@
-name: Orlo Sync backend
+name: Volta Sync backend
 
 on:
   pull_request:

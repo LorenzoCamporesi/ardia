@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <bool name="ardia_sync_offered">true</bool>
-    <string name="app_name">Orlo</string>
-    <string name="save_to_orlo">Save to Orlo</string>
+    <string name="app_name">Volta</string>
+    <string name="save_to_orlo">Save to Volta</string>
 </resources>

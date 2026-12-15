@@ -41,22 +41,32 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ardia.android.BuildConfig
 import com.ardia.android.browse.SavedLink
 import com.ardia.android.browse.SavedLinksStore
 import com.ardia.android.browse.filterSavedLinks
 import com.ardia.android.browse.savedLinkHost
 import com.ardia.android.browse.savedLinkSuggestion
 import com.ardia.android.browse.savedLinkUrl
+import com.ardia.android.sync.OrloPhoneLink
+import com.ardia.android.sync.OrloSyncServer
+import com.ardia.android.sync.OrloSyncServerPreference
 import com.ardia.design.ArdiaSymbols
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Locale
 
 private data class SavedLinkDraft(
@@ -75,6 +85,46 @@ internal fun SavedLinksScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val links by store.links.collectAsState()
+    val app = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    val server = remember(app) {
+        OrloSyncServer.effective(OrloSyncServerPreference(app).override(), BuildConfig.ORLO_SYNC_SERVER_URL)
+    }
+    val linkSync = remember(server) { server.takeIf(String::isNotEmpty)?.let { OrloPhoneLink(app, it) } }
+    var paired by remember(linkSync) { mutableStateOf(false) }
+    var copying by remember(linkSync) { mutableStateOf(false) }
+    var copyStatus by remember(linkSync) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(linkSync) {
+        try {
+            paired = linkSync?.state() == "connected"
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            paired = false
+        }
+    }
+    fun copyForSync(link: SavedLink) {
+        val target = linkSync ?: return
+        if (!paired || copying) return
+        copying = true
+        copyStatus = R.string.orlo_links_sync_working
+        scope.launch {
+            try {
+                val entry = JSONObject().put("url", link.url).put("title", link.title)
+                    .put("tags", JSONArray(link.tags)).put("description", link.description)
+                val result = target.syncLinks(JSONObject().put("action", "save").put("id", link.id).put("link", entry))
+                copyStatus = if (result.optString("status") == "synced") R.string.orlo_links_copied
+                    else R.string.orlo_links_copy_pending
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                copyStatus = R.string.orlo_links_sync_error
+            } finally {
+                copying = false
+            }
+        }
+    }
+
     var query by rememberSaveable { mutableStateOf("") }
     var selectedTag by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<SavedLinkDraft?>(null) }
@@ -121,6 +171,7 @@ internal fun SavedLinksScreen(
                     null
                 },
             )
+            copyStatus?.let { Text(orloText(it), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
             if (tags.isNotEmpty()) {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
@@ -156,7 +207,10 @@ internal fun SavedLinksScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(filtered, key = SavedLink::id) { link ->
-                        SavedLinkRow(link, { onOpen(link.url) }, { editing = SavedLinkDraft(link) }, { deleting = link })
+                        SavedLinkRow(
+                            link, { onOpen(link.url) }, { editing = SavedLinkDraft(link) }, { deleting = link },
+                            if (paired && !copying) ({ copyForSync(link) }) else null,
+                        )
                     }
                 }
             }
@@ -182,7 +236,7 @@ internal fun SavedLinksScreen(
 }
 
 @Composable
-private fun SavedLinkRow(link: SavedLink, onOpen: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun SavedLinkRow(link: SavedLink, onOpen: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, onCopy: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     var menu by remember { mutableStateOf(false) }
     Row(
@@ -211,6 +265,7 @@ private fun SavedLinkRow(link: SavedLink, onOpen: () -> Unit, onEdit: () -> Unit
             BarIconButton(ArdiaSymbols.ellipsis, orloText(R.string.orlo_saved_link_options_6687d7), { menu = true })
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text(orloText(R.string.orlo_edit_464c4f)) }, onClick = { menu = false; onEdit() })
+                if (onCopy != null) DropdownMenuItem(text = { Text(orloText(R.string.orlo_links_copy)) }, onClick = { menu = false; onCopy() })
                 DropdownMenuItem(text = { Text(orloText(R.string.orlo_delete_e2d0a5), color = colors.error) }, onClick = { menu = false; onDelete() })
             }
         }

@@ -12,7 +12,7 @@ New-Item -ItemType Directory -Path $stage | Out-Null
 Push-Location $root
 try {
   $engine = Join-Path $stage 'engine'
-  $package = Join-Path $stage 'Orlo'
+  $package = Join-Path $stage 'Volta'
   $runtime = Join-Path $package 'runtime'
   New-Item -ItemType Directory -Path $package | Out-Null
   & "$PSScriptRoot\fetch-engine.ps1" -Cpu x64 -Out $engine
@@ -21,9 +21,9 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'Windows GPUI app build failed' }
   $targetDirectory = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $root 'target' }
   $dll = Join-Path $targetDirectory "$target\release\ardia_app_host.dll"
-  $icon = Join-Path $stage 'Orlo.ico'
+  $icon = Join-Path $stage 'Volta.ico'
   & python "$PSScriptRoot\orlo-icon.py" (Join-Path $root 'branding\orlo.png') $icon
-  if ($LASTEXITCODE -ne 0) { throw 'Orlo icon conversion failed' }
+  if ($LASTEXITCODE -ne 0) { throw 'Volta icon conversion failed' }
 
   $buildLine = Get-Content -LiteralPath 'version.env' | Where-Object { $_ -match '^ARDIA_BUILD=\d+$' } | Select-Object -First 1
   if (-not $buildLine) { throw 'version.env has no ARDIA_BUILD' }
@@ -46,12 +46,12 @@ try {
   if ($image.Cpu -ne 'x64') { throw 'Engine launcher is not x64' }
 
   $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-  $orlo = Join-Path $package 'Orlo.exe'
+  $orlo = Join-Path $package 'Volta.exe'
   & $csc /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$icon" "/out:$orlo" /reference:System.Windows.Forms.dll "$PSScriptRoot\OrloLauncher.cs"
-  if ($LASTEXITCODE -ne 0) { throw 'Orlo launcher compilation failed' }
+  if ($LASTEXITCODE -ne 0) { throw 'Volta launcher compilation failed' }
   $image = Read-PeImage ([System.IO.File]::ReadAllBytes($orlo))
-  if ($image.Cpu -ne 'x64' -or (Get-Item -LiteralPath $orlo).VersionInfo.ProductName -ne 'Orlo') {
-    throw 'Orlo launcher metadata is wrong'
+  if ($image.Cpu -ne 'x64' -or (Get-Item -LiteralPath $orlo).VersionInfo.ProductName -ne 'Volta') {
+    throw 'Volta launcher metadata is wrong'
   }
 
   foreach ($name in @('LICENSE', 'LICENSE.Apache-2.0', 'NOTICE')) {
@@ -59,9 +59,9 @@ try {
   }
   Copy-Item -LiteralPath (Join-Path $root 'docs\orlo-desktop-previews.md') -Destination $package
   @'
-Orlo for Windows x64 (portable preview)
+Volta for Windows x64 (portable preview)
 
-Extract the whole ZIP, then open Orlo.exe from the extracted Orlo folder.
+Extract the whole ZIP, then open Volta.exe from the extracted Volta folder.
 The preview is unsigned. It uses a separate local profile at %LOCALAPPDATA%\Orlo.
 Do not start files in runtime directly. There is no installer or automatic update.
 The Chromium engine and its legal notices are supplied by the pinned Ardia build.
@@ -69,11 +69,11 @@ The Chromium engine and its legal notices are supplied by the pinned Ardia build
 
   New-Item -ItemType Directory -Force -Path $Out | Out-Null
   $destination = (Resolve-Path -LiteralPath $Out).Path
-  $zip = Join-Path $destination 'Orlo-windows-x64.zip'
-  & tar.exe -a -cf $zip -C $stage Orlo
+  $zip = Join-Path $destination 'Volta-windows-x64.zip'
+  & tar.exe -a -cf $zip -C $stage Volta
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $zip -PathType Leaf)) { throw 'ZIP packaging failed' }
   $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-  "$hash  Orlo-windows-x64.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
+  "$hash  Volta-windows-x64.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
   "Source: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/tree/$env:GITHUB_SHA" | Set-Content -LiteralPath (Join-Path $destination 'source.txt') -Encoding utf8
 } finally {
   Pop-Location

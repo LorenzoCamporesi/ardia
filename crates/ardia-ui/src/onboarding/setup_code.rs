@@ -11,10 +11,10 @@ const CHECK_SPACE: u32 = 36 * 36;
 
 pub const ERROR_EMPTY: &str = "Paste a setup code first.";
 pub const ERROR_SHAPE: &str = "That doesn't look like a setup code. It starts with ardia1-";
-pub const ERROR_NEWER: &str = "That code is from a newer Orlo. Update Orlo, then paste it again.";
+pub const ERROR_NEWER: &str = "That code is from a newer Volta. Update Volta, then paste it again.";
 pub const ERROR_DAMAGED: &str =
     "That code looks cut off or mistyped. Copy it again from ardia.dev.";
-pub const ERROR_NOTHING: &str = "That code has nothing this version of Orlo can apply.";
+pub const ERROR_NOTHING: &str = "That code has nothing this version of Volta can apply.";
 
 pub const PIN_SITES: [&str; 12] = [
     "gmail", "calendar", "slack", "notion", "figma", "github", "linear", "docs", "drive",

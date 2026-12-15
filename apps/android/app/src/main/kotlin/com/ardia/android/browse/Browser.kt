@@ -1,5 +1,6 @@
 package com.ardia.android.browse
 
+import com.ardia.android.BuildConfig
 import com.ardia.android.R
 import com.ardia.android.orloText
 import android.content.Context
@@ -8,6 +9,7 @@ import android.util.Log
 import com.ardia.android.core.CoreStore
 import com.ardia.android.filtering.AndroidBlocking
 import com.ardia.android.reading.Reading
+import com.ardia.android.sync.OrloSyncServer
 import com.ardia.android.telemetry.Counted
 import com.ardia.android.telemetry.CountedOutcomes
 import com.ardia.android.telemetry.NativeTelemetry
@@ -31,6 +33,9 @@ import com.ardia.mobile.TabOrigin
 import com.ardia.mobile.TabPatch
 import com.ardia.mobile.TabsSnapshot
 import com.ardia.mobile.Transition
+import com.ardia.android.sync.OrloBrowserDataSync
+import com.ardia.android.sync.OrloHistorySync
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -73,6 +78,9 @@ class Browser(
     internal val addressBar = AddressBarPreference(context)
     internal val tabFolders = TabFolders.local(context, ::isRegularTab)
     internal val tabSections = TabSections(context, ::isRegularTab)
+    internal val orloBrowserData by lazy {
+        OrloBrowserDataSync(context.applicationContext, store, scope, { tabSections.state.value.sections.map { it.id } }, incognito)
+    }
     internal val savedLinks = SavedLinksStore(context)
 
     private fun isRegularTab(id: String): Boolean =
@@ -447,7 +455,7 @@ class Browser(
         showTab(id)
     }
 
-    private fun sectionForNewTab(): String? = if (surfaceState.value == Surface.Browsing) {
+    internal fun sectionForNewTab(): String? = if (surfaceState.value == Surface.Browsing) {
         store.snapshot.value.selectedId?.let(::sectionOf)
     } else {
         tabSections.state.value.selectedId
@@ -738,8 +746,16 @@ class Browser(
     }
 
     fun addBookmark(tab: Tab) {
+        if (tab.isPrivate) return
+        val profile = sectionOf(tab.id)
+        if (!sectionAvailable(profile)) return
         scope.launch {
             try {
+                if (BuildConfig.APPLICATION_ID == OrloSyncServer.APP_ID) {
+                    if (store.bookmarks.addOrloBookmark(tab.url, tab.title.ifBlank { tab.url }, profile, false)) orloBrowserData.edited()
+                    notice(orloText(R.string.orlo_added_to_bookmarks_1ff8bf))
+                    return@launch
+                }
                 val added = store.bookmarks.add(tab.url, tab.title.ifBlank { tab.url }, tab.spaceId)
                 val delivered = (added.report?.delivered ?: 0u) > 0u
                 notice(if (delivered) orloText(R.string.orlo_added_to_bookmarks_1ff8bf) else orloText(R.string.orlo_saved_for_your_mac_s_bookmarks_it_s_added_when_sync_4f4aec))
@@ -751,8 +767,33 @@ class Browser(
 
     suspend fun clearBrowsingData(fromMs: Long?, history: Boolean, cookies: Boolean, cache: Boolean) {
         if (history) {
+            val until = System.currentTimeMillis()
+            if (!incognito.value) {
+                val profiles = listOf(null) + tabSections.state.value.sections.map { it.id }
+                for (profile in profiles) {
+                    if (incognito.value) break
+                    val sync = OrloHistorySync.create(context, store.history, profile) ?: continue
+                    val enabled = try {
+                        sync.cached()
+                        true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (enabled) {
+                        try {
+                            orloBrowserData.editHistory { sync.clear(fromMs, until) }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            notice(orloText(R.string.orlo_history_clear_local_only))
+                        }
+                    }
+                }
+            }
             runCatching {
-                if (fromMs == null) store.history.clear() else store.history.deleteRange(fromMs, System.currentTimeMillis())
+                if (fromMs == null) store.history.clear() else store.history.deleteRange(fromMs, until)
             }
         }
         val kinds = buildSet {
@@ -881,8 +922,9 @@ class Browser(
     }
 
     private fun commit(id: String, page: Page, navigation: Long, url: String, title: String, transition: Transition) {
-        if (tab(id) == null) return
+        val source = tab(id) ?: return
         val state = page.state.value
+        val profile = sectionOf(id)
         val commit = NavigationCommit(
             tabId = id,
             navigationId = navigation.toULong(),
@@ -896,8 +938,13 @@ class Browser(
         )
         scope.launch {
             try {
-                if (engine.existing(id) !== page) return@launch
-                store.tabs.commitNavigation(commit)
+                if (engine.existing(id) !== page || sectionOf(id) != profile) return@launch
+                if (BuildConfig.APPLICATION_ID == OrloSyncServer.APP_ID) {
+                    val result = store.tabs.commitOrloNavigation(commit, profile)
+                    if (!source.isPrivate && result.visitId != null) orloBrowserData.visited(profile)
+                } else {
+                    store.tabs.commitNavigation(commit)
+                }
                 store.refreshTabs()
             } catch (error: CoreException) {
                 Log.w(TAG, "commitNavigation failed: $error")

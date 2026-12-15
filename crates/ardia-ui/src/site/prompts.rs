@@ -842,7 +842,7 @@ pub fn device_chooser(
         vec![notice(
             c,
             "lock",
-            "Orlo needs access to Bluetooth to find devices.",
+            "Volta needs access to Bluetooth to find devices.",
             Some((
                 "Open Bluetooth Settings",
                 answer(tab, SiteAnswer::BluetoothSettings(chooser.id)),

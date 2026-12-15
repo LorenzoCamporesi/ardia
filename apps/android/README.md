@@ -1,6 +1,6 @@
-# Orlo for Android
+# Volta for Android
 
-The native app uses Compose, WebView and the Rust mobile core. This development build installs as Orlo
+The native app uses Compose, WebView and the Rust mobile core. This development build installs as Volta
 (`io.github.lorenzocamporesi.orlo`) alongside the existing Ardia apps. It does not update an existing Ardia installation.
 
 ## Build

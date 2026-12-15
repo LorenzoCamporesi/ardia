@@ -303,9 +303,38 @@ pub fn checkpoint_file(root: &Path, origin: &str, account: &str, epoch: u64) -> 
     ))
 }
 
+pub fn scoped_checkpoint_file(
+    root: &Path,
+    origin: &str,
+    account: &str,
+    epoch: u64,
+    scope: &str,
+) -> std::path::PathBuf {
+    if scope == crate::history::PRIMARY_SCOPE {
+        return checkpoint_file(root, origin, account, epoch);
+    }
+    root.join(format!(
+        "{}.json",
+        local_id(
+            "bookmark-storage-scoped",
+            &format!("{origin}\n{account}\n{epoch}\n{scope}")
+        )
+    ))
+}
+
 pub fn cycle(
     client: &Client,
     file: &Path,
+    capture: impl FnMut() -> Result<Snapshot, String>,
+    apply: impl FnMut(&Snapshot, Vec<Entry>) -> Result<(), String>,
+) -> Result<Status, String> {
+    cycle_scoped(client, file, crate::history::PRIMARY_SCOPE, capture, apply)
+}
+
+pub fn cycle_scoped(
+    client: &Client,
+    file: &Path,
+    scope: &str,
     mut capture: impl FnMut() -> Result<Snapshot, String>,
     mut apply: impl FnMut(&Snapshot, Vec<Entry>) -> Result<(), String>,
 ) -> Result<Status, String> {
@@ -334,13 +363,13 @@ pub fn cycle(
         let changes: Vec<_> = outgoing.remaining.iter().take(CHUNK).cloned().collect();
         let count = changes.len();
         let local = client
-            .execute_category_batch::<Projection>("primary", None, false)
+            .execute_category_batch::<Projection>(scope, None, false)
             .map_err(|e| e.to_string())?;
         if local.accepted_batch != Some(sequence)
             && local.pending.saturating_add(count) > crate::session::MAX_PENDING
         {
             let drained = client
-                .execute_category_batch::<Projection>("primary", None, true)
+                .execute_category_batch::<Projection>(scope, None, true)
                 .map_err(|e| e.to_string())?;
             if drained.pending.saturating_add(count) > crate::session::MAX_PENDING {
                 return Ok(drained.status);
@@ -348,7 +377,7 @@ pub fn cycle(
         }
         let view = client
             .execute_category_batch::<Projection>(
-                "primary",
+                scope,
                 Some(CategoryBatch { sequence, changes }),
                 true,
             )
@@ -370,7 +399,7 @@ pub fn cycle(
         view
     } else {
         client
-            .execute_category_batch::<Projection>("primary", None, true)
+            .execute_category_batch::<Projection>(scope, None, true)
             .map_err(|e| e.to_string())?
     };
 

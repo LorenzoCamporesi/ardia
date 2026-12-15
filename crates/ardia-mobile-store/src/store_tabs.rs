@@ -242,6 +242,17 @@ impl Store {
         &self,
         commit: navigation::NavigationCommit,
     ) -> StoreResult<navigation::NavigationOutcome> {
+        self.commit_navigation_scoped(commit, None)
+    }
+
+    pub fn commit_navigation_scoped(
+        &self,
+        commit: navigation::NavigationCommit,
+        space: Option<String>,
+    ) -> StoreResult<navigation::NavigationOutcome> {
+        if let Some(space) = &space {
+            check_id(space)?;
+        }
         check_id(&commit.tab_id)?;
         check_url(&commit.url)?;
         let commit = navigation::NavigationCommit {
@@ -283,14 +294,15 @@ impl Store {
             (outcome, changed, tab)
         };
         let mut commits = self.commits.lock();
+        let space = space.or(tab.space_id);
         let keeps_history = !tab.is_private && history::keeps_url(&commit.url);
-        let visit_id = match commits.step(&commit, keeps_history) {
+        let visit_id = match commits.step_scoped(&commit, keeps_history, space.as_deref()) {
             navigation::VisitStep::Record => self
                 .record_visit(&history::VisitInput {
                     url: commit.url.clone(),
                     title: commit.title.clone(),
                     transition: commit.transition,
-                    space_id: tab.space_id,
+                    space_id: space.clone(),
                     visited_ms: commit.committed_ms,
                     is_private: false,
                 })?
@@ -305,7 +317,7 @@ impl Store {
             }
             navigation::VisitStep::Nothing => None,
         };
-        commits.remember(&commit, visit_id, || {
+        commits.remember_scoped(&commit, visit_id, space, || {
             let data = self.tabs.lock();
             data.open
                 .iter()

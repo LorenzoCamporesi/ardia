@@ -155,3 +155,102 @@ async fn library_lists_page_through_the_core_and_changes_arrive_as_events() {
     let downloads = core.downloads();
     assert_eq!(downloads.page(None, 10).await.unwrap(), Vec::new());
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn android_orlo_library_keeps_named_profiles_primary_legacy_and_incognito_separate() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = Core::open(config(dir.path(), None)).await.unwrap();
+    let work = "cbd0386d-d71d-4c99-8866-bc5323d665c6";
+    let personal = "d1f9429f-e7cb-43ac-a17e-fac5216e15ab";
+    let tabs = core.tabs();
+    let history = core.history();
+    let bookmarks = core.bookmarks();
+    for (profile, url, private) in [
+        (Some(work), "https://work.example/", false),
+        (Some(personal), "https://personal.example/", false),
+        (None, "https://main.example/", false),
+        (None, "https://legacy.example/", false),
+        (None, "https://incognito.example/", true),
+    ] {
+        let mut request = OpenRequest::new(url, TabOrigin::Typed);
+        request.is_private = private;
+        let tab = tabs
+            .apply(TabAction::Open { request }, 1)
+            .unwrap()
+            .opened
+            .unwrap();
+        let commit = ardia_mobile_store::navigation::NavigationCommit {
+            tab_id: tab.id,
+            navigation_id: 1,
+            url: url.into(),
+            title: url.into(),
+            favicon_url: None,
+            transition: Transition::Typed,
+            can_go_back: false,
+            can_go_forward: false,
+            committed_ms: 100,
+        };
+        if url.contains("legacy") {
+            tabs.commit_navigation(commit).await.unwrap();
+        } else {
+            tabs.commit_orlo_navigation(commit, profile.map(str::to_owned))
+                .await
+                .unwrap();
+        }
+        if !url.contains("legacy") {
+            assert_eq!(
+                bookmarks
+                    .add_orlo_bookmark(url.into(), url.into(), profile.map(str::to_owned), private)
+                    .await
+                    .is_ok(),
+                !private
+            );
+        }
+    }
+    for (profile, expected) in [
+        (Some(work), "work"),
+        (Some(personal), "personal"),
+        (None, "main"),
+    ] {
+        let rows = history
+            .orlo_page(None, String::new(), 20, profile.map(str::to_owned), false)
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].url.contains(expected));
+        let rows = bookmarks
+            .search_orlo_profile("https".into(), profile.map(str::to_owned), 20)
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].url.as_deref().unwrap().contains(expected));
+        if expected == "work" {
+            assert!(
+                !bookmarks
+                    .remove_orlo_bookmark(rows[0].id.clone(), Some(personal.into()), false, false)
+                    .await
+                    .unwrap()
+            );
+            assert!(
+                bookmarks
+                    .remove_orlo_bookmark(rows[0].id.clone(), Some(work.into()), false, false)
+                    .await
+                    .unwrap()
+            );
+        }
+    }
+    let local = history
+        .orlo_page(None, String::new(), 20, None, true)
+        .await
+        .unwrap();
+    assert_eq!(local.len(), 2);
+    assert!(local.iter().any(|visit| visit.url.contains("legacy")));
+    assert!(
+        !history
+            .page(None, String::new(), 20, None)
+            .await
+            .unwrap()
+            .iter()
+            .any(|visit| visit.url.contains("incognito"))
+    );
+}

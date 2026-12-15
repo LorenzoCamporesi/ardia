@@ -40,11 +40,12 @@
     {
       "id": "orlo-sync:browser-data",
       "source": "orlo-sync-server",
-      "guard": "The regular default profile must explicitly opt in per account, origin and category. Only authenticated records of the requested kind and encrypted scope may change its local projection. Device enrollment alone does not upload data. Private visits and non-HTTP(S) URLs do not enter the encrypted journal. Independent replay cursors and durable batch identities prevent cross-scope replay and resend after restart.",
+      "guard": "Regular browser data explicitly opts in per account, origin and category. Non-default profiles use an explicit, immutable mapping from the local data store to a random encrypted scope, never a profile name. Only authenticated records of the requested kind and encrypted scope may change its local projection. Device enrollment alone does not upload data. Private visits and non-HTTP(S) URLs do not enter the encrypted journal. Independent replay cursors and durable batch identities prevent cross-scope replay and resend after restart.",
       "checks": [
         "crates/orlo-sync-client/src/category.rs#interleaved_categories_and_scopes_replay_without_blocking_links",
         "crates/orlo-sync-client/src/category.rs#native_batch_retries_survive_restart_and_cannot_replay_after_a_new_batch",
         "crates/orlo-sync-client/src/client.rs#native_opt_in_is_off_by_default_and_bound_to_server_and_account",
+        "crates/orlo-sync-client/src/client.rs#profile_link_codes_survive_restart_and_cannot_merge_two_local_profiles",
         "crates/orlo-sync-client/src/client.rs#saved_links_exchange_with_laravel_and_postgresql"
       ]
     },

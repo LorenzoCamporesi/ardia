@@ -673,4 +673,15 @@
     <string name="orlo_history_remove_site_local">Supprimer les visites du site de cet appareil</string>
     <string name="orlo_history_sync_remove_shared">Supprimer de l’historique synchronisé</string>
     <string name="orlo_history_clear_local_only">Historique effacé uniquement sur cet appareil. La suppression synchronisée n’a pas pu être enregistrée.</string>
+    <string name="orlo_browser_data_incognito">Les données de navigation privée ne sont jamais synchronisées.</string>
+    <string name="orlo_browser_data_profiles">Choisissez un profil de navigation. Le profil principal est partagé automatiquement. Pour une autre section, utilisez le même code sur les deux appareils. Les anciens favoris et l’historique Android sans profil restent sur ce téléphone.</string>
+    <string name="orlo_browser_data_selected">Profil : %1$s</string>
+    <string name="orlo_browser_data_primary">Profil principal</string>
+    <string name="orlo_browser_data_code">Code de liaison du profil</string>
+    <string name="orlo_browser_data_code_copy">Copier le code</string>
+    <string name="orlo_browser_data_code_create">Créer un code</string>
+    <string name="orlo_browser_data_code_link">Associer le profil</string>
+    <string name="orlo_browser_data_remove_bookmark">Supprimer le favori</string>
+    <string name="orlo_browser_data_code_warning">Vérifiez le profil sur les deux appareils. Une fois la liaison établie, elle ne peut pas être modifiée.</string>
+    <string name="orlo_browser_data_code_invalid">Impossible d’associer le profil. Copiez à nouveau le code complet et vérifiez qu’il n’est pas déjà utilisé pour un autre profil sur cet appareil.</string>
 </resources>

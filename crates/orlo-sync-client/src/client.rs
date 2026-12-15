@@ -1,3 +1,4 @@
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -123,6 +124,10 @@ pub enum ClientError {
     Event(#[from] EventError),
     #[error("Orlo could not open the linked account.")]
     Credential,
+    #[error("This sync profile code is invalid.")]
+    ProfileCode,
+    #[error("This device already links one of these profiles to a different profile.")]
+    ProfileBound,
     #[error("Orlo could not contact the sync server.")]
     Network,
     #[error("The server no longer accepts this device or vault version.")]
@@ -252,6 +257,70 @@ impl Client {
 
     fn browser_data_path(&self) -> PathBuf {
         self.path.with_extension("browser-data-settings.json")
+    }
+
+    pub fn profile_scope(&self, local_id: &str) -> Result<Option<String>, ClientError> {
+        let local = local_profile_key(local_id)?;
+        let _guard = LOCAL.lock().map_err(|_| ClientError::Storage)?;
+        Ok(self.load_profile_scopes()?.remove(&local))
+    }
+
+    pub fn bind_profile(&self, local_id: &str, scope: &str) -> Result<(), ClientError> {
+        let local = local_profile_key(local_id)?;
+        if !linked_profile_scope(scope) {
+            return Err(ClientError::ProfileCode);
+        }
+        let _guard = LOCAL.lock().map_err(|_| ClientError::Storage)?;
+        let mut scopes = self.load_profile_scopes()?;
+        if let Some(existing) = scopes.get(&local) {
+            return if existing == scope {
+                Ok(())
+            } else {
+                Err(ClientError::ProfileBound)
+            };
+        }
+        if scopes.values().any(|existing| existing == scope) {
+            return Err(ClientError::ProfileBound);
+        }
+        scopes.insert(local, scope.to_owned());
+        self.store(&self.profile_scopes_path(), &scopes)
+    }
+
+    pub fn create_profile_scope(&self, local_id: &str) -> Result<String, ClientError> {
+        let local = local_profile_key(local_id)?;
+        let _guard = LOCAL.lock().map_err(|_| ClientError::Storage)?;
+        let mut scopes = self.load_profile_scopes()?;
+        if let Some(existing) = scopes.get(&local) {
+            return Ok(existing.clone());
+        }
+        let scope = loop {
+            let random = uuid::Uuid::new_v4().simple().to_string();
+            let nonce = &random[..28];
+            let code = format!("p_{nonce}{}", profile_checksum(nonce));
+            if !scopes.values().any(|existing| existing == &code) {
+                break code;
+            }
+        };
+        scopes.insert(local, scope.clone());
+        self.store(&self.profile_scopes_path(), &scopes)?;
+        Ok(scope)
+    }
+
+    fn profile_scopes_path(&self) -> PathBuf {
+        self.path.with_extension("profile-scopes.json")
+    }
+
+    fn load_profile_scopes(&self) -> Result<BTreeMap<String, String>, ClientError> {
+        let scopes: BTreeMap<String, String> =
+            self.load(&self.profile_scopes_path())?.unwrap_or_default();
+        let mut used = BTreeSet::new();
+        if scopes
+            .values()
+            .any(|scope| !linked_profile_scope(scope) || !used.insert(scope))
+        {
+            return Err(ClientError::Storage);
+        }
+        Ok(scopes)
     }
 
     pub fn execute_category_batch<P: Category>(
@@ -465,6 +534,28 @@ impl Client {
     }
 }
 
+fn local_profile_key(local_id: &str) -> Result<String, ClientError> {
+    if local_id.is_empty() || local_id.len() > 512 || local_id.chars().any(char::is_control) {
+        return Err(ClientError::ProfileCode);
+    }
+    Ok(URL_SAFE_NO_PAD.encode(RustCrypto::sha256(local_id.as_bytes())))
+}
+
+fn profile_checksum(nonce: &str) -> String {
+    let digest = RustCrypto::sha256(nonce.as_bytes());
+    format!("{:02x}{:02x}", digest[0], digest[1])
+}
+
+fn linked_profile_scope(scope: &str) -> bool {
+    scope.strip_prefix("p_").is_some_and(|id| {
+        id.len() == 32
+            && id
+                .bytes()
+                .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+            && profile_checksum(&id[..28]) == id[28..]
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use std::io::{BufRead, BufReader};
@@ -573,6 +664,69 @@ mod tests {
                 .history
         );
         assert!(!a.set_browser_data(Kind::History, false).unwrap().history);
+    }
+
+    #[test]
+    fn profile_link_codes_survive_restart_and_cannot_merge_two_local_profiles() {
+        let temp = tempfile::tempdir().unwrap();
+        let create = |origin: &str, owner: u8, epoch: u64| {
+            Client::new(
+                temp.path(),
+                origin,
+                &account(owner),
+                &account(9),
+                epoch,
+                &[7; 32],
+            )
+            .unwrap()
+        };
+        let client = create("https://example.net", 1, 1);
+        assert!(client.profile_scope("local-work-id").unwrap().is_none());
+        let code = client.create_profile_scope("local-work-id").unwrap();
+        assert!(linked_profile_scope(&code));
+        let incorrect = format!(
+            "{}{}",
+            &code[..33],
+            if code.ends_with('0') { '1' } else { '0' }
+        );
+        assert!(matches!(
+            client.bind_profile("another", &incorrect),
+            Err(ClientError::ProfileCode)
+        ));
+        assert_eq!(client.create_profile_scope("local-work-id").unwrap(), code);
+        assert!(matches!(
+            client.bind_profile("another", &code),
+            Err(ClientError::ProfileBound)
+        ));
+        assert!(matches!(
+            client.bind_profile("another", "primary"),
+            Err(ClientError::ProfileCode)
+        ));
+        let personal = client.create_profile_scope("personal").unwrap();
+        assert_ne!(personal, code);
+        assert!(matches!(
+            client.bind_profile("local-work-id", &personal),
+            Err(ClientError::ProfileBound)
+        ));
+        drop(client);
+        assert_eq!(
+            create("https://example.net", 1, 2)
+                .profile_scope("local-work-id")
+                .unwrap(),
+            Some(code)
+        );
+        assert!(
+            create("https://example.org", 1, 1)
+                .profile_scope("local-work-id")
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            create("https://example.net", 2, 1)
+                .profile_scope("local-work-id")
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
@@ -880,7 +1034,104 @@ mod tests {
             .unwrap()
             .projection
             .tree();
-        assert_eq!(rows, [folder]);
+        assert_eq!(rows, [folder.clone()]);
+        let scope = desktop.create_profile_scope("desktop-work").unwrap();
+        phone.bind_profile("phone-work", &scope).unwrap();
+        let fresh = create("phone", &second_token);
+        assert_eq!(
+            fresh.profile_scope("phone-work").unwrap().as_deref(),
+            Some(scope.as_str())
+        );
+        let local = |private| history::SourceVisit {
+            url: "https://example.net/work",
+            title: "Work history",
+            visited_at_ms: 1_800_000_000_001,
+            private,
+        };
+        history::refresh_scoped(&desktop, &scope, 1_800_000_000_010, [local(true)]).unwrap();
+        assert_eq!(
+            fresh
+                .execute_category_batch::<history::Projection>(&scope, None, true)
+                .unwrap()
+                .projection
+                .visits()
+                .count(),
+            0
+        );
+        history::refresh_scoped(&desktop, &scope, 1_800_000_000_010, [local(false)]).unwrap();
+        assert_eq!(
+            fresh
+                .execute_category_batch::<history::Projection>(&scope, None, true)
+                .unwrap()
+                .projection
+                .visits()
+                .count(),
+            1
+        );
+        assert_eq!(
+            fresh
+                .execute_category_batch::<history::Projection>("primary", None, true)
+                .unwrap()
+                .projection
+                .visits()
+                .count(),
+            0
+        );
+        history::refresh(&desktop, 1_800_000_000_010, [local(false)]).unwrap();
+        history::queue_scoped(
+            &phone,
+            &scope,
+            history::forget("https://example.net/work", 1_800_000_000_005).unwrap(),
+        )
+        .unwrap();
+        history::refresh_scoped(&phone, &scope, 1_800_000_000_010, []).unwrap();
+        assert_eq!(
+            desktop
+                .execute_category_batch::<history::Projection>(&scope, None, true)
+                .unwrap()
+                .projection
+                .visits()
+                .count(),
+            0
+        );
+        assert_eq!(
+            desktop
+                .execute_category_batch::<history::Projection>("primary", None, true)
+                .unwrap()
+                .projection
+                .visits()
+                .count(),
+            1
+        );
+        let work_cp =
+            bookmarks::scoped_checkpoint_file(temp.path(), &endpoint, &account, 1, &scope);
+        assert_ne!(
+            work_cp,
+            bookmarks::checkpoint_file(temp.path(), &endpoint, &account, 1)
+        );
+        assert!(matches!(
+            bookmarks::cycle_scoped(
+                &desktop,
+                &work_cp,
+                &scope,
+                || Ok(snapshot.clone()),
+                |_, _| unreachable!()
+            )
+            .unwrap(),
+            Status::Synced
+        ));
+        let work_tree = fresh
+            .execute_category_batch::<bookmarks::Projection>(&scope, None, true)
+            .unwrap()
+            .projection
+            .tree();
+        assert!(work_tree.contains(&favorite));
+        let primary_tree = fresh
+            .execute_category_batch::<bookmarks::Projection>("primary", None, true)
+            .unwrap()
+            .projection
+            .tree();
+        assert!(!primary_tree.contains(&favorite));
         assert!(matches!(
             phone.execute(Command::Refresh).unwrap().status,
             Status::Synced

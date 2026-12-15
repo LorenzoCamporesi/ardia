@@ -37,6 +37,7 @@ pub(crate) struct Committed {
     pub url: String,
     pub title: String,
     pub visit_id: Option<i64>,
+    pub space: Option<String>,
     pub navigation: TabNavigation,
 }
 
@@ -57,11 +58,20 @@ impl Commits {
         self.by_tab.get(tab_id)
     }
 
-    pub(crate) fn step(&self, commit: &NavigationCommit, keeps_history: bool) -> VisitStep {
+    pub(crate) fn step_scoped(
+        &self,
+        commit: &NavigationCommit,
+        keeps_history: bool,
+        space: Option<&str>,
+    ) -> VisitStep {
         if !keeps_history {
             return VisitStep::Nothing;
         }
-        match self.by_tab.get(&commit.tab_id) {
+        match self
+            .by_tab
+            .get(&commit.tab_id)
+            .filter(|last| last.space.as_deref() == space)
+        {
             Some(last) if last.navigation_id == commit.navigation_id => {
                 let url = last.url != commit.url;
                 let title = !commit.title.is_empty() && last.title != commit.title;
@@ -76,13 +86,17 @@ impl Commits {
         }
     }
 
-    pub(crate) fn remember(
+    pub(crate) fn remember_scoped(
         &mut self,
         commit: &NavigationCommit,
         visit_id: Option<i64>,
+        space: Option<String>,
         live: impl FnOnce() -> HashSet<String>,
     ) {
-        let last = self.by_tab.get(&commit.tab_id);
+        let last = self
+            .by_tab
+            .get(&commit.tab_id)
+            .filter(|last| last.space == space);
         let same_page = last.is_some_and(|last| {
             last.navigation_id == commit.navigation_id || last.url == commit.url
         });
@@ -99,6 +113,7 @@ impl Commits {
                 url: commit.url.clone(),
                 title,
                 visit_id: kept_visit,
+                space,
                 navigation: TabNavigation {
                     can_go_back: commit.can_go_back,
                     can_go_forward: commit.can_go_forward,

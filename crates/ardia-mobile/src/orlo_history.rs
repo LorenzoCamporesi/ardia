@@ -46,6 +46,7 @@ pub fn orlo_sync_history(
     token: String,
     epoch: u64,
     vault_key: Vec<u8>,
+    profile: Option<String>,
     command: String,
 ) -> CoreResult<String> {
     let invalid = || CoreError::Sync {
@@ -68,18 +69,21 @@ pub fn orlo_sync_history(
     {
         return Err(invalid());
     }
+    let scope = crate::orlo_profiles::sync_scope(&client, profile.as_deref())?;
+    let space = crate::orlo_profiles::native_space(profile.as_deref())?;
     let view: CategoryView<Projection> = match command {
-        Command::Read => client.execute_category_batch(history::PRIMARY_SCOPE, None, false),
+        Command::Read => client.execute_category_batch(&scope, None, false),
         Command::Refresh { now_ms, visits } => {
             if visits.len() > history::CAPTURE_LIMIT {
                 return Err(invalid());
             }
-            history::refresh(
+            history::refresh_scoped(
                 &client,
+                &scope,
                 now_ms,
                 visits
                     .iter()
-                    .filter(|row| !row.private && row.space_id.is_none())
+                    .filter(|row| !row.private && row.space_id.as_deref() == Some(space.as_str()))
                     .map(|row| SourceVisit {
                         url: row.url.as_str(),
                         title: row.title.as_str(),
@@ -98,7 +102,7 @@ pub fn orlo_sync_history(
                 None => history::clear(from_ms, through_ms),
             }
             .map_err(|_| invalid())?;
-            history::queue(&client, operation)
+            history::queue_scoped(&client, &scope, operation)
         }
     }
     .map_err(|_| invalid())?;

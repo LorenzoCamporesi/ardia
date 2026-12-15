@@ -137,63 +137,70 @@ pub fn replace_space(
     Ok(stored)
 }
 
-pub fn add_primary(tx: &Transaction<'_>, url: &str, title: &str, now: i64) -> StoreResult<bool> {
+pub fn add_scoped(
+    tx: &Transaction<'_>,
+    space: Option<&str>,
+    url: &str,
+    title: &str,
+    now: i64,
+) -> StoreResult<bool> {
     if !keeps_url(url) {
         return Err(StoreError::Invalid("bookmark URL"));
     }
     let exists = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM bookmarks WHERE space_id IS NULL AND url = ?1)",
-        params![url],
+        "SELECT EXISTS(SELECT 1 FROM bookmarks WHERE space_id IS ?2 AND url = ?1)",
+        params![url, space],
         |row| row.get::<_, bool>(0),
     )?;
     if exists {
         return Ok(false);
     }
     let count = tx.query_row(
-        "SELECT COUNT(*) FROM bookmarks WHERE space_id IS NULL",
-        [],
+        "SELECT COUNT(*) FROM bookmarks WHERE space_id IS ?1",
+        params![space],
         |row| row.get::<_, i64>(0),
     )?;
     if count >= 20_000 {
         return Err(StoreError::TooLarge {
-            field: "primary bookmarks",
+            field: "profile bookmarks",
             limit: 20_000,
         });
     }
     tx.execute(
         "INSERT INTO bookmarks(id,parent_id,space_id,kind,title,url,position,updated_ms) \
-         VALUES (?1,NULL,NULL,'bookmark',?2,?3,(SELECT COALESCE(MAX(position),-1)+1 FROM bookmarks WHERE space_id IS NULL AND parent_id IS NULL),?4)",
-        params![uuid::Uuid::new_v4().hyphenated().to_string(), clamp_text(title.trim(), LONGEST_TITLE), url, now],
+         VALUES (?1,NULL,?5,'bookmark',?2,?3,(SELECT COALESCE(MAX(position),-1)+1 FROM bookmarks WHERE space_id IS ?5 AND parent_id IS NULL),?4)",
+        params![uuid::Uuid::new_v4().hyphenated().to_string(), clamp_text(title.trim(), LONGEST_TITLE), url, now, space],
     )?;
     Ok(true)
 }
 
-pub fn primary(conn: &Connection) -> StoreResult<Vec<Bookmark>> {
+pub fn scoped(conn: &Connection, space: Option<&str>) -> StoreResult<Vec<Bookmark>> {
     let mut statement = conn.prepare_cached(&format!(
-        "SELECT {COLUMNS} FROM bookmarks WHERE space_id IS NULL ORDER BY parent_id, position, id LIMIT 20001"
+        "SELECT {COLUMNS} FROM bookmarks WHERE space_id IS ?1 ORDER BY parent_id, position, id LIMIT 20001"
     ))?;
-    let rows = statement.query_map([], from_row)?;
+    let rows = statement.query_map(params![space], from_row)?;
     let result = rows.collect::<rusqlite::Result<Vec<_>>>()?;
     if result.len() > 20_000 {
         return Err(StoreError::TooLarge {
-            field: "primary bookmarks",
+            field: "profile bookmarks",
             limit: 20_000,
         });
     }
     Ok(result)
 }
 
-pub fn replace_primary_if_matches(
+pub fn replace_scoped_if_matches(
     tx: &Transaction<'_>,
+    space: Option<&str>,
     expected: &[Bookmark],
     items: &[Bookmark],
 ) -> StoreResult<bool> {
-    if primary(tx)? != expected {
+    if scoped(tx, space)? != expected {
         return Ok(false);
     }
     if tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM bookmarks child JOIN bookmarks parent ON child.parent_id = parent.id WHERE (child.space_id IS NULL) != (parent.space_id IS NULL))",
-        [], |row| row.get::<_, bool>(0),
+        "SELECT EXISTS(SELECT 1 FROM bookmarks child JOIN bookmarks parent ON child.parent_id = parent.id WHERE (child.space_id IS ?1 OR parent.space_id IS ?1) AND child.space_id IS NOT parent.space_id)",
+        params![space], |row| row.get::<_, bool>(0),
     )? {
         return Err(StoreError::Invalid("bookmark tree has a parent in another space"));
     }
@@ -205,7 +212,7 @@ pub fn replace_primary_if_matches(
             let unchanged_local_data = old.get(b.id.as_str()).is_some_and(|existing| {
                 existing.kind == b.kind && existing.url == b.url && existing.title == b.title
             });
-            b.space_id.is_some()
+            b.space_id.as_deref() != space
                 || !b.position.is_finite()
                 || (!unchanged_local_data && clean(b).is_none())
                 || b.parent_id
@@ -213,20 +220,20 @@ pub fn replace_primary_if_matches(
                     .is_some_and(|parent| !ids.contains(parent))
         })
     {
-        return Err(StoreError::Invalid("invalid primary bookmark tree"));
+        return Err(StoreError::Invalid("invalid profile bookmark tree"));
     }
     tx.execute_batch("PRAGMA defer_foreign_keys = ON")?;
     let mut other_space = tx.prepare_cached(
-        "SELECT EXISTS(SELECT 1 FROM bookmarks WHERE id = ?1 AND space_id IS NOT NULL)",
+        "SELECT EXISTS(SELECT 1 FROM bookmarks WHERE id = ?1 AND space_id IS NOT ?2)",
     )?;
     let sql = format!(
-        "INSERT INTO bookmarks ({COLUMNS}) VALUES (?1, ?2, NULL, ?3, ?4, ?5, ?6, ?7) \
+        "INSERT INTO bookmarks ({COLUMNS}) VALUES (?1, ?2, ?8, ?3, ?4, ?5, ?6, ?7) \
          ON CONFLICT(id) DO UPDATE SET parent_id=excluded.parent_id, kind=excluded.kind, title=excluded.title, \
-         url=excluded.url, position=excluded.position, updated_ms=excluded.updated_ms WHERE bookmarks.space_id IS NULL"
+         url=excluded.url, position=excluded.position, updated_ms=excluded.updated_ms WHERE bookmarks.space_id IS excluded.space_id"
     );
     let mut assign = tx.prepare_cached(&sql)?;
     for item in items {
-        if other_space.query_row(params![item.id], |row| row.get::<_, bool>(0))? {
+        if other_space.query_row(params![item.id, space], |row| row.get::<_, bool>(0))? {
             return Err(StoreError::Invalid("bookmark belongs to another space"));
         }
         if old.get(item.id.as_str()).copied() != Some(item) {
@@ -237,19 +244,19 @@ pub fn replace_primary_if_matches(
                 item.title,
                 item.url,
                 item.position,
-                item.updated_ms
+                item.updated_ms,
+                space
             ])?;
         }
     }
-    let mut remove =
-        tx.prepare_cached("DELETE FROM bookmarks WHERE id = ?1 AND space_id IS NULL")?;
+    let mut remove = tx.prepare_cached("DELETE FROM bookmarks WHERE id = ?1 AND space_id IS ?2")?;
     for removed in expected
         .iter()
         .filter(|item| !ids.contains(item.id.as_str()))
     {
-        remove.execute(params![removed.id])?;
+        remove.execute(params![removed.id, space])?;
     }
-    if primary(tx)?.len() != items.len() {
+    if scoped(tx, space)?.len() != items.len() {
         return Err(StoreError::Invalid(
             "bookmark changes did not apply atomically",
         ));
@@ -276,6 +283,35 @@ pub fn search(conn: &Connection, text: &str, limit: u32) -> StoreResult<Vec<Book
          ORDER BY updated_ms DESC LIMIT ?2"
     ))?;
     let rows = statement.query_map(params![pattern, limit.min(1000)], from_row)?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+pub fn remove_scoped_leaf(
+    tx: &Transaction<'_>,
+    space: Option<&str>,
+    id: &str,
+) -> StoreResult<bool> {
+    Ok(tx.execute(
+        "DELETE FROM bookmarks WHERE id = ?1 AND space_id IS ?2 AND kind = 'bookmark' AND NOT EXISTS (SELECT 1 FROM bookmarks child WHERE child.parent_id = ?1)",
+        params![id, space],
+    )? == 1)
+}
+
+pub fn search_scoped(
+    conn: &Connection,
+    pattern: &str,
+    limit: u32,
+    space: &str,
+    include_unattributed: bool,
+) -> StoreResult<Vec<Bookmark>> {
+    let pattern = like_pattern(pattern);
+    let mut statement = conn.prepare_cached(&format!(
+        "SELECT {COLUMNS} FROM bookmarks WHERE kind = 'bookmark' AND (title LIKE ?1 ESCAPE '\\' OR url LIKE ?1 ESCAPE '\\') AND (space_id IS ?3 OR (?4 AND space_id IS NULL)) ORDER BY updated_ms DESC LIMIT ?2"
+    ))?;
+    let rows = statement.query_map(
+        params![pattern, limit.min(1000), space, include_unattributed],
+        from_row,
+    )?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
@@ -306,13 +342,13 @@ mod orlo_sync_tests {
     #[test]
     fn reparenting_before_a_delete_preserves_the_child_and_unrelated_spaces() {
         let mut conn = fixture();
-        let before = primary(&conn).unwrap();
+        let before = scoped(&conn, None).unwrap();
         let mut child = before.iter().find(|r| r.id == "child").unwrap().clone();
         child.parent_id = None;
         let tx = conn.transaction().unwrap();
-        assert!(replace_primary_if_matches(&tx, &before, &[child]).unwrap());
+        assert!(replace_scoped_if_matches(&tx, None, &before, &[child]).unwrap());
         tx.commit().unwrap();
-        let remaining = primary(&conn).unwrap();
+        let remaining = scoped(&conn, None).unwrap();
         assert_eq!(remaining.len(), 1);
         assert!(remaining.first().is_some_and(|row| row.id == "child"));
         assert_eq!(
@@ -324,32 +360,32 @@ mod orlo_sync_tests {
     #[test]
     fn an_other_space_id_cannot_be_moved_and_a_stale_capture_cannot_replace_the_tree() {
         let mut conn = fixture();
-        let before = primary(&conn).unwrap();
+        let before = scoped(&conn, None).unwrap();
         let mut collision = children(&conn, Some("private-space"), None)
             .unwrap()
             .remove(0);
         collision.space_id = None;
         {
             let tx = conn.transaction().unwrap();
-            assert!(replace_primary_if_matches(&tx, &before, &[collision]).is_err());
+            assert!(replace_scoped_if_matches(&tx, None, &before, &[collision]).is_err());
         }
         conn.execute("UPDATE bookmarks SET title='edited' WHERE id='child'", [])
             .unwrap();
         {
             let tx = conn.transaction().unwrap();
-            assert!(!replace_primary_if_matches(&tx, &before, &[]).unwrap());
+            assert!(!replace_scoped_if_matches(&tx, None, &before, &[]).unwrap());
         }
-        assert_eq!(primary(&conn).unwrap().len(), 2);
+        assert_eq!(scoped(&conn, None).unwrap().len(), 2);
     }
     #[test]
     fn adding_a_star_without_legacy_pairing_writes_a_native_primary_bookmark_once() {
         let mut conn = fixture();
         let tx = conn.transaction().unwrap();
-        assert!(add_primary(&tx, "https://example.net", "Main collection", 2).unwrap());
-        assert!(!add_primary(&tx, "https://example.net", "Main collection", 2).unwrap());
+        assert!(add_scoped(&tx, None, "https://example.net", "Main collection", 2).unwrap());
+        assert!(!add_scoped(&tx, None, "https://example.net", "Main collection", 2).unwrap());
         tx.commit().unwrap();
         assert!(
-            primary(&conn)
+            scoped(&conn, None)
                 .unwrap()
                 .iter()
                 .any(|b| b.title == "Main collection")
@@ -358,5 +394,22 @@ mod orlo_sync_tests {
             children(&conn, Some("private-space"), None).unwrap().len(),
             1
         );
+    }
+    #[test]
+    fn native_sections_keep_legacy_local_and_remove_only_the_target_leaf() {
+        let mut conn = fixture();
+        let scoped_a = Some("orlo-section:a");
+        let scoped_b = Some("orlo-section:b");
+        let tx = conn.transaction().unwrap();
+        assert!(add_scoped(&tx, scoped_a, "https://same.example", "Work", 2).unwrap());
+        assert!(add_scoped(&tx, scoped_b, "https://same.example", "Personal", 2).unwrap());
+        let a = scoped(&tx, scoped_a).unwrap();
+        let b = scoped(&tx, scoped_b).unwrap();
+        assert!(!remove_scoped_leaf(&tx, scoped_a, &b[0].id).unwrap());
+        assert!(remove_scoped_leaf(&tx, scoped_a, &a[0].id).unwrap());
+        tx.commit().unwrap();
+        assert!(scoped(&conn, scoped_a).unwrap().is_empty());
+        assert_eq!(scoped(&conn, scoped_b).unwrap(), b);
+        assert_eq!(scoped(&conn, None).unwrap().len(), 2);
     }
 }

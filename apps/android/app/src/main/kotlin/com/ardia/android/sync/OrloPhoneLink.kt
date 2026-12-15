@@ -99,10 +99,16 @@ internal class OrloPhoneLink(private val context: Context, private val origin: S
             JSONObject(com.ardia.mobile.orloBrowserDataSettings(root, localOrigin, account, token, epoch, key, change?.toString()))
         }
 
-    suspend fun syncBookmarks(bookmarks: com.ardia.mobile.Bookmarks, isPrivate: Boolean): String =
+    suspend fun profileLink(profile: String, action: String = "read", code: String? = null): String? =
         withNativeCredential { root, localOrigin, account, token, epoch, key ->
-            check(!isPrivate)
-            org.json.JSONTokener(bookmarks.orloSyncPrimary(root, localOrigin, account, token, epoch, key, false)).nextValue() as String
+            val command = JSONObject().put("action", action).apply { if (code != null) put("code", code) }
+            val result = com.ardia.mobile.orloProfileLink(root, localOrigin, account, token, epoch, key, profile, command.toString())
+            org.json.JSONTokener(result).nextValue() as? String
+        }
+
+    suspend fun syncBookmarks(bookmarks: com.ardia.mobile.Bookmarks, profile: String?): String =
+        withNativeCredential { root, localOrigin, account, token, epoch, key ->
+            org.json.JSONTokener(bookmarks.orloSyncProfile(root, localOrigin, account, token, epoch, key, profile, false)).nextValue() as String
         }
 
     suspend fun state(): String? = withContext(Dispatchers.IO) {

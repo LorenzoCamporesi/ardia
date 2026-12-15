@@ -35,6 +35,7 @@ mod logging;
 mod omnibox;
 mod orlo_links;
 mod orlo_history;
+mod orlo_profiles;
 mod orlo_bookmarks;
 mod orlo_pairing;
 mod remote;

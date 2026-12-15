@@ -286,7 +286,16 @@ pub fn refresh<'a>(
     now_ms: i64,
     local: impl IntoIterator<Item = SourceVisit<'a>>,
 ) -> Result<CategoryView<Projection>, ClientError> {
-    let current = client.execute_category_batch::<Projection>(PRIMARY_SCOPE, None, true)?;
+    refresh_scoped(client, PRIMARY_SCOPE, now_ms, local)
+}
+
+pub fn refresh_scoped<'a>(
+    client: &Client,
+    scope: &str,
+    now_ms: i64,
+    local: impl IntoIterator<Item = SourceVisit<'a>>,
+) -> Result<CategoryView<Projection>, ClientError> {
+    let current = client.execute_category_batch::<Projection>(scope, None, true)?;
     if !matches!(current.status, Status::Synced) {
         return Ok(current);
     }
@@ -303,26 +312,43 @@ pub fn refresh<'a>(
     if changes.is_empty() {
         return Ok(current);
     }
-    enqueue(client, current, changes, true)
+    enqueue(client, scope, current, changes, true)
 }
 
 pub fn queue(client: &Client, change: Operation) -> Result<CategoryView<Projection>, ClientError> {
     queue_many(client, vec![change])
 }
 
+pub fn queue_scoped(
+    client: &Client,
+    scope: &str,
+    change: Operation,
+) -> Result<CategoryView<Projection>, ClientError> {
+    queue_many_scoped(client, scope, vec![change])
+}
+
 pub fn queue_many(
     client: &Client,
     changes: Vec<Operation>,
 ) -> Result<CategoryView<Projection>, ClientError> {
-    let current = client.execute_category_batch::<Projection>(PRIMARY_SCOPE, None, false)?;
+    queue_many_scoped(client, PRIMARY_SCOPE, changes)
+}
+
+pub fn queue_many_scoped(
+    client: &Client,
+    scope: &str,
+    changes: Vec<Operation>,
+) -> Result<CategoryView<Projection>, ClientError> {
+    let current = client.execute_category_batch::<Projection>(scope, None, false)?;
     if changes.is_empty() {
         return Ok(current);
     }
-    enqueue(client, current, changes, false)
+    enqueue(client, scope, current, changes, false)
 }
 
 fn enqueue(
     client: &Client,
+    scope: &str,
     current: CategoryView<Projection>,
     changes: Vec<Operation>,
     refresh: bool,
@@ -333,7 +359,7 @@ fn enqueue(
         .checked_add(1)
         .ok_or(EventError::QueueFull)?;
     client.execute_category_batch::<Projection>(
-        PRIMARY_SCOPE,
+        scope,
         Some(CategoryBatch { sequence, changes }),
         refresh,
     )

@@ -6793,9 +6793,9 @@ impl UiHost for AppCoordinator {
         &self,
         origin: String,
         profile: ProfileId,
-        command: orlo_sync_client::browser_data::BrowserDataCommand,
+        command: ardia_ui::host::OrloBrowserDataCommand,
         reply: futures::channel::oneshot::Sender<
-            Result<orlo_sync_client::browser_data::BrowserDataView, String>,
+            Result<ardia_ui::host::OrloBrowserDataView, String>,
         >,
     ) {
         let Some(app) = self.weak().upgrade() else {

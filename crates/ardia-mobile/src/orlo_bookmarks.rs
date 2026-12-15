@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use ardia_mobile_store::bookmarks::{Bookmark, BookmarkKind};
 use orlo_sync_client::bookmarks::{
-    Entry, Root, Snapshot, checkpoint_file, cycle, is_url, local_id,
+    Entry, Root, Snapshot, cycle_scoped, is_url, local_id, scoped_checkpoint_file,
 };
 use orlo_sync_client::client::Client;
 use zeroize::Zeroizing;
@@ -12,7 +12,9 @@ use zeroize::Zeroizing;
 use crate::core::Bookmarks;
 use crate::error::{CoreError, CoreResult, SyncCode};
 
-const TOOLBAR: &str = "4bc131d9-517b-4bdb-a8f2-853425813e46";
+fn toolbar_id(space: &str) -> String {
+    local_id("android-orlo-bookmarks-bar", space)
+}
 
 struct Native {
     snapshot: Snapshot,
@@ -20,7 +22,8 @@ struct Native {
     local_only: Vec<Bookmark>,
 }
 
-fn capture(rows: &[Bookmark]) -> Result<Native, String> {
+fn capture(rows: &[Bookmark], space: &str) -> Result<Native, String> {
+    let toolbar = toolbar_id(space);
     let mut ids = BTreeMap::new();
     let mut entries = Vec::new();
     let mut assigned = BTreeSet::new();
@@ -28,20 +31,20 @@ fn capture(rows: &[Bookmark]) -> Result<Native, String> {
     let mut places: BTreeMap<(Root, Option<String>), u32> = BTreeMap::new();
     let native: BTreeMap<&str, &Bookmark> = rows.iter().map(|n| (n.id.as_str(), n)).collect();
     if native
-        .get(TOOLBAR)
+        .get(toolbar.as_str())
         .is_some_and(|n| n.kind != BookmarkKind::Folder || n.parent_id.is_some())
     {
         return Err("The local bookmarks bar is invalid.".into());
     }
     for node in rows {
-        if node.space_id.is_some() {
-            return Err("Only the main bookmark collection can be synced.".into());
+        if node.space_id.as_deref() != Some(space) {
+            return Err("Bookmark is not from the selected profile.".into());
         }
-        if node.id == TOOLBAR {
+        if node.id == toolbar {
             continue;
         }
         let id = local_id("android-primary", &node.id);
-        if id == TOOLBAR || !assigned.insert(id.clone()) {
+        if id == toolbar || !assigned.insert(id.clone()) {
             return Err("Conflicting local bookmark identifier.".into());
         }
         ids.insert(id.clone(), node.id.clone());
@@ -56,7 +59,7 @@ fn capture(rows: &[Bookmark]) -> Result<Native, String> {
             if !seen.insert(parent) || seen.len() > orlo_sync_client::bookmarks::MAX_DEPTH {
                 return Err("The local bookmark folders are invalid.".into());
             }
-            if parent == TOOLBAR {
+            if parent == toolbar {
                 root = Root::Toolbar;
                 break;
             }
@@ -70,7 +73,7 @@ fn capture(rows: &[Bookmark]) -> Result<Native, String> {
         let parent = node
             .parent_id
             .as_ref()
-            .filter(|parent| parent.as_str() != TOOLBAR)
+            .filter(|parent| parent.as_str() != toolbar)
             .map(|parent| local_id("android-primary", parent));
         let position = places.entry((root, parent.clone())).or_default();
         entries.push(Entry {
@@ -103,7 +106,9 @@ fn replay(
     rows: &[Bookmark],
     native: &Native,
     updates: Vec<Entry>,
+    space: &str,
 ) -> Result<Vec<Bookmark>, String> {
+    let toolbar = toolbar_id(space);
     let expected = Snapshot::capture(updates.clone()).map_err(|e| e.to_string())?;
     let latest = ardia_mobile_store::now_ms();
     let old: BTreeMap<&str, &Bookmark> = rows.iter().map(|n| (n.id.as_str(), n)).collect();
@@ -120,7 +125,7 @@ fn replay(
         .collect();
     if updates
         .iter()
-        .any(|row| row.id == TOOLBAR || local_only_ids.contains(local_id(&row.id).as_str()))
+        .any(|row| row.id == toolbar || local_only_ids.contains(local_id(&row.id).as_str()))
     {
         return Err("A local-only bookmark conflicts with a synced bookmark.".into());
     }
@@ -131,12 +136,12 @@ fn replay(
             .parent
             .as_ref()
             .map(|p| local_id(p))
-            .or_else(|| (row.root == Root::Toolbar).then(|| TOOLBAR.to_owned()));
+            .or_else(|| (row.root == Root::Toolbar).then(|| toolbar.clone()));
         let previous = old.get(id.as_str());
         next.push(Bookmark {
             id,
             parent_id: parent,
-            space_id: None,
+            space_id: Some(space.into()),
             kind: if row.is_folder() {
                 BookmarkKind::Folder
             } else {
@@ -150,36 +155,38 @@ fn replay(
     }
     let mut needs_toolbar = next
         .iter()
-        .any(|row| row.parent_id.as_deref() == Some(TOOLBAR));
+        .any(|row| row.parent_id.as_deref() == Some(toolbar.as_str()));
     for bookmark in &native.local_only {
         let mut bookmark = bookmark.clone();
         if bookmark
             .parent_id
             .as_deref()
-            .is_some_and(|parent| parent != TOOLBAR && !allowed.contains(parent))
+            .is_some_and(|parent| parent != toolbar && !allowed.contains(parent))
         {
             bookmark.parent_id = None;
         }
-        needs_toolbar |= bookmark.parent_id.as_deref() == Some(TOOLBAR);
+        needs_toolbar |= bookmark.parent_id.as_deref() == Some(toolbar.as_str());
         bookmark.position += 20_001.0;
         next.push(bookmark);
     }
     if needs_toolbar {
         next.push(Bookmark {
-            id: TOOLBAR.to_owned(),
+            id: toolbar.clone(),
             kind: BookmarkKind::Folder,
             parent_id: None,
-            space_id: None,
+            space_id: Some(space.into()),
             title: old
-                .get(TOOLBAR)
+                .get(toolbar.as_str())
                 .map_or_else(|| "Bookmarks Bar".into(), |entry| entry.title.clone()),
             url: None,
             position: -1.0,
-            updated_ms: old.get(TOOLBAR).map_or(latest, |entry| entry.updated_ms),
+            updated_ms: old
+                .get(toolbar.as_str())
+                .map_or(latest, |entry| entry.updated_ms),
         });
     }
     order(&mut next);
-    if capture(&next)?.snapshot != expected {
+    if capture(&next, space)?.snapshot != expected {
         return Err("The bookmark folders did not round-trip. No data was changed.".into());
     }
     Ok(next)
@@ -187,10 +194,49 @@ fn replay(
 
 #[uniffi::export]
 impl Bookmarks {
-    pub async fn add_orlo_primary(
+    pub async fn remove_orlo_bookmark(
+        &self,
+        id: String,
+        profile: Option<String>,
+        unattributed: bool,
+        is_private: bool,
+    ) -> CoreResult<bool> {
+        if is_private || (unattributed && profile.is_some()) {
+            return Err(CoreError::Sync {
+                code: SyncCode::Failed,
+            });
+        }
+        let space = (!unattributed)
+            .then(|| crate::orlo_profiles::native_space(profile.as_deref()))
+            .transpose()?;
+        let store = Arc::clone(&self.inner.store);
+        self.inner
+            .worker
+            .run(move || Ok(store.remove_scoped_bookmark(space, id)?))
+            .await
+    }
+
+    pub async fn search_orlo_profile(
+        &self,
+        query: String,
+        profile: Option<String>,
+        limit: u32,
+    ) -> CoreResult<Vec<Bookmark>> {
+        let space = crate::orlo_profiles::native_space(profile.as_deref())?;
+        let store = Arc::clone(&self.inner.store);
+        self.inner
+            .worker
+            .run(move || {
+                Ok(store.search_scoped_bookmarks(&query, limit, &space, profile.is_none())?)
+            })
+            .await
+    }
+
+    pub async fn add_orlo_bookmark(
         &self,
         url: String,
         title: String,
+        profile: Option<String>,
         is_private: bool,
     ) -> CoreResult<bool> {
         if is_private || !is_url(&url) {
@@ -198,16 +244,22 @@ impl Bookmarks {
                 code: SyncCode::Failed,
             });
         }
+        let space = crate::orlo_profiles::native_space(profile.as_deref())?;
         let store = Arc::clone(&self.inner.store);
         self.inner
             .worker
             .run(move || {
-                Ok(store.add_primary_bookmark(url, title, ardia_mobile_store::now_ms())?)
+                Ok(store.add_scoped_bookmark(
+                    Some(space),
+                    url,
+                    title,
+                    ardia_mobile_store::now_ms(),
+                )?)
             })
             .await
     }
 
-    pub async fn orlo_sync_primary(
+    pub async fn orlo_sync_profile(
         &self,
         root: String,
         origin: String,
@@ -215,6 +267,7 @@ impl Bookmarks {
         token: String,
         epoch: u64,
         vault_key: Vec<u8>,
+        profile: Option<String>,
         is_private: bool,
     ) -> CoreResult<String> {
         let invalid = || CoreError::Sync {
@@ -242,32 +295,40 @@ impl Bookmarks {
                     {
                         return Err(invalid());
                     }
-                    let file = checkpoint_file(
+                    let scope = crate::orlo_profiles::sync_scope(&client, profile.as_deref())?;
+                    let space = crate::orlo_profiles::native_space(profile.as_deref())?;
+                    let file = scoped_checkpoint_file(
                         &root.join("bookmark-checkpoints"),
                         &origin,
                         &account,
                         epoch,
+                        &scope,
                     );
-                    let status = cycle(
+                    let status = cycle_scoped(
                         &client,
                         &file,
+                        &scope,
                         || {
                             let rows = store
-                                .primary_bookmarks_for_sync()
+                                .scoped_bookmarks_for_sync(Some(&space))
                                 .map_err(|e| e.to_string())?;
-                            Ok(capture(&rows)?.snapshot)
+                            Ok(capture(&rows, &space)?.snapshot)
                         },
                         |before, entries| {
                             let rows = store
-                                .primary_bookmarks_for_sync()
+                                .scoped_bookmarks_for_sync(Some(&space))
                                 .map_err(|e| e.to_string())?;
-                            let native = capture(&rows)?;
+                            let native = capture(&rows, &space)?;
                             if &native.snapshot != before {
                                 return Err("The local bookmarks changed during sync.".into());
                             }
-                            let next = replay(&rows, &native, entries)?;
+                            let next = replay(&rows, &native, entries, &space)?;
                             if store
-                                .replace_primary_bookmarks_if_matches(rows, next)
+                                .replace_scoped_bookmarks_if_matches(
+                                    Some(space.clone()),
+                                    rows,
+                                    next,
+                                )
                                 .map_err(|e| e.to_string())?
                             {
                                 Ok(())
@@ -289,6 +350,7 @@ impl Bookmarks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    const SPACE: &str = "orlo-section:default";
 
     fn item(n: u8, parent: Option<u8>, url: Option<&str>, position: f64) -> Bookmark {
         Bookmark {
@@ -299,7 +361,7 @@ mod tests {
                 BookmarkKind::Bookmark
             },
             parent_id: parent.map(|id| format!("this-phone-{id}")),
-            space_id: None,
+            space_id: Some(SPACE.into()),
             title: format!("item {n}"),
             url: url.map(str::to_owned),
             position,
@@ -316,22 +378,23 @@ mod tests {
             item(3, Some(1), Some("https://example.com/2"), 1.0),
         ];
         order(&mut bookmarks);
-        let observed = capture(&bookmarks).unwrap();
+        let observed = capture(&bookmarks, SPACE).unwrap();
         assert_eq!(observed.snapshot.entries().count(), 3);
         let result = replay(
             &bookmarks,
             &observed,
             observed.snapshot.entries().cloned().collect(),
+            SPACE,
         )
         .unwrap();
         assert_eq!(result.len(), 4);
         assert!(result.iter().any(|row| row.id == "this-phone-5"));
-        assert_eq!(capture(&result).unwrap().snapshot, observed.snapshot);
+        assert_eq!(capture(&result, SPACE).unwrap().snapshot, observed.snapshot);
     }
 
     #[test]
     fn desktop_toolbar_root_round_trips_as_a_folder_without_becoming_a_favorite() {
-        let observed = capture(&[]).unwrap();
+        let observed = capture(&[], SPACE).unwrap();
         let favorite = Entry {
             id: "cbb666fe-a764-4bdc-aaaa-a13cb8549601".into(),
             root: Root::Toolbar,
@@ -339,10 +402,10 @@ mod tests {
             url: Some("https://example.com".into()),
             ..Entry::default()
         };
-        let result = replay(&[], &observed, vec![favorite.clone()]).unwrap();
-        assert!(result.iter().any(|r| r.id == TOOLBAR));
+        let result = replay(&[], &observed, vec![favorite.clone()], SPACE).unwrap();
+        assert!(result.iter().any(|r| r.id == toolbar_id(SPACE)));
         assert_eq!(
-            capture(&result)
+            capture(&result, SPACE)
                 .unwrap()
                 .snapshot
                 .entries()

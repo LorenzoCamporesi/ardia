@@ -672,4 +672,15 @@
     <string name="orlo_history_remove_site_local">Delete site visits on this device</string>
     <string name="orlo_history_sync_remove_shared">Delete from synced history</string>
     <string name="orlo_history_clear_local_only">History cleared only on this device. The synced deletion could not be saved.</string>
+    <string name="orlo_browser_data_incognito">Incognito data is never synced.</string>
+    <string name="orlo_browser_data_profiles">Choose a browsing profile. The main profile is shared automatically; to sync another section, link it on both devices with the same code. Older Android history and bookmarks without a profile stay on this phone.</string>
+    <string name="orlo_browser_data_selected">Profile: %1$s</string>
+    <string name="orlo_browser_data_primary">Main profile</string>
+    <string name="orlo_browser_data_code">Profile link code</string>
+    <string name="orlo_browser_data_code_copy">Copy link code</string>
+    <string name="orlo_browser_data_code_create">Create link code</string>
+    <string name="orlo_browser_data_code_link">Link profile</string>
+    <string name="orlo_browser_data_remove_bookmark">Remove bookmark</string>
+    <string name="orlo_browser_data_code_warning">Double-check the profile on both devices. A link cannot be changed after it is set.</string>
+    <string name="orlo_browser_data_code_invalid">Could not link this profile. Copy the full code again and make sure it is not already in use for another profile on this device.</string>
 </resources>

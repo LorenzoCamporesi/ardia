@@ -422,6 +422,19 @@ impl Tabs {
             .await
     }
 
+    pub async fn commit_orlo_navigation(
+        &self,
+        commit: NavigationCommit,
+        profile: Option<String>,
+    ) -> CoreResult<NavigationOutcome> {
+        let space = crate::orlo_profiles::native_space(profile.as_deref())?;
+        let store = Arc::clone(&self.inner.store);
+        self.inner
+            .worker
+            .run(move || Ok(store.commit_navigation_scoped(commit, Some(space))?))
+            .await
+    }
+
     #[must_use]
     pub fn navigation(&self, tab_id: String) -> Option<TabNavigation> {
         self.inner.store.navigation_of(&tab_id)
@@ -511,6 +524,21 @@ impl History {
                 Ok(store.history_page(before, &query, limit.min(MOST_PAGE))?)
             })
             .await
+    }
+
+    pub async fn orlo_page(
+        &self,
+        before: Option<VisitCursor>,
+        query: String,
+        limit: u32,
+        profile: Option<String>,
+        for_library: bool,
+    ) -> CoreResult<Vec<Visit>> {
+        let space = crate::orlo_profiles::native_space(profile.as_deref())?;
+        let store = Arc::clone(&self.inner.store);
+        self.inner.worker.run(move || {
+            Ok(store.history_page_scoped(before, &query, limit.min(MOST_PAGE), &space, for_library && profile.is_none())?)
+        }).await
     }
 
     pub async fn summary(

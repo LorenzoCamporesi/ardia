@@ -9,7 +9,7 @@ use ardia_state::store::ReplaceBookmarksOutcome;
 use ardia_state::sync_engine::IndexMap;
 use ardia_sync::adapters::BOOKMARK;
 use ardia_sync::adapters::bookmarks::{applied_tree, bookmark_value, extract_values};
-use orlo_sync_client::bookmarks::{Entry, Root, Snapshot, cycle, is_url};
+use orlo_sync_client::bookmarks::{Entry, Root, Snapshot, cycle_scoped, is_url};
 use orlo_sync_client::client::{Client, Status};
 use serde_json::{Value, json};
 
@@ -153,26 +153,26 @@ fn replay(tree: &BookmarkTree, native: &Native, rows: Vec<Entry>) -> Result<Book
 fn tree_at(
     app: &AppCoordinator,
     profile: &ProfileId,
-) -> Result<(String, Arc<BookmarkTree>), String> {
+    engine: &str,
+) -> Result<Arc<BookmarkTree>, String> {
     let state = app.store().snapshot();
-    let engine = state.engine_profile(profile);
-    if !state.profile_order.contains(profile)
-        || state
-            .profile_order
-            .iter()
-            .any(|id| id != profile && !id.is_incognito() && state.engine_profile(id) == engine)
-        || app.engine_profile(profile).is_none()
-        || !app.engine_bookmarks_read(&engine)
+    if !crate::orlo_browser_data::eligible(app)
+        || crate::orlo_browser_data::regular_engine(&state, profile).as_deref() != Some(engine)
+        || !state.profiles.keys().any(|id| {
+            crate::orlo_browser_data::regular_engine(&state, id).as_deref() == Some(engine)
+                && app.engine_profile(id).is_some()
+        })
+        || !app.engine_bookmarks_read(engine)
     {
         return Err(
-            "Open the normal default profile and let bookmarks load before syncing.".into(),
+            "Open the linked regular profile and let bookmarks load before syncing.".into(),
         );
     }
     let tree = state
         .bookmarks_of(profile)
         .cloned()
         .ok_or("Bookmarks are not loaded yet.")?;
-    Ok((engine, tree))
+    Ok(tree)
 }
 
 pub(crate) fn sync(
@@ -180,10 +180,9 @@ pub(crate) fn sync(
     client: &Client,
     checkpoint: &Path,
     profile: &ProfileId,
+    engine: &str,
+    scope: &str,
 ) -> Result<Status, String> {
-    if profile.is_incognito() || profile != &ProfileId::default_profile() {
-        return Err("Only the normal default profile can sync bookmarks.".into());
-    }
     if !client
         .browser_data_settings()
         .map_err(|e| e.to_string())?
@@ -191,12 +190,16 @@ pub(crate) fn sync(
     {
         return Err("Turn on syncing bookmarks first.".into());
     }
-    cycle(
+    cycle_scoped(
         client,
         checkpoint,
-        || Ok(capture(&tree_at(app, profile)?.1)?.snapshot),
+        scope,
+        || {
+            let tree = tree_at(app, profile, engine)?;
+            Ok(capture(&tree)?.snapshot)
+        },
         |before, rows| {
-            let (engine, tree) = tree_at(app, profile)?;
+            let tree = tree_at(app, profile, engine)?;
             let native = capture(&tree)?;
             if &native.snapshot != before {
                 return Err("Local bookmarks changed. Sync again to include your edits.".into());
@@ -204,7 +207,7 @@ pub(crate) fn sync(
             let next = replay(&tree, &native, rows)?;
             match app
                 .store()
-                .replace_bookmarks_if_current(&engine, Some(&tree), Arc::new(next))
+                .replace_bookmarks_if_current(engine, Some(&tree), Arc::new(next))
             {
                 ReplaceBookmarksOutcome::Applied if app.store().flush(Duration::from_secs(5)) => {
                     Ok(())

@@ -451,7 +451,7 @@ class Browser(
         showTab(id)
     }
 
-    private fun sectionForNewTab(): String? = if (surfaceState.value == Surface.Browsing) {
+    internal fun sectionForNewTab(): String? = if (surfaceState.value == Surface.Browsing) {
         store.snapshot.value.selectedId?.let(::sectionOf)
     } else {
         tabSections.state.value.selectedId
@@ -743,10 +743,12 @@ class Browser(
 
     fun addBookmark(tab: Tab) {
         if (tab.isPrivate) return
+        val profile = sectionOf(tab.id)
+        if (!sectionAvailable(profile)) return
         scope.launch {
             try {
-                if (BuildConfig.APPLICATION_ID == OrloSyncServer.APP_ID && tab.spaceId == null) {
-                    store.bookmarks.addOrloPrimary(tab.url, tab.title.ifBlank { tab.url }, false)
+                if (BuildConfig.APPLICATION_ID == OrloSyncServer.APP_ID) {
+                    store.bookmarks.addOrloBookmark(tab.url, tab.title.ifBlank { tab.url }, profile, false)
                     notice(orloText(R.string.orlo_added_to_bookmarks_1ff8bf))
                     return@launch
                 }
@@ -763,8 +765,10 @@ class Browser(
         if (history) {
             val until = System.currentTimeMillis()
             if (!incognito.value) {
-                val sync = OrloHistorySync.create(context, store.history)
-                if (sync != null) {
+                val profiles = listOf(null) + tabSections.state.value.sections.map { it.id }
+                for (profile in profiles) {
+                    if (incognito.value) break
+                    val sync = OrloHistorySync.create(context, store.history, profile) ?: continue
                     val enabled = try {
                         sync.cached()
                         true
@@ -916,6 +920,7 @@ class Browser(
     private fun commit(id: String, page: Page, navigation: Long, url: String, title: String, transition: Transition) {
         if (tab(id) == null) return
         val state = page.state.value
+        val profile = sectionOf(id)
         val commit = NavigationCommit(
             tabId = id,
             navigationId = navigation.toULong(),
@@ -929,8 +934,12 @@ class Browser(
         )
         scope.launch {
             try {
-                if (engine.existing(id) !== page) return@launch
-                store.tabs.commitNavigation(commit)
+                if (engine.existing(id) !== page || sectionOf(id) != profile) return@launch
+                if (BuildConfig.APPLICATION_ID == OrloSyncServer.APP_ID) {
+                    store.tabs.commitOrloNavigation(commit, profile)
+                } else {
+                    store.tabs.commitNavigation(commit)
+                }
                 store.refreshTabs()
             } catch (error: CoreException) {
                 Log.w(TAG, "commitNavigation failed: $error")

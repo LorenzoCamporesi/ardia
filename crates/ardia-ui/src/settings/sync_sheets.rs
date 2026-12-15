@@ -2031,10 +2031,10 @@ fn orlo_browser_data_section(view: &SettingsWindowView) -> Option<AnyElement> {
     }
     let p = view.look.p;
     let tr = crate::i18n::tr;
-    let on_normal_profile = super::panes::selected_profile(view)
-        .is_some_and(|id| id == ardia_state::ProfileId::default_profile());
+    let selected = view.orlo_browser_profile();
     let state = &view.orlo_browser_data;
-    let settings = state.view.as_ref().map(|status| status.settings);
+    let current = view.orlo_browser_data_current();
+    let settings = current.map(|status| status.data.settings);
     let status_text = |status| {
         tr(match status {
             Some(Status::Synced) => "Sync finished.",
@@ -2050,20 +2050,125 @@ fn orlo_browser_data_section(view: &SettingsWindowView) -> Option<AnyElement> {
         })
         .to_owned()
     };
-    let blocked = state.busy || !on_normal_profile || settings.is_none();
-    let mut rows =
-        vec![row(
-        &p, None, Some(tr("Browser Data Sync").into()),
-        Some(tr(if !on_normal_profile {
-            "Open Settings from the regular default profile to use browser data sync."
-        } else {
-            "Only the regular default profile is shared. Private browsing stays on this device."
-        }).into()),
-        vec![button(view, "orlo-browser-data-load", tr("Load Settings"), ButtonKind::Plain,
-            !on_normal_profile || state.busy, cmd("orloDataRead"))],
+    let blocked = state.busy || current.and_then(|data| data.scope.as_ref()).is_none();
+    let mut rows = vec![row(
+        &p,
+        None,
+        Some(tr("Browser Data Sync").into()),
+        Some(
+            tr(if selected.is_none() {
+                "Open Settings from a regular profile to use browser data sync."
+            } else {
+                "Regular profiles can be linked separately. Incognito browsing is never synced."
+            })
+            .into(),
+        ),
+        vec![button(
+            view,
+            "orlo-browser-data-load",
+            tr("Load Settings"),
+            ButtonKind::Plain,
+            selected.is_none() || state.busy,
+            cmd("orloDataRead"),
+        )],
     )];
-    if let Some(error) = &state.failure {
+    if let Some(selected) = &selected {
+        for profile in view
+            .state
+            .profile_order
+            .iter()
+            .filter(|id| !id.is_incognito())
+        {
+            let Some(details) = view.state.profile(profile.as_str()) else {
+                continue;
+            };
+            rows.push(row(
+                &p,
+                None,
+                Some(details.name.clone()),
+                if profile == selected {
+                    Some(tr("Selected profile").into())
+                } else {
+                    None
+                },
+                vec![button(
+                    view,
+                    SharedString::from(format!("orlo-data-select-{profile}")),
+                    tr("Select"),
+                    ButtonKind::Plain,
+                    profile == selected,
+                    cmd(&format!("orloDataProfile:{profile}")),
+                )],
+            ));
+        }
+    }
+    if selected.is_some()
+        && let Some(error) = &state.failure
+    {
         rows.push(row(&p, None, None, Some(tr(error).into()), Vec::new()));
+    }
+    let Some(current) = current else {
+        return Some(crate::primitives::list::group(&p, rows).into_any_element());
+    };
+    match current.scope.as_deref() {
+        None => {
+            let code = crate::primitives::controls::field_box(&p)
+                .debug_selector(|| "orlo-sync-profile-code".into())
+                .w(px(250.))
+                .h(px(26.))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(view.orlo_browser_profile_code.clone()),
+                )
+                .into_any_element();
+            rows.push(row(
+                &p, None, Some(tr("Link this profile").into()),
+                Some(tr("Create a code for this profile or enter the code from its matching profile on a paired device. Your local bookmarks and history may be shared after linking. This link cannot be changed in this preview.").into()),
+                vec![button(view, "orlo-profile-code-create", tr("Create Profile Code"),
+                    ButtonKind::Plain, state.busy, cmd("orloDataCreateProfile"))],
+            ));
+            rows.push(row(
+                &p,
+                None,
+                Some(tr("Profile code").into()),
+                None,
+                vec![
+                    code,
+                    button(
+                        view,
+                        "orlo-profile-code-join",
+                        tr("Link Profile"),
+                        ButtonKind::Primary,
+                        state.busy,
+                        cmd("orloDataJoinProfile"),
+                    ),
+                ],
+            ));
+            return Some(crate::primitives::list::group(&p, rows).into_any_element());
+        }
+        Some(code) if code.starts_with("p_") => rows.push(row(
+            &p,
+            None,
+            Some(tr("Profile linked").into()),
+            Some(code.to_owned()),
+            vec![button(
+                view,
+                "orlo-profile-code-copy",
+                tr("Copy Profile Code"),
+                ButtonKind::Plain,
+                state.busy,
+                cmd("orloDataCopyProfile"),
+            )],
+        )),
+        Some(_) => rows.push(row(
+            &p,
+            None,
+            Some(tr("Main browser data").into()),
+            None,
+            Vec::new(),
+        )),
     }
     let categories = [
         (
@@ -2071,14 +2176,14 @@ fn orlo_browser_data_section(view: &SettingsWindowView) -> Option<AnyElement> {
             "orlo-data-history",
             "orloDataHistory",
             settings.is_some_and(|s| s.history),
-            state.view.as_ref().and_then(|v| v.history),
+            current.data.history,
         ),
         (
             "Bookmarks",
             "orlo-data-bookmarks",
             "orloDataBookmarks",
             settings.is_some_and(|s| s.bookmarks),
-            state.view.as_ref().and_then(|v| v.bookmarks),
+            current.data.bookmarks,
         ),
     ];
     rows.extend(
@@ -2119,15 +2224,13 @@ fn orlo_browser_data_section(view: &SettingsWindowView) -> Option<AnyElement> {
             cmd("orloDataRefresh"),
         )],
     ));
-    if on_normal_profile
-        && let Some(data) = &state.view
-        && !data.recent_history.is_empty()
-    {
+    let data = &current.data;
+    if !data.recent_history.is_empty() {
         rows.push(row(
             &p,
             None,
             Some(tr("Recent Synced History").into()),
-            None,
+            Some(tr("Removing a synced visit does not delete the original history on another device.").into()),
             Vec::new(),
         ));
         rows.extend(

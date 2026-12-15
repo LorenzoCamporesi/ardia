@@ -258,6 +258,7 @@ pub struct SettingsWindowView {
     pub(crate) new_tab_url: Entity<TextInput>,
     orlo_links: orlo_links::LinksUi,
     orlo_browser_data: orlo_browser_data::BrowserDataUi,
+    orlo_browser_profile_code: Entity<TextInput>,
     pub(crate) orlo_pairing: orlo_pairing::PairingUi,
     pub(crate) orlo_sync_server: Entity<TextInput>,
     pub(crate) orlo_sync_server_error: bool,
@@ -336,6 +337,11 @@ impl SettingsWindowView {
                 .labelled("Orlo Server")
         });
         orlo_sync_server.update(cx, |input, cx| input.set_text(server, false, cx));
+        let orlo_browser_profile_code = cx.new(|cx| {
+            TextInput::new(crate::i18n::tr("Profile code"), cx)
+                .tab_to_next()
+                .labelled(crate::i18n::tr("Profile code"))
+        });
         let new_tab_url = cx.new(|cx| TextInput::new("New Tab page", cx).tab_to_next());
         let rename_input = cx.new(|cx| TextInput::new("Profile name", cx).tab_to_next());
         let container_name = cx.new(|cx| TextInput::new("Container name", cx).tab_to_next());
@@ -347,6 +353,7 @@ impl SettingsWindowView {
         sheet_amount.update(cx, |input, cx| input.set_style(style, cx));
         new_tab_url.update(cx, |input, cx| input.set_style(style, cx));
         orlo_sync_server.update(cx, |input, cx| input.set_style(style, cx));
+        orlo_browser_profile_code.update(cx, |input, cx| input.set_style(style, cx));
         rename_input.update(cx, |input, cx| input.set_style(style, cx));
         container_name.update(cx, |input, cx| input.set_style(style, cx));
         site_input.update(cx, |input, cx| input.set_style(style, cx));
@@ -489,6 +496,7 @@ impl SettingsWindowView {
             new_tab_url,
             orlo_links: orlo_links::LinksUi::new(cx),
             orlo_browser_data: Default::default(),
+            orlo_browser_profile_code,
             orlo_pairing: Default::default(),
             orlo_sync_server,
             orlo_sync_server_error: false,
@@ -959,6 +967,8 @@ impl SettingsWindowView {
         self.new_tab_url
             .update(cx, |input, cx| input.set_style(style, cx));
         self.orlo_sync_server
+            .update(cx, |input, cx| input.set_style(style, cx));
+        self.orlo_browser_profile_code
             .update(cx, |input, cx| input.set_style(style, cx));
         self.rename_input
             .update(cx, |input, cx| input.set_style(style, cx));

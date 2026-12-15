@@ -11,6 +11,7 @@ import org.json.JSONObject
 internal class OrloHistorySync(
     private val link: OrloPhoneLink,
     private val history: History,
+    private val profile: String? = null,
 ) {
     suspend fun cached(): JSONObject = execute(JSONObject().put("action", "read"))
 
@@ -19,16 +20,16 @@ internal class OrloHistorySync(
         val visits = JSONArray()
         var before: VisitCursor? = null
         repeat(MAX_PAGES) {
-            val page = history.page(before, "", PAGE_SIZE, null)
+            val page = history.orloPage(before, "", PAGE_SIZE, profile, false)
             page.asSequence()
-                .filter { it.spaceId == null && it.visitedMs in (now - RETENTION_MS)..now }
+                .filter { it.spaceId == orloNativeSpace(profile) && it.visitedMs in (now - RETENTION_MS)..now }
                 .take(MAX_VISITS - visits.length())
                 .forEach { visit ->
                     visits.put(JSONObject()
                         .put("url", visit.url)
                         .put("title", visit.title)
                         .put("visited_at_ms", visit.visitedMs)
-                        .put("space_id", JSONObject.NULL)
+                        .put("space_id", visit.spaceId)
                         .put("private", false))
                 }
             val oldest = page.lastOrNull()
@@ -46,7 +47,7 @@ internal class OrloHistorySync(
     suspend fun forget(url: String, throughMs: Long): JSONObject = erase(url, null, throughMs)
 
     suspend fun eraseVisit(visit: Visit): JSONObject {
-        require(visit.spaceId == null) { "This visit does not belong to the paired regular profile." }
+        require(visit.spaceId == orloNativeSpace(profile)) { "This visit does not belong to the paired regular profile." }
         return eraseSyncedVisit(visit.url, visit.visitedMs)
     }
 
@@ -62,17 +63,17 @@ internal class OrloHistorySync(
 
     private suspend fun execute(command: JSONObject): JSONObject =
         link.withNativeCredential { root, origin, account, token, epoch, key ->
-            JSONObject(com.ardia.mobile.orloSyncHistory(root, origin, account, token, epoch, key, command.toString()))
+            JSONObject(com.ardia.mobile.orloSyncHistory(root, origin, account, token, epoch, key, profile, command.toString()))
         }
 
     companion object {
-        fun create(context: Context, history: History): OrloHistorySync? {
+        fun create(context: Context, history: History, profile: String? = null): OrloHistorySync? {
             val app = context.applicationContext
             val origin = OrloSyncServer.effective(
                 OrloSyncServerPreference(app).override(), BuildConfig.ORLO_SYNC_SERVER_URL,
             )
             if (origin.isEmpty()) return null
-            return OrloHistorySync(OrloPhoneLink(app, origin), history)
+            return OrloHistorySync(OrloPhoneLink(app, origin), history, profile)
         }
 
 
@@ -82,3 +83,5 @@ internal class OrloHistorySync(
         const val RETENTION_MS = 90L * 86_400_000
     }
 }
+
+internal fun orloNativeSpace(profile: String?): String = "orlo-section:${profile ?: "default"}"

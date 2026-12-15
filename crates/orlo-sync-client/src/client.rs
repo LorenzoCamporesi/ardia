@@ -1132,6 +1132,61 @@ mod tests {
             .projection
             .tree();
         assert!(!primary_tree.contains(&favorite));
+
+        let project = desktop.create_profile_scope("desktop-project").unwrap();
+        phone.bind_profile("phone-project", &project).unwrap();
+        let now = 1_800_000_000_020;
+        let shared_url = "https://example.net/shared";
+        let record = |title| history::SourceVisit {
+            url: shared_url,
+            title,
+            visited_at_ms: now - 1,
+            private: false,
+        };
+        history::refresh_scoped(&desktop, &scope, now, [record("Work")]).unwrap();
+        history::refresh_scoped(&desktop, &project, now, [record("Project")]).unwrap();
+        for (remote, title) in [(&scope, "Work"), (&project, "Project")] {
+            let from_cloud = history::refresh_scoped(&phone, remote, now, []).unwrap();
+            assert!(matches!(from_cloud.status, Status::Synced));
+            assert!(
+                from_cloud
+                    .projection
+                    .visits()
+                    .any(|visit| visit.url == shared_url && visit.title == title)
+            );
+        }
+
+        let pending =
+            history::queue_scoped(&phone, &project, history::forget(shared_url, now).unwrap())
+                .unwrap();
+        assert_eq!(pending.pending, 1);
+        assert!(
+            desktop
+                .execute_category_batch::<history::Projection>(&project, None, true)
+                .unwrap()
+                .projection
+                .visits()
+                .any(|visit| visit.url == shared_url)
+        );
+
+        let restarted = create("phone", &second_token);
+        for id in ["phone-work", "phone-project"] {
+            let linked = restarted.profile_scope(id).unwrap().unwrap();
+            let synced = history::refresh_scoped(&restarted, &linked, now, []).unwrap();
+            assert!(matches!(synced.status, Status::Synced));
+            assert_eq!(synced.pending, 0);
+        }
+        let has_visit = |linked: &str| {
+            desktop
+                .execute_category_batch::<history::Projection>(linked, None, true)
+                .unwrap()
+                .projection
+                .visits()
+                .any(|visit| visit.url == shared_url)
+        };
+        assert!(has_visit(&scope));
+        assert!(!has_visit(&project));
+        assert!(!has_visit("primary"));
         assert!(matches!(
             phone.execute(Command::Refresh).unwrap().status,
             Status::Synced

@@ -679,6 +679,7 @@ pub struct AppCoordinator {
     key_utility: Mutex<Option<UtilityWindowKind>>,
     #[cfg(target_os = "macos")]
     settings_window: Mutex<Option<(gpui::WindowId, isize)>>,
+    pub(crate) orlo_auto_sync: Arc<crate::orlo_auto_sync::AutoSync>,
     store_subscription: Mutex<Option<ardia_state::Subscription>>,
     pub(crate) signal: HostSignal,
     pub(crate) icon_disk: Option<crate::favicons::DiskCache>,
@@ -696,6 +697,7 @@ pub struct AppCoordinator {
 
 impl Drop for AppCoordinator {
     fn drop(&mut self) {
+        self.orlo_auto_sync.stop();
         crate::webkit::swap::drain_swaps(self.retiring_owner);
         crate::webkit::retiring::drain_owner(self.retiring_owner, self.side.owner());
     }
@@ -802,6 +804,7 @@ impl AppCoordinator {
             key_utility: Mutex::new(None),
             #[cfg(target_os = "macos")]
             settings_window: Mutex::new(None),
+            orlo_auto_sync: Arc::default(),
             store_subscription: Mutex::new(None),
             signal: HostSignal::new(),
             plugins_v3: Mutex::new(None),
@@ -1492,6 +1495,14 @@ impl AppCoordinator {
     }
 
     pub(crate) fn note_store_update(&self, update: &Update) {
+        if update
+            .changes
+            .topics
+            .intersects(Topics::HISTORY | Topics::BOOKMARKS | Topics::PROFILES | Topics::SETTINGS)
+            && crate::orlo_browser_data::eligible(self)
+        {
+            self.orlo_auto_sync.schedule_local_change();
+        }
         for &id in &update.changes.closed_cast_dialogs {
             if self.side.is_owner() {
                 self.close_cast_dialog(id);
@@ -1628,6 +1639,7 @@ impl AppCoordinator {
     }
 
     pub(crate) fn boot_session(&self) {
+        crate::orlo_auto_sync::start(self);
         self.sync_control_server();
         self.report_cli_active_tab();
         self.prewarm_automation_rules();
@@ -3987,6 +3999,7 @@ impl AppCoordinator {
         self.system_quit.lock().will_shut_down();
         self.take_quit_attempt(|open| !open.handed_to_engine);
         self.shutting_down.store(true, Ordering::Release);
+        self.orlo_auto_sync.stop();
         crate::webkit::page::flush_history();
     }
 

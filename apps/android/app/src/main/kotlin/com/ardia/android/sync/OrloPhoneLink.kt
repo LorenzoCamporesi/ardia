@@ -65,7 +65,7 @@ private fun newToken(): String {
     return try { Base64.getUrlEncoder().withoutPadding().encodeToString(bytes) } finally { bytes.fill(0) }
 }
 
-internal class OrloPhoneLink(private val context: Context, private val origin: String) {
+internal class OrloPhoneLink(private val context: Context, internal val origin: String) {
     private val store = OrloPhoneCredentialStore(context.applicationContext, origin)
     private val http = OkHttpClient.Builder()
         .followRedirects(false)

@@ -411,20 +411,20 @@ private fun HistoryList(browser: Browser, query: String, nativeProfile: String?,
     val days = remember(visits, synced, done, explicitlySynced) {
         mergeHistoryDays(visits, synced, done, explicitlySynced)
     }
-    LaunchedEffect(cloud, revision) {
+    val syncRevision by browser.orloBrowserData.revision.collectAsState()
+    LaunchedEffect(cloud, revision, syncRevision) {
         if (cloud == null) return@LaunchedEffect
-        try {
-            cloudView = cloud.cached()
-            delay(350)
-            cloudView = cloud.refresh()
+        cloudView = try {
+            cloud.cached()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
+            null
         }
     }
 
     suspend fun keepDeletion(write: suspend () -> JSONObject): Boolean = try {
-        cloudView = write()
+        cloudView = browser.orloBrowserData.editHistory(write)
         true
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -683,6 +683,7 @@ private fun BookmarkList(browser: Browser, query: String, folder: BookmarkFolder
                                         if (browser.incognito.value) return@launch
                                         try {
                                             check(browser.store.bookmarks.removeOrloBookmark(item.id, nativeProfile, item.spaceId == null, false))
+                                            if (item.spaceId != null) browser.orloBrowserData.edited()
                                         } catch (cancelled: CancellationException) {
                                             throw cancelled
                                         } catch (_: Exception) {

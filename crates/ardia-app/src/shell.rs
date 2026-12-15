@@ -1702,6 +1702,7 @@ pub fn install(
     crate::scripting::mac::install(cx, coordinator.clone());
     crate::profiling::observe_keys(cx);
     crate::pip_activation::install(&coordinator);
+    crate::orlo_auto_sync::observe_foreground(&coordinator);
     crate::system_contrast::install(cx, &coordinator);
     crate::screen_lock::install(&coordinator);
     crate::link_activation::install(&coordinator);

@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import com.ardia.android.R
 import com.ardia.android.browse.Browser
 import com.ardia.android.orloText
-import com.ardia.android.sync.OrloHistorySync
 import com.ardia.android.sync.OrloPhoneLink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -116,7 +115,7 @@ internal fun OrloBrowserDataPane(link: OrloPhoneLink, browser: Browser) {
                         }) { Text(orloText(R.string.orlo_browser_data_code_copy)) }
                     } else {
                         TextButton(enabled = !busy, onClick = {
-                            run { channel = link.profileLink(profileId, "create") }
+                            run { channel = link.profileLink(profileId, "create"); browser.orloBrowserData.configurationChanged() }
                         }) { Text(orloText(R.string.orlo_browser_data_code_create)) }
                         OutlinedTextField(
                             value = input,
@@ -133,6 +132,7 @@ internal fun OrloBrowserDataPane(link: OrloPhoneLink, browser: Browser) {
                                 try {
                                     channel = link.profileLink(profileId, "bind", input.trim())
                                     input = ""
+                                    browser.orloBrowserData.configurationChanged()
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
                                 } catch (_: Exception) {
@@ -147,25 +147,22 @@ internal fun OrloBrowserDataPane(link: OrloPhoneLink, browser: Browser) {
             Row {
                 Text(orloText(R.string.orlo_browser_data_history), modifier = Modifier.weight(1f))
                 TextButton(enabled = !busy && !isPrivate && enabled != null, onClick = {
-                    run { preferences = link.browserDataSettings(categoryPreference("history", !hasHistory)); historyStatus = null }
+                    run { preferences = link.browserDataSettings(categoryPreference("history", !hasHistory)); historyStatus = null; browser.orloBrowserData.configurationChanged() }
                 }) { Text(orloText(if (hasHistory) R.string.orlo_browser_data_disable else R.string.orlo_browser_data_enable)) }
             }
             historyStatus?.let { Text(orloText(browserDataStatus(it))) }
             Row {
                 Text(orloText(R.string.orlo_browser_data_bookmarks), modifier = Modifier.weight(1f))
                 TextButton(enabled = !busy && !isPrivate && enabled != null, onClick = {
-                    run { preferences = link.browserDataSettings(categoryPreference("bookmarks", !hasBookmarks)); bookmarkStatus = null }
+                    run { preferences = link.browserDataSettings(categoryPreference("bookmarks", !hasBookmarks)); bookmarkStatus = null; browser.orloBrowserData.configurationChanged() }
                 }) { Text(orloText(if (hasBookmarks) R.string.orlo_browser_data_disable else R.string.orlo_browser_data_enable)) }
             }
             bookmarkStatus?.let { Text(orloText(browserDataStatus(it))) }
             Button(enabled = !busy && !isPrivate && (profileId == null || channel != null) && (hasHistory || hasBookmarks), onClick = {
                 run {
-                    if (hasHistory && !browser.incognito.value) {
-                        historyStatus = OrloHistorySync(link, browser.store.history, profileId).refresh().optString("status")
-                    }
-                    if (hasBookmarks && !browser.incognito.value) {
-                        bookmarkStatus = link.syncBookmarks(browser.store.bookmarks, profileId)
-                    }
+                    val result = browser.orloBrowserData.refreshProfile(link, profileId)
+                    historyStatus = result.history
+                    bookmarkStatus = result.bookmarks
                 }
             }) { Text(orloText(if (busy) R.string.orlo_links_sync_working else R.string.orlo_links_sync_now)) }
         }

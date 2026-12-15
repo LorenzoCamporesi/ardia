@@ -59,11 +59,13 @@ internal fun OrloSyncServerPane(browser: Browser) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = value != null && value != stored, onClick = {
                     preference.save(value)
+                    browser.orloBrowserData.configurationChanged()
                     stored = value
                     draft = value.orEmpty()
                 }) { Text(orloText(R.string.orlo_save_1509f5)) }
                 TextButton(enabled = stored != null, onClick = {
                     preference.save(null)
+                    browser.orloBrowserData.configurationChanged()
                     stored = null
                     draft = OrloSyncServer.effective(null, buildDefault)
                 }) { Text(orloText(R.string.orlo_use_build_default_0671e7)) }
@@ -110,6 +112,7 @@ private fun PairPhoneControls(origin: String, browser: Browser) {
             status = orloText(R.string.orlo_connecting_to_your_mac_974cdb)
             try {
                 work()
+                browser.orloBrowserData.configurationChanged()
                 status = success
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled

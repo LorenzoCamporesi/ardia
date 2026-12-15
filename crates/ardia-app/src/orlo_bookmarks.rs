@@ -182,6 +182,7 @@ pub(crate) fn sync(
     profile: &ProfileId,
     engine: &str,
     scope: &str,
+    origin: &str,
 ) -> Result<Status, String> {
     if !client
         .browser_data_settings()
@@ -195,10 +196,16 @@ pub(crate) fn sync(
         checkpoint,
         scope,
         || {
+            if !crate::orlo_browser_data::profile_still_matches(app, origin, profile, engine) {
+                return Err("The browser profile or sync server changed.".into());
+            }
             let tree = tree_at(app, profile, engine)?;
             Ok(capture(&tree)?.snapshot)
         },
         |before, rows| {
+            if !crate::orlo_browser_data::profile_still_matches(app, origin, profile, engine) {
+                return Err("The browser profile or sync server changed.".into());
+            }
             let tree = tree_at(app, profile, engine)?;
             let native = capture(&tree)?;
             if &native.snapshot != before {

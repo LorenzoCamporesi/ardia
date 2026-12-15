@@ -33,6 +33,7 @@ import com.ardia.mobile.TabOrigin
 import com.ardia.mobile.TabPatch
 import com.ardia.mobile.TabsSnapshot
 import com.ardia.mobile.Transition
+import com.ardia.android.sync.OrloBrowserDataSync
 import com.ardia.android.sync.OrloHistorySync
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -77,6 +78,9 @@ class Browser(
     internal val addressBar = AddressBarPreference(context)
     internal val tabFolders = TabFolders.local(context, ::isRegularTab)
     internal val tabSections = TabSections(context, ::isRegularTab)
+    internal val orloBrowserData by lazy {
+        OrloBrowserDataSync(context.applicationContext, store, scope, { tabSections.state.value.sections.map { it.id } }, incognito)
+    }
     internal val savedLinks = SavedLinksStore(context)
 
     private fun isRegularTab(id: String): Boolean =
@@ -748,7 +752,7 @@ class Browser(
         scope.launch {
             try {
                 if (BuildConfig.APPLICATION_ID == OrloSyncServer.APP_ID) {
-                    store.bookmarks.addOrloBookmark(tab.url, tab.title.ifBlank { tab.url }, profile, false)
+                    if (store.bookmarks.addOrloBookmark(tab.url, tab.title.ifBlank { tab.url }, profile, false)) orloBrowserData.edited()
                     notice(orloText(R.string.orlo_added_to_bookmarks_1ff8bf))
                     return@launch
                 }
@@ -779,7 +783,7 @@ class Browser(
                     }
                     if (enabled) {
                         try {
-                            sync.clear(fromMs, until)
+                            orloBrowserData.editHistory { sync.clear(fromMs, until) }
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {
@@ -918,7 +922,7 @@ class Browser(
     }
 
     private fun commit(id: String, page: Page, navigation: Long, url: String, title: String, transition: Transition) {
-        if (tab(id) == null) return
+        val source = tab(id) ?: return
         val state = page.state.value
         val profile = sectionOf(id)
         val commit = NavigationCommit(
@@ -936,7 +940,8 @@ class Browser(
             try {
                 if (engine.existing(id) !== page || sectionOf(id) != profile) return@launch
                 if (BuildConfig.APPLICATION_ID == OrloSyncServer.APP_ID) {
-                    store.tabs.commitOrloNavigation(commit, profile)
+                    val result = store.tabs.commitOrloNavigation(commit, profile)
+                    if (!source.isPrivate && result.visitId != null) orloBrowserData.visited(profile)
                 } else {
                     store.tabs.commitNavigation(commit)
                 }

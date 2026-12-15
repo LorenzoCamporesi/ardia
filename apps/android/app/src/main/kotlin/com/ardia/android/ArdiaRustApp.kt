@@ -59,6 +59,7 @@ class ArdiaRustApp : Application(), SyncOwner {
                 val browser = Browser(this@ArdiaRustApp, store, engine, downloads, TabPictures(this@ArdiaRustApp), scope)
                 engine.warmUp()
                 browser.start()
+                if (BuildConfig.APPLICATION_ID == com.ardia.android.sync.OrloSyncServer.APP_ID) browser.orloBrowserData.attach()
                 NativeTelemetry.start(this@ArdiaRustApp, store, scope)
                 if (store.expoUpgrade.expoDataLeftBehind) {
                     browser.notice(orloText(R.string.orlo_orlo_couldn_t_import_your_previous_browser_data_the_dfc2b9))

@@ -15,9 +15,10 @@ internal class OrloHistorySync(
 ) {
     suspend fun cached(): JSONObject = execute(JSONObject().put("action", "read"))
 
-    suspend fun refresh(): JSONObject {
+    suspend fun refresh(includeLocal: Boolean = true): JSONObject {
         val now = System.currentTimeMillis()
         val visits = JSONArray()
+        if (!includeLocal) return executeRefresh(now, visits)
         var before: VisitCursor? = null
         repeat(MAX_PAGES) {
             val page = history.orloPage(before, "", PAGE_SIZE, profile, false)

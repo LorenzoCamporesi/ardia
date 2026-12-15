@@ -118,17 +118,17 @@ pub enum Status {
 
 #[derive(Debug, thiserror::Error)]
 pub enum ClientError {
-    #[error("Orlo could not open the saved link collection.")]
+    #[error("Volta could not open the saved link collection.")]
     Storage,
-    #[error("Orlo could not save this link.")]
+    #[error("Volta could not save this link.")]
     Event(#[from] EventError),
-    #[error("Orlo could not open the linked account.")]
+    #[error("Volta could not open the linked account.")]
     Credential,
     #[error("This sync profile code is invalid.")]
     ProfileCode,
     #[error("This device already links one of these profiles to a different profile.")]
     ProfileBound,
-    #[error("Orlo could not contact the sync server.")]
+    #[error("Volta could not contact the sync server.")]
     Network,
     #[error("The server no longer accepts this device or vault version.")]
     AccountChanged,

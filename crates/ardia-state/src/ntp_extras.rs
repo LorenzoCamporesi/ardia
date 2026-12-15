@@ -22,9 +22,9 @@ pub const TELEMETRY_VERSION: u64 = 2;
 pub const TRIAL_FIELD: &str = "defaultBrowserTrialStartedAt";
 pub const CHECK_IN_DONE_FIELD: &str = "defaultBrowserCheckInDoneAt";
 
-pub const CHECK_IN_TITLE: &str = "How are you liking Orlo?";
+pub const CHECK_IN_TITLE: &str = "How are you liking Volta?";
 pub const CHECK_IN_ACTION: &str = "Leave us feedback";
-pub const ASK_TITLE: &str = "Help fix Orlo?";
+pub const ASK_TITLE: &str = "Help fix Volta?";
 pub const ASK_BODY: &str =
     "Share anonymous crash reports and usage stats. No sites, searches or typing. Ever.";
 pub const ASK_SHARE: &str = "Share";
@@ -51,7 +51,7 @@ const fn item(title: &'static str, body: &'static str) -> ReleaseNoteItem {
 
 pub const RELEASE_NOTES: &[ReleaseNotes] = &[ReleaseNotes {
     version: "1.0",
-    title: "Hello, Orlo",
+    title: "Hello, Volta",
     summary: "The first release: a calm, fast browser that keeps your tabs, your pages and your focus in one place.",
     items: &[
         item(

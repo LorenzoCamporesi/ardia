@@ -245,7 +245,7 @@ mod tests {
         WindowSpec {
             bounds: Bounds::default(),
             class,
-            title: "Orlo",
+            title: "Volta",
             lights: point(px(18.), px(23.)),
             min: size(px(500.), px(400.)),
             background: false,
@@ -262,9 +262,9 @@ mod tests {
             ["ardia", "ardia-little", "ardia-settings", "ardia-import"],
         );
         assert_eq!(
-            WindowClass::ALL.map(|class| class.app_id_in(Some("dev.ardia.Orlo"))),
+            WindowClass::ALL.map(|class| class.app_id_in(Some("dev.ardia.Volta"))),
             [
-                "dev.ardia.Orlo",
+                "dev.ardia.Volta",
                 "ardia-little",
                 "ardia-settings",
                 "ardia-import"
@@ -340,7 +340,7 @@ mod tests {
         let little = browser
             .host
             .open_window(ardia_state::windows::WindowKind::LittleArdia, None)
-            .expect("a Little Orlo window");
+            .expect("a Little Volta window");
         let shared: std::sync::Arc<dyn crate::UiHost> = browser.host;
         let little = cx
             .update(|cx| {
@@ -353,11 +353,11 @@ mod tests {
                     cx,
                 )
             })
-            .expect("Little Orlo opens");
+            .expect("Little Volta opens");
         let mut visual = gpui::VisualTestContext::from_window(little, cx);
         assert!(
             !visual.window_deep_color(),
-            "a Little Orlo window stays eight-bit"
+            "a Little Volta window stays eight-bit"
         );
         let settings = cx
             .update(|cx| crate::open_settings_window(shared, cx))

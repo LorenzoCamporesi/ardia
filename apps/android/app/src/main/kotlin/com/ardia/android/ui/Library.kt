@@ -270,7 +270,7 @@ sealed interface HistoryEntry {
         override val title: String get() = entry.title
         override val atMs: Long get() = entry.visitedMs
     }
-    data class Orlo(val entry: SyncedHistoryEntry) : HistoryEntry {
+    data class Volta(val entry: SyncedHistoryEntry) : HistoryEntry {
         override val key: String get() = "orlo-${entry.visitedMs}-${entry.url}"
         override val url: String get() = entry.url
         override val title: String get() = entry.title
@@ -310,7 +310,7 @@ fun mergeHistoryDays(
     for (entry in orlo) {
         if (entry.visitedMs < floor || (entry.visitedMs to entry.url) in localExact) continue
         val day = localDayStart(entry.visitedMs)
-        byDay.getOrPut(day) { ArrayList() }.add(HistoryEntry.Orlo(entry))
+        byDay.getOrPut(day) { ArrayList() }.add(HistoryEntry.Volta(entry))
     }
     return byDay.entries
         .sortedByDescending { it.key }
@@ -456,7 +456,7 @@ private fun HistoryList(browser: Browser, query: String, nativeProfile: String?,
             item(key = "day-${day.dayStartMs}") { SectionHeader(dayTitle(day.dayStartMs)) }
             items(day.entries, key = { it.key }) { entry ->
                 val isSynced = entry is HistoryEntry.Synced
-                val isOrlo = entry is HistoryEntry.Orlo
+                val isOrlo = entry is HistoryEntry.Volta
                 Box {
                     ListItemRow(
                         leading = { Favicon(null, entry.url, 24.dp) },

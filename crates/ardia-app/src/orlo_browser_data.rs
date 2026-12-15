@@ -122,7 +122,7 @@ impl Connection {
     fn open(app: &AppCoordinator, origin: &str) -> Result<Self, String> {
         let root = app
             .data_dir()
-            .ok_or("Orlo could not open browser data sync.")?
+            .ok_or("Volta could not open browser data sync.")?
             .join("orlo-saved-links");
         let (token, key, account, epoch) = crate::orlo_registration::pairing_secrets(origin)?;
         let client = Client::from_encoded_key(&root, origin, &account, &token, epoch, &key)

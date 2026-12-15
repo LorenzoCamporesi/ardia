@@ -175,7 +175,7 @@ internal class OrloPhoneLink(private val context: Context, internal val origin: 
         val epoch = pending.getLong("epoch")
         val claim = JSONObject()
             .put("claim_secret", checkedId(pending, "claim"))
-            .put("device_name", "Orlo Android")
+            .put("device_name", "Volta Android")
             .put("device_token", token)
         val receipt = try {
             request("/pairings/$id/claim", role, claim, 201)
@@ -239,7 +239,7 @@ internal class OrloPhoneLink(private val context: Context, internal val origin: 
         }
 }
 
-private class PairingHttpError(val status: Int) : IllegalStateException("The Orlo server declined pairing.")
+private class PairingHttpError(val status: Int) : IllegalStateException("The Volta server declined pairing.")
 
 private class OrloPhoneCredentialStore(context: Context, origin: String) {
     private val scope = MessageDigest.getInstance("SHA-256").digest(origin.toByteArray())
@@ -247,11 +247,11 @@ private class OrloPhoneCredentialStore(context: Context, origin: String) {
 
     private fun key(create: Boolean): SecretKey {
         val db = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val entry = db.getEntry("Orlo Account Pairing v1", null) as? KeyStore.SecretKeyEntry
+        val entry = db.getEntry("Volta Account Pairing v1", null) as? KeyStore.SecretKeyEntry
         if (entry != null) return entry.secretKey
-        check(create) { "Orlo couldn't unlock this device credential." }
+        check(create) { "Volta couldn't unlock this device credential." }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
-            init(KeyGenParameterSpec.Builder("Orlo Account Pairing v1",
+            init(KeyGenParameterSpec.Builder("Volta Account Pairing v1",
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
@@ -264,7 +264,7 @@ private class OrloPhoneCredentialStore(context: Context, origin: String) {
 
     fun read(): JSONObject? {
         if (!file.exists()) return null
-        val bytes = DurableFile.read(file, 8192) ?: error("Orlo couldn't read the protected account.")
+        val bytes = DurableFile.read(file, 8192) ?: error("Volta couldn't read the protected account.")
         check(bytes.size > 29 && bytes[0] == 1.toByte())
         val clear = Cipher.getInstance("AES/GCM/NoPadding").run {
             init(Cipher.DECRYPT_MODE, key(false), GCMParameterSpec(128, bytes, 1, 12))

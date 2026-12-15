@@ -539,9 +539,9 @@ pub fn description(view: &SettingsWindowView, row: &Row) -> Option<SharedString>
             Some("Genius opens new tabs next to the current one until you choose here.".to_owned())
         }
         "tabs.openLinksInLittleArdia" => Some(if settings.open_links_in_little_ardia {
-            "A link from Discord, Slack or Mail opens in Little Orlo, a small window of its own. ⌘O moves it into Orlo; closing it throws it away.".to_owned()
+            "A link from Discord, Slack or Mail opens in Little Volta, a small window of its own. ⌘O moves it into Volta; closing it throws it away.".to_owned()
         } else {
-            "A link from Discord, Slack or Mail opens as a new tab in the Orlo window you used last.".to_owned()
+            "A link from Discord, Slack or Mail opens as a new tab in the Volta window you used last.".to_owned()
         }),
         "tabs.autoHideTabs" if auto_hide_conflicts(view).is_some() => auto_hide_conflicts(view),
         "tabs.autoHideTabs" => {
@@ -2072,7 +2072,7 @@ fn build_menu_paths() -> MenuLayout {
         path.pop();
     }
     let bar = dia_menu_bar(&MenuContext {
-        app_name: "Orlo".to_owned(),
+        app_name: "Volta".to_owned(),
         ..MenuContext::default()
     });
     let mut out = HashMap::new();
@@ -2398,9 +2398,9 @@ fn command_rows(orlo: bool) -> impl Iterator<Item = ((usize, usize), SharedStrin
         })
         .map(move |spec| {
             let title = match (orlo, spec.command) {
-                (true, Command::NewLittleArdia) => "New Little Orlo Window",
-                (true, Command::Quit) => "Quit Orlo",
-                (true, Command::Hide) => "Hide Orlo",
+                (true, Command::NewLittleArdia) => "New Little Volta Window",
+                (true, Command::Quit) => "Quit Volta",
+                (true, Command::Hide) => "Hide Volta",
                 _ => spec.title,
             };
             (

@@ -6842,7 +6842,7 @@ impl UiHost for AppCoordinator {
             return;
         }
         let Some(root) = self.data_dir().map(|dir| dir.join("orlo-saved-links")) else {
-            let _ = reply.send(Err("Orlo could not open the saved link collection.".into()));
+            let _ = reply.send(Err("Volta could not open the saved link collection.".into()));
             return;
         };
         let state = self.store.snapshot();
@@ -6865,9 +6865,9 @@ impl UiHost for AppCoordinator {
                     let mut vault_key = zeroize::Zeroizing::new([0u8; 32]);
                     let count = URL_SAFE_NO_PAD
                         .decode_slice(&*key, &mut *vault_key)
-                        .map_err(|_| "Orlo could not open the linked account.".to_owned())?;
+                        .map_err(|_| "Volta could not open the linked account.".to_owned())?;
                     if count != 32 {
-                        return Err("Orlo could not open the linked account.".into());
+                        return Err("Volta could not open the linked account.".into());
                     }
                     let client = orlo_sync_client::client::Client::new(
                         &root, &origin, &account, &token, epoch, &vault_key,
@@ -6887,7 +6887,7 @@ impl UiHost for AppCoordinator {
     ) {
         if self.config.scratch || self.config.background || self.is_shutting_down() {
             let _ = reply.send(Err(
-                "Use the regular Orlo profile to register this device.".into()
+                "Use the regular Volta profile to register this device.".into()
             ));
             return;
         }
@@ -6912,7 +6912,7 @@ impl UiHost for AppCoordinator {
             || self.is_shutting_down()
         {
             let _ = events.unbounded_send(ardia_ui::host::OrloPairingEvent::Finished(Err(
-                "Use the regular Orlo app on your Mac to add a phone.".into(),
+                "Use the regular Volta app on your Mac to add a phone.".into(),
             )));
             return;
         }

@@ -582,10 +582,10 @@ pub fn password_manager_apps_note(
             "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their desktop apps."
         }
         Platform::Mac if in_applications => {
-            "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their Mac apps. For 1Password, add Orlo once: in the 1Password app, open Settings › Browser › Add Browser and choose Orlo."
+            "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their Mac apps. For 1Password, add Volta once: in the 1Password app, open Settings › Browser › Add Browser and choose Volta."
         }
         Platform::Mac => {
-            "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their Mac apps. For 1Password, move Orlo to your Applications folder and reopen it (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose it."
+            "1Password, Bitwarden, KeePassXC and Proton Pass extensions connect to their Mac apps. For 1Password, move Volta to your Applications folder and reopen it (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose it."
         }
     }
 }
@@ -1342,7 +1342,7 @@ fn other_engines_page(view: &SettingsWindowView) -> AnyElement {
             &p,
             "From extensions",
             Some(SharedString::new_static(
-                "Some extensions can add search engines to Orlo.",
+                "Some extensions can add search engines to Volta.",
             )),
             None,
         ));
@@ -3134,8 +3134,8 @@ fn next_site_sheet() -> u64 {
     SITE_SHEETS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
 }
 
-pub const GRANT_FAILED: &str = "Orlo couldn't give the extension access to that site.";
-pub const REVOKE_FAILED: &str = "Orlo couldn't take that site away from the extension.";
+pub const GRANT_FAILED: &str = "Volta couldn't give the extension access to that site.";
+pub const REVOKE_FAILED: &str = "Volta couldn't take that site away from the extension.";
 
 pub fn site_change_reason(problem: &str, fallback: &str) -> String {
     let trimmed = problem.trim();

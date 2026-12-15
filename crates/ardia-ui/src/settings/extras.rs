@@ -34,7 +34,7 @@ use crate::sidebar::motion_clock;
 
 pub const COMMAND: &str = "settings:extras:";
 pub const SETUP_CODE_HINT: &str = "Paste the code from the demo on ardia.dev to bring over the layout, look and pinned apps you picked there.";
-pub const FULL_CONTROL_SUMMARY: &str = "Can fully control Orlo";
+pub const FULL_CONTROL_SUMMARY: &str = "Can fully control Volta";
 pub const CONTROL_PLUGIN: &str = "cli";
 pub const NO_ACCESS_SYMBOL: &str = "checkmark.shield";
 pub const NO_ACCESS_LINE: &str = "No special access: it only keeps its own data";
@@ -1261,14 +1261,14 @@ pub fn handed_over_note(effective: &str, plugins: &[ManagerPlugin]) -> Option<St
         return None;
     }
     if effective == "none" {
-        return Some("Your password manager extension handles logins in this profile, so Orlo doesn't offer to save them.".to_owned());
+        return Some("Your password manager extension handles logins in this profile, so Volta doesn't offer to save them.".to_owned());
     }
     let title = plugins
         .iter()
         .find(|p| format!("plugin:{}", p.name) == effective)
         .map_or("Another password manager", |p| p.title.as_str());
     Some(format!(
-        "{title} handles logins in this profile, so Orlo doesn't offer to save them. Logins already saved in Orlo still fill."
+        "{title} handles logins in this profile, so Volta doesn't offer to save them. Logins already saved in Volta still fill."
     ))
 }
 
@@ -1303,12 +1303,12 @@ pub fn unavailable_note(
     let plugin = plugin?;
     Some(if plugin.installed {
         format!(
-            "{} is off, so this profile uses Orlo until you turn it back on in Plugins or pick another password manager.",
+            "{} is off, so this profile uses Volta until you turn it back on in Plugins or pick another password manager.",
             plugin.title
         )
     } else {
         format!(
-            "{} isn't installed, so this profile uses Orlo. Pick another password manager, or install it again.",
+            "{} isn't installed, so this profile uses Volta. Pick another password manager, or install it again.",
             plugin.title
         )
     })
@@ -1323,7 +1323,7 @@ pub fn manager_options(
     let off_plugin = stored
         .filter(|stored| *stored != effective && choice_plugin(stored).is_some())
         .map(str::to_owned);
-    let mut options = vec![("ardia".to_owned(), "Orlo".to_owned(), false)];
+    let mut options = vec![("ardia".to_owned(), "Volta".to_owned(), false)];
     options.extend(
         plugins
             .iter()
@@ -1571,16 +1571,16 @@ pub const LINUX_ALLOWED_BROWSERS: &str = "/etc/1password/custom_allowed_browsers
 pub const LINUX_BROWSER_NAME: &str = "ardia";
 pub const ALLOWED_BROWSERS_LIMIT: u64 = 64 * 1024;
 pub const PAIRING_TITLE: &str = "Connect to the 1Password app";
-const PAIRING_TRUST: &str = "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Orlo, the extension locks itself on its own timer.";
+const PAIRING_TRUST: &str = "The 1Password app unlocks its extension only in browsers it trusts. Until it trusts Volta, the extension locks itself on its own timer.";
 
 pub fn pairing_steps(in_applications: bool) -> String {
     if in_applications {
         format!(
-            "{PAIRING_TRUST} In the 1Password app, open Settings › Browser › Add Browser and choose Orlo."
+            "{PAIRING_TRUST} In the 1Password app, open Settings › Browser › Add Browser and choose Volta."
         )
     } else {
         format!(
-            "{PAIRING_TRUST} Move Orlo to your Applications folder and reopen it (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose Orlo."
+            "{PAIRING_TRUST} Move Volta to your Applications folder and reopen it (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose Volta."
         )
     }
 }
@@ -2018,7 +2018,7 @@ pub fn removal_question(detail: &PluginDetail) -> crate::host::Confirmation {
         message: if detail.official {
             "Its download and its commands on your PATH are removed. Its data and secrets stay, so installing it again picks up where you left off.".to_owned()
         } else {
-            "It's deleted from Orlo's plugins folder along with the access you gave it. Its data stays."
+            "It's deleted from Volta's plugins folder along with the access you gave it. Its data stays."
                 .to_owned()
         },
         confirm: "Remove".to_owned(),
@@ -2189,7 +2189,7 @@ mod tests {
         OfficialPlugin {
             name: "cli".into(),
             title: "Command Line".into(),
-            blurb: "Drive Orlo".into(),
+            blurb: "Drive Volta".into(),
             icon: "terminal.fill".into(),
             state,
             version: Some("0.6.0".into()),
@@ -2461,7 +2461,7 @@ mod tests {
         assert_eq!(
             titles,
             vec![
-                "Orlo",
+                "Volta",
                 "Vault",
                 "Gone (not installed)",
                 "None (an extension handles logins)"
@@ -2479,7 +2479,7 @@ mod tests {
             )
             .as_deref(),
             Some(
-                "Gone is off, so this profile uses Orlo until you turn it back on in Plugins or pick another password manager."
+                "Gone is off, so this profile uses Volta until you turn it back on in Plugins or pick another password manager."
             )
         );
         assert_eq!(handed_over_note("ardia", &plugins), None);
@@ -2560,7 +2560,7 @@ mod tests {
         };
         assert_eq!(
             plugin_row_line(&detail),
-            "Official · Can fully control Orlo · Does things · Running"
+            "Official · Can fully control Volta · Does things · Running"
         );
         assert_eq!(status_of(&detail, false), "Running");
         let broken = PluginDetail {

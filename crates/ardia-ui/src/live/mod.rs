@@ -189,30 +189,30 @@ pub fn request_failure(
     responsible_other: bool,
 ) -> Option<String> {
     let hint = if responsible_other {
-        " macOS may have checked the app that opened Orlo instead of Orlo: quit Orlo, open it from the Dock or Finder, then connect again."
+        " macOS may have checked the app that opened Volta instead of Volta: quit Volta, open it from the Dock or Finder, then connect again."
     } else {
         ""
     };
     match access {
         CalendarAccess::FullAccess | CalendarAccess::Fixture => None,
         CalendarAccess::Restricted => Some(format!(
-            "Calendar access is restricted on this Mac, by Screen Time or your organization. If you can change it, allow Orlo in {CALENDARS_PRIVACY}."
+            "Calendar access is restricted on this Mac, by Screen Time or your organization. If you can change it, allow Volta in {CALENDARS_PRIVACY}."
         )),
         CalendarAccess::WriteOnly => Some(format!(
-            "Orlo can only add events to your calendars. Choose Full Access for Orlo in {CALENDARS_PRIVACY}."
+            "Volta can only add events to your calendars. Choose Full Access for Volta in {CALENDARS_PRIVACY}."
         )),
         CalendarAccess::Denied => Some(format!(
-            "Orlo isn't allowed to read your calendars. Turn on Orlo in {CALENDARS_PRIVACY}."
+            "Volta isn't allowed to read your calendars. Turn on Volta in {CALENDARS_PRIVACY}."
         )),
         CalendarAccess::NotDetermined => Some(match request_error {
             Some(error) => format!(
-                "macOS couldn't give Orlo calendar access ({error}). Check {CALENDARS_PRIVACY}.{hint}"
+                "macOS couldn't give Volta calendar access ({error}). Check {CALENDARS_PRIVACY}.{hint}"
             ),
             None if responsible_other => {
-                format!("macOS didn't ask Orlo for calendar access.{hint}")
+                format!("macOS didn't ask Volta for calendar access.{hint}")
             }
             None => {
-                format!("macOS didn't ask for calendar access. Allow Orlo in {CALENDARS_PRIVACY}.")
+                format!("macOS didn't ask for calendar access. Allow Volta in {CALENDARS_PRIVACY}.")
             }
         }),
     }

@@ -870,7 +870,7 @@ pub fn recreate_question(label: &str) -> Confirmation {
     Confirmation {
         title: "Recreate Sync Folder?".to_owned(),
         message: format!(
-            "Orlo will create a new sync folder at {label} and upload your synced data from this {COMPUTER}. If the folder is on a disconnected drive or still downloading from another device, reconnect it or wait instead."
+            "Volta will create a new sync folder at {label} and upload your synced data from this {COMPUTER}. If the folder is on a disconnected drive or still downloading from another device, reconnect it or wait instead."
         ),
         confirm: "Recreate Folder".to_owned(),
         destructive: false,
@@ -1464,10 +1464,10 @@ pub const QR_NOTE: &str = qr_note(PLATFORM);
 pub const fn qr_note(platform: Platform) -> &'static str {
     match platform {
         Platform::Mac => {
-            "Click Show Code. On your iPhone, open Orlo, tap Sync With Mac, and scan the code. For another Mac, you can also scan it with your iPhone’s camera and paste the words there with Universal Clipboard."
+            "Click Show Code. On your iPhone, open Volta, tap Sync With Mac, and scan the code. For another Mac, you can also scan it with your iPhone’s camera and paste the words there with Universal Clipboard."
         }
         Platform::Windows | Platform::Linux => {
-            "Click Show Code. On your phone, open Orlo and scan the code. For another computer, enter the 24 words there instead."
+            "Click Show Code. On your phone, open Volta and scan the code. For another computer, enter the 24 words there instead."
         }
     }
 }
@@ -1478,7 +1478,7 @@ pub fn connect_subtitle() -> String {
 
 pub fn connect_subtitle_on(platform: Platform) -> String {
     format!(
-        "On your other {}, open Orlo › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
+        "On your other {}, open Volta › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
         crate::platform_copy::computer(platform)
     )
 }
@@ -1974,7 +1974,7 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
                 row(
                     &p,
                     None,
-                    Some(crate::i18n::tr("Orlo Server").into()),
+                    Some(crate::i18n::tr("Volta Server").into()),
                     Some(crate::i18n::tr("Choose the server for this device. Existing local data stays on this device.").into()),
                     vec![input],
                 ),
@@ -2002,7 +2002,7 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
                     } else if view.orlo_registration_busy {
                         crate::i18n::tr("Checking device registration…").into()
                     } else {
-                        crate::i18n::tr("Create a new Orlo sync account on this server. Don't use this to join an existing account.").into()
+                        crate::i18n::tr("Create a new Volta sync account on this server. Don't use this to join an existing account.").into()
                     }),
                     vec![button(
                         view,
@@ -2411,7 +2411,7 @@ fn orlo_phone_section(view: &SettingsWindowView) -> Option<AnyElement> {
         .stage
     {
         Stage::Idle => (
-            "Scan a one-time code with Orlo on Android.",
+            "Scan a one-time code with Volta on Android.",
             None,
             vec![action("orlo-pair-start", "Add Phone", "orloPairStart")],
         ),
@@ -2878,7 +2878,7 @@ mod tests {
         assert!(delete_subtitle_on(Platform::Mac).ends_with("Your data on each Mac stays."));
         assert!(
             connect_subtitle_on(Platform::Mac)
-                .starts_with("On your other Mac, open Orlo › Settings")
+                .starts_with("On your other Mac, open Volta › Settings")
         );
         assert_eq!(
             remove_profile_question("Work").title,

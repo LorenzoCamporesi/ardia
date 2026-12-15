@@ -51,7 +51,7 @@ fn orlo_settings_keeps_real_features_and_hides_unavailable_upstream_ones(cx: &mu
 
     let host = MockUiHost::fresh();
     host.set_orlo_build();
-    // Even if upstream metadata is present, it isn't an Orlo update service.
+    // Even if upstream metadata is present, it isn't an Volta update service.
     host.set_updater(Some(updater(true)));
     host.set_official_plugins(
         Some(vec![

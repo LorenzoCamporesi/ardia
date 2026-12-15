@@ -334,7 +334,7 @@ impl SettingsWindowView {
         let orlo_sync_server = cx.new(|cx| {
             TextInput::new("https://sync.example.com", cx)
                 .tab_to_next()
-                .labelled("Orlo Server")
+                .labelled("Volta Server")
         });
         orlo_sync_server.update(cx, |input, cx| input.set_text(server, false, cx));
         let orlo_browser_profile_code = cx.new(|cx| {
@@ -1539,7 +1539,7 @@ impl SettingsWindowView {
         cx.spawn(async move |this, cx| {
             let result = result
                 .await
-                .unwrap_or_else(|_| Err("Orlo couldn't start device registration.".to_owned()));
+                .unwrap_or_else(|_| Err("Volta couldn't start device registration.".to_owned()));
             let _ = this.update(cx, |view, cx| {
                 if view.orlo_registration_generation != generation {
                     return;

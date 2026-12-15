@@ -8,7 +8,7 @@ use zeroize::Zeroizing;
 use crate::secrets::{SecretRead, SecretStore};
 
 const MAX_RECEIPT: usize = 2048;
-const STORE_ERROR: &str = "Orlo couldn't access the system credential store.";
+const STORE_ERROR: &str = "Volta couldn't access the system credential store.";
 static REGISTRATION: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
 
 #[derive(Serialize, Deserialize)]
@@ -39,7 +39,7 @@ fn random_secret() -> Result<String, String> {
     rustls::crypto::ring::default_provider()
         .secure_random
         .fill(&mut *secret)
-        .map_err(|_| "Orlo couldn't generate a device credential.".to_owned())?;
+        .map_err(|_| "Volta couldn't generate a device credential.".to_owned())?;
     Ok(URL_SAFE_NO_PAD.encode(&*secret))
 }
 
@@ -132,7 +132,7 @@ pub(crate) fn run(origin: &str, create: bool) -> Result<bool, String> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .map_err(|_| "Orlo couldn't start the registration request.".to_owned())?;
+        .map_err(|_| "Volta couldn't start the registration request.".to_owned())?;
     pending.receipt = Some(runtime.block_on(register(&origin, &pending.token))?);
     save(&store, &id, &pending)?;
     Ok(true)
@@ -146,23 +146,23 @@ async fn register(origin: &str, token: &str) -> Result<Receipt, String> {
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(15))
         .build()
-        .map_err(|_| "Orlo couldn't start the registration request.".to_owned())?;
+        .map_err(|_| "Volta couldn't start the registration request.".to_owned())?;
     // Only the device credential and a generic label are sent. The vault key is never sent.
     let mut response = client
         .post(format!("{origin}/api/v1/accounts/register"))
         .bearer_auth(token)
         .header("Content-Type", "application/json")
         .header("Accept", "application/json")
-        .body(r#"{"device_name":"Orlo Desktop"}"#)
+        .body(r#"{"device_name":"Volta Desktop"}"#)
         .send()
         .await
-        .map_err(|_| "Couldn't reach the Orlo server. Try again.".to_owned())?;
+        .map_err(|_| "Couldn't reach the Volta server. Try again.".to_owned())?;
     match response.status().as_u16() {
         201 => {}
         404 => return Err("This server doesn't offer new device registration.".into()),
         409 => return Err("The server no longer accepts this device credential.".into()),
         429 => return Err("The server is limiting registrations. Try again later.".into()),
-        _ => return Err("The Orlo server didn't accept the registration.".into()),
+        _ => return Err("The Volta server didn't accept the registration.".into()),
     }
     let mut body = Vec::new();
     while let Some(chunk) = response

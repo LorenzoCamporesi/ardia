@@ -8,7 +8,7 @@ use crate::ipc::ControlError;
 pub const NO_SUCH_MENU: &str = "There's no open menu with that id; menus.open lists them.";
 pub const PRIVATE_WINDOW_OPEN: &str =
     "A private window is open, so the ardia command doesn't use the menu bar until it closes.";
-pub const NATIVE_ITEMS_NEED_VISIBLE: &str = "A background Orlo runs no native menu item (Minimize, Zoom and the like), and run refuses every command there, so menus.runBar runs nothing in it.";
+pub const NATIVE_ITEMS_NEED_VISIBLE: &str = "A background Volta runs no native menu item (Minimize, Zoom and the like), and run refuses every command there, so menus.runBar runs nothing in it.";
 pub const DYNAMIC_ROW_REFUSED: &str = "That row stands for a menu built from open windows, profiles, pages or history, which the ardia command doesn't read or run.";
 pub const NO_SUCH_ITEM: &str =
     "There's no menu bar item with that path and ref; menus.bar lists them.";
@@ -73,7 +73,7 @@ pub const METHODS: &[SocketMethod] = &[
     SocketMethod {
         name: "menus.open",
         mutates: false,
-        description: "Page context menus captured in a hidden Orlo, each with the tab and window it came from and its items' enabled and checked state. No other menu is listed: one on screen (a page's, a <select> popup's, Orlo's own, WebKit's) has no proven source",
+        description: "Page context menus captured in a hidden Volta, each with the tab and window it came from and its items' enabled and checked state. No other menu is listed: one on screen (a page's, a <select> popup's, Volta's own, WebKit's) has no proven source",
         params: empty,
         result: "[{id, kind, window, tab, items}]",
         run: Run::Now(open),
@@ -114,7 +114,7 @@ pub const METHODS: &[SocketMethod] = &[
     SocketMethod {
         name: "menus.runBar",
         mutates: true,
-        description: "Run a menu bar item from menus.bar: an Orlo command goes through run and its policy (refused when it needs the person, such as Open File or Print); a window item (Minimize, Zoom, Enter Full Screen, Minimize All, Arrange in Front) goes to the named key window or the app, with no menu validation. In a background Orlo it runs nothing: run refuses every command there, and native items need a visible Orlo. Also refused while any private window is open, for dynamic rows, and for Quit, Hide, Close Window, updates and items that only act through the responder chain",
+        description: "Run a menu bar item from menus.bar: an Volta command goes through run and its policy (refused when it needs the person, such as Open File or Print); a window item (Minimize, Zoom, Enter Full Screen, Minimize All, Arrange in Front) goes to the named key window or the app, with no menu validation. In a background Volta it runs nothing: run refuses every command there, and native items need a visible Volta. Also refused while any private window is open, for dynamic rows, and for Quit, Hide, Close Window, updates and items that only act through the responder chain",
         params: || {
             obj(
                 json!({
@@ -292,7 +292,7 @@ impl AppCoordinator {
     #[cfg(not(target_os = "macos"))]
     pub fn menu_catalog(&self) -> Result<Vec<Value>, ControlError> {
         Err(refused(
-            "This Orlo has no menu bar the ardia command can read.",
+            "This Volta has no menu bar the ardia command can read.",
         ))
     }
 }
@@ -669,7 +669,7 @@ mod tests {
             Some(&json!("dynamic@list@Move to Window"))
         );
         assert!(find_row(&rows, "dynamic@list@History").is_some());
-        assert!(find_row(&rows, &reference(&["Orlo", "Services"], "dynamic@menu")).is_some());
+        assert!(find_row(&rows, &reference(&["Volta", "Services"], "dynamic@menu")).is_some());
         let shown = Value::Array(rows.clone()).to_string();
         assert!(!shown.contains("probe"), "the probe entries never show");
         let mut all = Vec::new();
@@ -743,7 +743,7 @@ mod tests {
         .expect_err("dynamic rows don't run");
         assert_eq!(refused.code, "refused");
         assert!(refused.message.contains("built from open windows"));
-        let quit = find_row(&rows, &reference(&["Orlo", "Quit Orlo"], "cmd:quit")).expect("Quit");
+        let quit = find_row(&rows, &reference(&["Volta", "Quit Volta"], "cmd:quit")).expect("Quit");
         assert_eq!(
             code(json!({ "path": quit["path"], "ref": quit["ref"] })),
             "refused"

@@ -143,7 +143,7 @@ fn replay(tree: &BookmarkTree, native: &Native, rows: Vec<Entry>) -> Result<Book
         }
     }
     let next = applied_tree(tree, &visible, now)
-        .ok_or("Orlo could not reconstruct the bookmark folders.")?;
+        .ok_or("Volta could not reconstruct the bookmark folders.")?;
     if capture(&next)?.snapshot != expected {
         return Err("The bookmark folders did not round-trip. No data was changed.".into());
     }
@@ -220,7 +220,7 @@ pub(crate) fn sync(
                     Ok(())
                 }
                 ReplaceBookmarksOutcome::Applied => Err(
-                    "Orlo could not confirm bookmarks were saved. Sync again to recover.".into(),
+                    "Volta could not confirm bookmarks were saved. Sync again to recover.".into(),
                 ),
                 _ => Err("Local bookmarks changed. Sync again to include your edits.".into()),
             }

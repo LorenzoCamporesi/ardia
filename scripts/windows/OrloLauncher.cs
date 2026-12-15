@@ -5,9 +5,9 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Orlo")]
-[assembly: AssemblyProduct("Orlo")]
-[assembly: AssemblyDescription("Orlo browser preview")]
+[assembly: AssemblyTitle("Volta")]
+[assembly: AssemblyProduct("Volta")]
+[assembly: AssemblyDescription("Volta browser preview")]
 
 internal static class OrloLauncher
 {
@@ -22,7 +22,7 @@ internal static class OrloLauncher
             string profile = Path.Combine(local, "Orlo");
             DirectoryInfo directory = Directory.CreateDirectory(profile);
             if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("The Orlo profile folder must not be a junction or symbolic link.");
+                throw new IOException("The Volta profile folder must not be a junction or symbolic link.");
 
             string runtime = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "runtime");
             var launch = new ProcessStartInfo(Path.Combine(runtime, "Ardia.exe"));
@@ -44,7 +44,7 @@ internal static class OrloLauncher
         }
         catch (Exception error)
         {
-            MessageBox.Show(error.Message, "Orlo could not start", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(error.Message, "Volta could not start", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
     }

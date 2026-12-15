@@ -1,4 +1,4 @@
-# Orlo Sync
+# Volta Sync
 
 API-only Laravel Go service. PostgreSQL holds device-credential hashes, short-lived relay frames and a log of opaque encrypted changes. No Next.js, Redis, WebSocket, provider integration, or external runtime dependency beyond PostgreSQL.
 
@@ -43,8 +43,8 @@ See [OpenAPI](openapi.yaml). `go test ./...` runs unit checks; set `ORLO_TEST_DA
 
 1. Apply the database migrations, then set `ORLO_SELF_REGISTRATION=true` on
    the API service and restart it. Leave it off where signup is not intended.
-2. Connect Orlo desktop to your HTTPS origin under Settings → General → Sync.
-   Save the origin, then select **Register This Device** to create a new Orlo
+2. Connect Volta desktop to your HTTPS origin under Settings → General → Sync.
+   Save the origin, then select **Register This Device** to create a new Volta
    account and register its first device. Existing CLI-provisioned accounts
    and other devices are not replaced.
 3. No per-user server command, email login or existing account is required.
@@ -70,7 +70,7 @@ Clients derive a separate AES-256-GCM event key from the paired vault key, accou
 
 Enable each category on each paired device under **Settings → Sync → Browser Data Sync**. The default profile is linked automatically. For another normal desktop profile or Android section, generate a sync profile code on **one device only** and paste it into the corresponding profile or section on the other already paired device. Do not generate a second code: a device cannot silently reassign a linked profile. A profile code is not an account credential and cannot pair a device. Names are never used to guess the mapping.
 
-Enabled categories sync automatically for linked normal profiles. While Orlo is in use, the device runs one sync pass at a time. It checks at startup and when returning to the foreground, groups nearby local changes with a five-second debounce, and schedules a foreground check about every 30 seconds. On Android a network reconnect can wake it immediately; the system may also run a periodic job in the background when network and battery conditions permit, with no delivery-time guarantee. Each profile still has its own queue and replay cursor. Offline changes stay local and network retries back off. **Sync Now** still checks the selected profile explicitly. No server update is required for automatic scheduling.
+Enabled categories sync automatically for linked normal profiles. While Volta is in use, the device runs one sync pass at a time. It checks at startup and when returning to the foreground, groups nearby local changes with a five-second debounce, and schedules a foreground check about every 30 seconds. On Android a network reconnect can wake it immediately; the system may also run a periodic job in the background when network and battery conditions permit, with no delivery-time guarantee. Each profile still has its own queue and replay cursor. Offline changes stay local and network retries back off. **Sync Now** still checks the selected profile explicitly. No server update is required for automatic scheduling.
 
 Incognito is never eligible for sync. Browser data only accepts HTTP(S) addresses without embedded credentials. On Android, older rows with no reliable section attribution stay local rather than being sent as if they were from the default section. Bookmark transfer preserves folders and ordering and checks for local edits before applying a remote tree. History deletions apply to the synced view; timestamped deletion records keep older offline visits from reappearing, without rewriting the other device’s local history.
 

@@ -128,7 +128,7 @@ impl SettingsWindowView {
         cx.spawn(async move |this, cx| {
             let result = result
                 .await
-                .unwrap_or_else(|_| Err("Orlo could not open the saved link collection.".into()));
+                .unwrap_or_else(|_| Err("Volta could not open the saved link collection.".into()));
             let _ = this.update(cx, |view, cx| {
                 let links = &mut view.orlo_links;
                 if links.generation != generation {

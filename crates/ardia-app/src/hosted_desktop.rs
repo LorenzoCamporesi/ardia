@@ -96,7 +96,7 @@ pub fn start(
     if cli::is_orlo_bundle() {
         anyhow::ensure!(
             config.data_dir_from_env && config.data_dir.is_absolute() && config.scratch,
-            "Start Orlo with its launcher and a separate, absolute Orlo data directory"
+            "Start Volta with its launcher and a separate, absolute Volta data directory"
         );
     }
     anyhow::ensure!(!is_running(), "the app already runs on this thread");

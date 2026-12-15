@@ -429,42 +429,42 @@ fn load_checkpoint(path: &Path) -> Result<Checkpoint, String> {
     let file = match fs::File::open(path) {
         Ok(file) => file,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Checkpoint::default()),
-        Err(_) => return Err("Orlo could not open the bookmark sync checkpoint.".into()),
+        Err(_) => return Err("Volta could not open the bookmark sync checkpoint.".into()),
     };
     let mut bytes = Vec::new();
     file.take(MAX_CHECKPOINT_BYTES as u64 + 1)
         .read_to_end(&mut bytes)
-        .map_err(|_| "Orlo could not read the bookmark sync checkpoint.")?;
+        .map_err(|_| "Volta could not read the bookmark sync checkpoint.")?;
     if bytes.len() > MAX_CHECKPOINT_BYTES {
         return Err("The bookmark sync checkpoint is too large.".into());
     }
     serde_json::from_slice(&bytes)
-        .map_err(|_| "Orlo could not open the bookmark sync checkpoint.".into())
+        .map_err(|_| "Volta could not open the bookmark sync checkpoint.".into())
 }
 
 fn save_checkpoint(path: &Path, value: &Checkpoint) -> Result<(), String> {
     let bytes = serde_json::to_vec(value)
-        .map_err(|_| "Orlo could not save the bookmark sync checkpoint.")?;
+        .map_err(|_| "Volta could not save the bookmark sync checkpoint.")?;
     if bytes.len() > MAX_CHECKPOINT_BYTES {
         return Err("The bookmark sync checkpoint is too large.".into());
     }
     let out = path
         .parent()
         .ok_or("No bookmark sync folder is available.")?;
-    fs::create_dir_all(out).map_err(|_| "Orlo could not create the bookmark sync folder.")?;
+    fs::create_dir_all(out).map_err(|_| "Volta could not create the bookmark sync folder.")?;
     let mut temp = tempfile::NamedTempFile::new_in(out)
-        .map_err(|_| "Orlo could not write the bookmark sync checkpoint.")?;
+        .map_err(|_| "Volta could not write the bookmark sync checkpoint.")?;
     temp.write_all(&bytes)
-        .map_err(|_| "Orlo could not write the bookmark sync checkpoint.")?;
+        .map_err(|_| "Volta could not write the bookmark sync checkpoint.")?;
     temp.as_file()
         .sync_all()
-        .map_err(|_| "Orlo could not store the bookmark sync checkpoint.")?;
+        .map_err(|_| "Volta could not store the bookmark sync checkpoint.")?;
     temp.persist(path)
-        .map_err(|_| "Orlo could not commit the bookmark sync checkpoint.")?;
+        .map_err(|_| "Volta could not commit the bookmark sync checkpoint.")?;
     #[cfg(unix)]
     fs::File::open(out)
         .and_then(|dir| dir.sync_all())
-        .map_err(|_| "Orlo could not commit the bookmark sync folder.")?;
+        .map_err(|_| "Volta could not commit the bookmark sync folder.")?;
     Ok(())
 }
 

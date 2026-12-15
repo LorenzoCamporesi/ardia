@@ -111,7 +111,7 @@ internal fun OrloBrowserDataPane(link: OrloPhoneLink, browser: Browser) {
                         SelectionContainer { Text(code) }
                         TextButton(enabled = !busy, onClick = {
                             val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
-                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Orlo", code))
+                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Volta", code))
                         }) { Text(orloText(R.string.orlo_browser_data_code_copy)) }
                     } else {
                         TextButton(enabled = !busy, onClick = {

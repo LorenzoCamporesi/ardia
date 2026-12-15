@@ -143,7 +143,7 @@ pub(crate) fn start(app: &AppCoordinator) {
         })
         .is_err()
     {
-        log::warn!("Orlo could not start browser data auto-sync");
+        log::warn!("Volta could not start browser data auto-sync");
     }
 }
 

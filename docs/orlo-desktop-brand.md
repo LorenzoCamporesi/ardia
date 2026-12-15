@@ -17,8 +17,16 @@ The upstream Ardia credit and notices remain. Ardia as a migration source,
 compatibility identifiers (CLI, settings keys, AppleScript, and profile formats),
 and most components inside Chromium are not renamed by this UI change.
 The Chrome Web Store install and remove buttons are an exception: their Volta
-labels are built into the Chromium engine. On macOS, rebuild the engine and
-package the app with `scripts/build-gpui-macos.sh --local-engine` to test them.
+labels are built into the Chromium engine. On macOS with a prepared Chromium
+tree (see [engine build setup](../spec/engine/build.md)), run:
+
+```sh
+scripts/agent/engine-build && VOLTA_LOCAL_ENGINE=1 bash scripts/build-orlo-macos.sh target/volta-store
+```
+
+Open `target/volta-store/Volta.app` and check both the install and remove labels
+on an extension's Chrome Web Store page. A prebuilt engine from before this
+change will still display Ardia.
 
 Volta Settings keep the version, Chromium credits, browser import, redo setup
 and working plugins. General does not offer Ardia's crash-report service or

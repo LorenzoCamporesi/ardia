@@ -15,8 +15,11 @@ case "$(uname -m)" in
   *) printf 'Volta macOS preview requires an Apple Silicon runner.\n' >&2; exit 1 ;;
 esac
 
-ORLO_PREVIEW=1 bash "$repo/scripts/build-gpui-macos.sh" \
-  --release --strict-engine --arch arm64 --brand release --out "$stage"
+set -- --release --strict-engine --arch arm64 --brand release --out "$stage"
+if [[ "${VOLTA_LOCAL_ENGINE:-0}" == 1 ]]; then
+  set -- "$@" --local-engine
+fi
+ORLO_PREVIEW=1 bash "$repo/scripts/build-gpui-macos.sh" "$@"
 app="$stage/Volta.app"
 mv "$stage/Ardia.app" "$app"
 contents="$app/Contents"

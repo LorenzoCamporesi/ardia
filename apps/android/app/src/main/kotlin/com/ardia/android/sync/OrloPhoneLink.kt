@@ -99,6 +99,11 @@ internal class OrloPhoneLink(private val context: Context, internal val origin: 
             JSONObject(com.ardia.mobile.orloBrowserDataSettings(root, localOrigin, account, token, epoch, key, change?.toString()))
         }
 
+    suspend fun readOpenTabs(profile: String?, refresh: Boolean): JSONObject =
+        withNativeCredential { root, localOrigin, account, token, epoch, key ->
+            JSONObject(com.ardia.mobile.orloReadOpenTabs(root, localOrigin, account, token, epoch, key, profile, refresh))
+        }
+
     suspend fun profileLink(profile: String, action: String = "read", code: String? = null): String? =
         withNativeCredential { root, localOrigin, account, token, epoch, key ->
             val command = JSONObject().put("action", action).apply { if (code != null) put("code", code) }

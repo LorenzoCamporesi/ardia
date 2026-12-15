@@ -683,4 +683,8 @@
     <string name="orlo_browser_data_remove_bookmark">Remove bookmark</string>
     <string name="orlo_browser_data_code_warning">Double-check the profile on both devices. A link cannot be changed after it is set.</string>
     <string name="orlo_browser_data_code_invalid">Could not link this profile. Copy the full code again and make sure it is not already in use for another profile on this device.</string>
+    <string name="orlo_open_tabs_title">Open tabs from Mac</string>
+    <string name="orlo_open_tabs_description">View the tabs open on your Mac without opening them on this phone.</string>
+    <string name="orlo_open_tabs_empty">No open tabs received for this profile yet. Enable open tab sharing on your Mac.</string>
+    <string name="orlo_open_tabs_device">Mac %1$d</string>
 </resources>

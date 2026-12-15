@@ -684,4 +684,8 @@
     <string name="orlo_browser_data_remove_bookmark">Supprimer le favori</string>
     <string name="orlo_browser_data_code_warning">Vérifiez le profil sur les deux appareils. Une fois la liaison établie, elle ne peut pas être modifiée.</string>
     <string name="orlo_browser_data_code_invalid">Impossible d’associer le profil. Copiez à nouveau le code complet et vérifiez qu’il n’est pas déjà utilisé pour un autre profil sur cet appareil.</string>
+    <string name="orlo_open_tabs_title">Onglets ouverts sur Mac</string>
+    <string name="orlo_open_tabs_description">Consultez les onglets ouverts sur votre Mac sans les ouvrir sur ce téléphone.</string>
+    <string name="orlo_open_tabs_empty">Aucun onglet reçu pour ce profil. Activez le partage des onglets ouverts sur votre Mac.</string>
+    <string name="orlo_open_tabs_device">Mac %1$d</string>
 </resources>

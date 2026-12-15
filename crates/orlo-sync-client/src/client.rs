@@ -15,6 +15,7 @@ use zeroize::Zeroizing;
 use crate::browser_data::{BrowserDataSettings, Kind};
 use crate::category::{Category, CategoryBatch, Journal};
 use crate::links::{LinkChange, SavedLink};
+use crate::open_tabs::{self, DeviceSnapshot, Projection, Tab};
 use crate::session::{Receipt, Session};
 use crate::{EventCipher, EventError, PullPage, PushEvent};
 
@@ -331,15 +332,7 @@ impl Client {
     ) -> Result<CategoryView<P>, ClientError> {
         let _guard = LOCAL.lock().map_err(|_| ClientError::Storage)?;
         let clean = Journal::<P>::new(&self.cipher, scope)?;
-        let suffix = URL_SAFE_NO_PAD.encode(RustCrypto::sha256(
-            format!(
-                "{}
-{scope}",
-                P::KIND
-            )
-            .as_bytes(),
-        ));
-        let path = self.path.with_extension(format!("category-{suffix}.json"));
+        let path = self.category_path::<P>(scope);
         let mut state = self.load(&path)?.unwrap_or(clean);
         state.check(&self.cipher, scope)?;
         if let Some(batch) = batch {
@@ -361,6 +354,99 @@ impl Client {
             pending: state.pending_count(),
             status,
         })
+    }
+
+    fn category_path<P: Category>(&self, scope: &str) -> PathBuf {
+        let suffix = URL_SAFE_NO_PAD.encode(RustCrypto::sha256(
+            format!("{}\n{scope}", P::KIND).as_bytes(),
+        ));
+        self.path.with_extension(format!("category-{suffix}.json"))
+    }
+
+    pub fn read_open_tabs(
+        &self,
+        scope: &str,
+        refresh: bool,
+    ) -> Result<CategoryView<Projection>, ClientError> {
+        self.execute_category_batch(scope, None, refresh)
+    }
+
+    fn open_tabs_device(&self) -> String {
+        URL_SAFE_NO_PAD.encode(RustCrypto::hmac_sha256(
+            &*self.cipher.key,
+            &[b"orlo-sync/open-tabs/device/v1", self.token.as_bytes()],
+        ))
+    }
+
+    pub fn publish_open_tabs(&self, scope: &str, tabs: Vec<Tab>) -> Result<Status, ClientError> {
+        let _guard = LOCAL.lock().map_err(|_| ClientError::Storage)?;
+        let path = self.category_path::<Projection>(scope);
+        let clean = Journal::<Projection>::new(&self.cipher, scope)?;
+        let mut state = self.load(&path)?.unwrap_or(clean);
+        state.check(&self.cipher, scope)?;
+
+        // Retry previous ciphertext with its original event identifier first.
+        // Changes while offline do not grow the queue.
+        if state.pending_count() != 0 {
+            let status = self.refresh(&path, &mut state)?;
+            if !matches!(status, Status::Synced) {
+                return Ok(status);
+            }
+        }
+
+        let device = self.open_tabs_device();
+        let tabs = open_tabs::bounded(tabs);
+        let updated_at = open_tabs::now();
+        let projection = state.preview(&self.cipher)?;
+        let unchanged = match projection.last(&device) {
+            Some(previous) => {
+                previous.tabs == tabs
+                    && (previous.updated_at
+                        ..previous
+                            .updated_at
+                            .saturating_add(open_tabs::RENEW_AFTER_SECS))
+                        .contains(&updated_at)
+            }
+            None => tabs.is_empty(),
+        };
+        if unchanged {
+            return Ok(Status::Synced);
+        }
+        let mut next = state.enqueue(
+            &self.cipher,
+            vec![DeviceSnapshot {
+                device,
+                tabs,
+                updated_at,
+            }],
+        )?;
+        self.store(&path, &next)?;
+        self.refresh(&path, &mut next)
+    }
+
+    pub fn clear_open_tabs(&self, scope: &str) -> Result<Status, ClientError> {
+        let _guard = LOCAL.lock().map_err(|_| ClientError::Storage)?;
+        let path = self.category_path::<Projection>(scope);
+        let Some(state) = self.load::<Journal<Projection>>(&path)? else {
+            return Ok(Status::Synced);
+        };
+        state.check(&self.cipher, scope)?;
+        let device = self.open_tabs_device();
+        if state.pending_count() == 0 && state.preview(&self.cipher)?.last(&device).is_none() {
+            return Ok(Status::Synced);
+        }
+        // A pending snapshot may already have reached the server. Replace it
+        // locally before sending the clear; never publish old tabs on opt-out.
+        let mut next = state.without_pending().enqueue(
+            &self.cipher,
+            vec![DeviceSnapshot {
+                device,
+                tabs: Vec::new(),
+                updated_at: open_tabs::now(),
+            }],
+        )?;
+        self.store(&path, &next)?;
+        self.refresh(&path, &mut next)
     }
 
     fn refresh<S: ReplayJournal>(&self, path: &Path, state: &mut S) -> Result<Status, ClientError> {
@@ -1191,5 +1277,59 @@ mod tests {
             phone.execute(Command::Refresh).unwrap().status,
             Status::Synced
         ));
+
+        let open = open_tabs::tab("https://example.net/current", "On the Mac").unwrap();
+        let private = Tab {
+            url: "file:///private.txt".into(),
+            title: "Not shared".into(),
+        };
+        assert!(!desktop.browser_data_settings().unwrap().open_tabs);
+        assert!(matches!(
+            desktop
+                .publish_open_tabs(&scope, vec![open.clone(), private])
+                .unwrap(),
+            Status::Synced
+        ));
+        let phone_view = phone.read_open_tabs(&scope, true).unwrap();
+        assert_eq!(phone_view.projection.visible()[0].tabs, [open.clone()]);
+        assert_eq!(phone_view.pending, 0);
+        assert!(
+            phone
+                .read_open_tabs(&project, true)
+                .unwrap()
+                .projection
+                .visible()
+                .is_empty()
+        );
+        assert!(
+            phone
+                .read_open_tabs("primary", true)
+                .unwrap()
+                .projection
+                .visible()
+                .is_empty()
+        );
+        desktop.publish_open_tabs(&scope, vec![open]).unwrap();
+        assert_eq!(
+            phone.read_open_tabs(&scope, true).unwrap().cursor,
+            phone_view.cursor
+        );
+
+        // A pending positive snapshot written while offline must not be sent on opt-out.
+        let mut offline = create("desktop", &first_token);
+        offline.origin = "http://127.0.0.1:0".to_owned();
+        let later = open_tabs::tab("https://example.net/offline", "Queued offline").unwrap();
+        assert!(matches!(
+            offline.publish_open_tabs(&scope, vec![later]).unwrap(),
+            Status::Offline
+        ));
+        assert!(matches!(
+            desktop.clear_open_tabs(&scope).unwrap(),
+            Status::Synced
+        ));
+        let cleared = restarted.read_open_tabs(&scope, true).unwrap();
+        assert!(cleared.projection.visible().is_empty());
+        assert_eq!(cleared.cursor, phone_view.cursor + 1);
+        assert!(restarted.execute(Command::Refresh).unwrap().rows.is_empty());
     }
 }

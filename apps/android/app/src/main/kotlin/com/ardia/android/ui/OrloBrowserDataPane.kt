@@ -17,12 +17,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ardia.android.R
 import com.ardia.android.browse.Browser
@@ -85,6 +87,7 @@ internal fun OrloBrowserDataPane(link: OrloPhoneLink, browser: Browser) {
     val enabled = preferences
     val hasBookmarks = enabled?.optBoolean("bookmarks") == true
     val hasHistory = enabled?.optBoolean("history") == true
+    val hasOpenTabs = enabled?.optBoolean("open_tabs") == true
     SettingsGroup(footer = orloText(if (isPrivate) R.string.orlo_browser_data_incognito else R.string.orlo_browser_data_profiles)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(orloText(R.string.orlo_browser_data_title))
@@ -158,13 +161,74 @@ internal fun OrloBrowserDataPane(link: OrloPhoneLink, browser: Browser) {
                 }) { Text(orloText(if (hasBookmarks) R.string.orlo_browser_data_disable else R.string.orlo_browser_data_enable)) }
             }
             bookmarkStatus?.let { Text(orloText(browserDataStatus(it))) }
-            Button(enabled = !busy && !isPrivate && (profileId == null || channel != null) && (hasHistory || hasBookmarks), onClick = {
+            if (!isPrivate) {
+                Row {
+                    Text(orloText(R.string.orlo_open_tabs_title), modifier = Modifier.weight(1f))
+                    TextButton(enabled = !busy && enabled != null, onClick = {
+                        run {
+                            preferences = link.browserDataSettings(categoryPreference("open_tabs", !hasOpenTabs))
+                            browser.orloBrowserData.configurationChanged()
+                        }
+                    }) { Text(orloText(if (hasOpenTabs) R.string.orlo_browser_data_disable else R.string.orlo_browser_data_enable)) }
+                }
+                Text(orloText(R.string.orlo_open_tabs_description))
+                if (hasOpenTabs && (profileId == null || channel != null)) {
+                    key(link, profileId, channel) { OrloOpenTabsList(link, browser, profileId) }
+                }
+            }
+            Button(enabled = !busy && !isPrivate && (profileId == null || channel != null) &&
+                (hasHistory || hasBookmarks || hasOpenTabs), onClick = {
                 run {
                     val result = browser.orloBrowserData.refreshProfile(link, profileId)
                     historyStatus = result.history
                     bookmarkStatus = result.bookmarks
                 }
             }) { Text(orloText(if (busy) R.string.orlo_links_sync_working else R.string.orlo_links_sync_now)) }
+        }
+    }
+}
+
+@Composable
+private fun OrloOpenTabsList(link: OrloPhoneLink, browser: Browser, profileId: String?) {
+    val revision by browser.orloBrowserData.revision.collectAsState()
+    var view by remember(revision) { mutableStateOf<JSONObject?>(null) }
+    var unavailable by remember(revision) { mutableStateOf(false) }
+    LaunchedEffect(revision) {
+        try {
+            val result = browser.orloBrowserData.openTabsView(link, profileId)
+            view = result
+            unavailable = result == null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            view = null
+            unavailable = true
+        }
+    }
+    val snapshot = view
+    if (snapshot == null) {
+        if (unavailable) Text(orloText(R.string.orlo_browser_data_failed))
+        return
+    }
+    val status = snapshot.optString("tabs_status")
+    if (status in setOf("offline", "account_changed", "rejected", "more")) {
+        Text(orloText(browserDataStatus(status)))
+    }
+    if (status == "account_changed" || status == "rejected") return
+    val devices = snapshot.optJSONArray("remote_tabs") ?: return
+    if (devices.length() == 0 && status != "offline") Text(orloText(R.string.orlo_open_tabs_empty))
+    for (deviceIndex in 0 until devices.length()) {
+        val device = devices.optJSONObject(deviceIndex) ?: continue
+        val tabs = device.optJSONArray("tabs") ?: continue
+        if (devices.length() > 1) Text(orloText(R.string.orlo_open_tabs_device, deviceIndex + 1))
+        for (tabIndex in 0 until tabs.length()) {
+            val tab = tabs.optJSONObject(tabIndex) ?: continue
+            val host = android.net.Uri.parse(tab.optString("url")).host?.takeIf { it.isNotBlank() } ?: continue
+            val title = tab.optString("title").ifBlank { host }
+            Column(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (title != host) Text(host, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

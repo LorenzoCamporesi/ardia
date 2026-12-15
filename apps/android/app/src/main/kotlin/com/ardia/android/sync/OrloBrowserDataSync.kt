@@ -41,10 +41,14 @@ internal class OrloBrowserDataSync(
     private val sections: () -> List<String>,
     private val incognito: StateFlow<Boolean>,
 ) : DefaultLifecycleObserver {
-    data class Result(val history: String? = null, val bookmarks: String? = null) {
-        val retry: Boolean get() = history in retryable || bookmarks in retryable
-        val more: Boolean get() = history == "more" || bookmarks == "more"
-        val stop: Boolean get() = history in stopReasons || bookmarks in stopReasons
+    data class Result(
+        val history: String? = null,
+        val bookmarks: String? = null,
+        val tabs: String? = null,
+    ) {
+        val retry: Boolean get() = history in retryable || bookmarks in retryable || tabs in retryable
+        val more: Boolean get() = history == "more" || bookmarks == "more" || tabs == "more"
+        val stop: Boolean get() = history in stopReasons || bookmarks in stopReasons || tabs in stopReasons
 
         companion object {
             private val stopReasons = setOf("offline", "account_changed")
@@ -65,6 +69,7 @@ internal class OrloBrowserDataSync(
     private var configurationVersion = 0L
     private val visitVersions = mutableMapOf<String?, Long>()
     private val capturedHistory = mutableMapOf<String?, Pair<Long, Long>>()
+    private val tabResults = mutableMapOf<String?, String>()
     private val revisions = MutableStateFlow(0L)
     val revision: StateFlow<Long> = revisions
     private val network = context.getSystemService(ConnectivityManager::class.java)
@@ -143,6 +148,7 @@ internal class OrloBrowserDataSync(
 
     fun configurationChanged() {
         configurationVersion += 1
+        revisions.value += 1
         failures = 0
         retryAt = 0L
         if (foreground) wake.trySend(Unit)
@@ -154,6 +160,20 @@ internal class OrloBrowserDataSync(
         val result = exchange(link, profile, link.browserDataSettings())
         revisions.value += 1
         result
+    }
+
+    suspend fun openTabsView(link: OrloPhoneLink, profile: String?): JSONObject? = runs.withLock {
+        val version = configurationVersion
+        fun canRead() = !incognito.value && configurationVersion == version &&
+            link.origin == activeOrigin() && (profile == null || profile in sections())
+        if (!canRead()) return@withLock null
+        val status = tabResults[profile].takeIf { capturedOrigin == link.origin }
+        if (status == "account_changed" || status == "rejected") {
+            return@withLock JSONObject().put("tabs_status", status).put("remote_tabs", org.json.JSONArray())
+        }
+        val rows = link.readOpenTabs(profile, refresh = false)
+        if (status != null) rows.put("tabs_status", status)
+        rows.takeIf { canRead() }
     }
 
     suspend fun <T> editHistory(change: suspend () -> T): T = runs.withLock {
@@ -174,7 +194,7 @@ internal class OrloBrowserDataSync(
         val preferences = quietly {
             if (link != null && link.state() == "connected") link.browserDataSettings() else null
         }
-        val wanted = preferences?.let { it.optBoolean("history") || it.optBoolean("bookmarks") } == true
+        val wanted = preferences?.let { it.optBoolean("history") || it.optBoolean("bookmarks") || it.optBoolean("open_tabs") } == true
         if (!backgroundOnly) updateBackgroundJob(context, wanted)
         if (!wanted || link == null) return@withLock wanted
         var failed = false
@@ -205,6 +225,7 @@ internal class OrloBrowserDataSync(
         if (capturedOrigin != link.origin) {
             capturedOrigin = link.origin
             capturedHistory.clear()
+            tabResults.clear()
         }
         val stamp = configurationVersion to (visitVersions[profile] ?: 0L)
         val history = if (preferences.optBoolean("history") && !incognito.value &&
@@ -220,7 +241,17 @@ internal class OrloBrowserDataSync(
             link.origin == activeOrigin() && (profile == null || profile in sections())) {
             quietly { link.syncBookmarks(store.bookmarks, profile) } ?: "rejected"
         } else null
-        return Result(history, bookmarks)
+        val tabs = if (!Result(history, bookmarks).stop && preferences.optBoolean("open_tabs") &&
+            !incognito.value && configurationVersion == stamp.first &&
+            link.origin == activeOrigin() && (profile == null || profile in sections())) {
+            quietly { link.readOpenTabs(profile, refresh = true).getString("tabs_status") } ?: "rejected"
+        } else null
+        when {
+            history == "account_changed" || bookmarks == "account_changed" || tabs == "account_changed" ->
+                (listOf(null) + sections()).forEach { tabResults[it] = "account_changed" }
+            tabs != null -> tabResults[profile] = tabs
+        }
+        return Result(history, bookmarks, tabs)
     }
 
     private fun activeOrigin() = OrloSyncServer.effective(

@@ -684,4 +684,8 @@
     <string name="orlo_browser_data_remove_bookmark">Rimuovi preferito</string>
     <string name="orlo_browser_data_code_warning">Controlla il profilo su entrambi i dispositivi. Una volta impostato il collegamento, non si può cambiare.</string>
     <string name="orlo_browser_data_code_invalid">Impossibile collegare il profilo. Copia di nuovo il codice completo e verifica che non sia già in uso per un altro profilo su questo dispositivo.</string>
+    <string name="orlo_open_tabs_title">Schede aperte sul Mac</string>
+    <string name="orlo_open_tabs_description">Vedi le schede aperte sul Mac senza aprirle su questo telefono.</string>
+    <string name="orlo_open_tabs_empty">Nessuna scheda ricevuta per questo profilo. Attiva la condivisione delle schede aperte sul Mac.</string>
+    <string name="orlo_open_tabs_device">Mac %1$d</string>
 </resources>

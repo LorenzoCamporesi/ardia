@@ -60,6 +60,27 @@ endpoint has a request-level throttle and an hourly creation budget shared
 by all API replicas. Registration does not grant access to existing
 accounts, other people's devices or stored events.
 
+## Open Mac tabs on Android
+
+Update **both** clients before turning on this category. Enable **Open Tabs on
+This Mac** on macOS and **Open tabs from Mac** on Android under
+**Settings → Sync → Browser Data Sync** (on macOS, Sync is in General).
+On Android select the linked profile to see titles and sites from the Mac.
+The list is read-only and does not restore or automatically open anything.
+Android does not upload open tabs. No server update is required, but a client
+from before this category was introduced cannot replay the new record kind.
+
+Only current HTTP(S) tabs in linked normal desktop windows are published.
+Incognito, internal pages, URLs with embedded credentials and unopened pinned
+shortcuts are excluded. Each Mac and profile has its own encrypted snapshot,
+up to 100 tabs (fewer with long titles or addresses). Closing a tab removes
+it from the next snapshot; use **Sync Now** or let the foreground schedule run.
+Unchanged snapshots are renewed periodically while the Mac is active and
+stop being shown 24 hours after the last update. Turning off sharing attempts
+to clear earlier snapshots immediately without uploading pending tabs; if the
+Mac is offline the last visible snapshot expires. This clears the current
+view, not historical encrypted events in the server journal.
+
 ## Synced Links on macOS and Android
 
 After registration and QR pairing, use **Settings → Sync → Synced Links** on both devices. On desktop, Sync is in General. Add a link there, then choose **Sync Now** on the other device. Android also lets you explicitly copy an item from the existing local Saved Links list. That copy does not enroll the local collection in sync. Editing or removing an item in Synced Links propagates to the other device. Open tabs, passwords and private sessions are not uploaded. The saved-links collection does not enroll your history or bookmarks automatically.
@@ -74,7 +95,7 @@ Enabled categories sync automatically for linked normal profiles. While Volta is
 
 Incognito is never eligible for sync. Browser data only accepts HTTP(S) addresses without embedded credentials. On Android, older rows with no reliable section attribution stay local rather than being sent as if they were from the default section. Bookmark transfer preserves folders and ordering and checks for local edits before applying a remote tree. History deletions apply to the synced view; timestamped deletion records keep older offline visits from reappearing, without rewriting the other device’s local history.
 
-The three kinds of events share one account journal on the server. Received records must authenticate before being handed to a category. Each category advances only its own replay cursor; other kinds and other profile slots are ignored after authentication. Update both apps to the same build before enabling the additional categories. Earlier saved-links-only preview builds do not understand these new event kinds.
+The four kinds of events share one account journal on the server. Received records must authenticate before being handed to a category. Each category advances only its own replay cursor; other kinds and other profile slots are ignored after authentication. Update both apps to the same build before enabling the additional categories. Earlier saved-links-only preview builds do not understand these new event kinds.
 
 With a disposable local API, PostgreSQL and self-registration enabled, exercise the same client code without either UI:
 

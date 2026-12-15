@@ -121,6 +121,10 @@ impl SettingsWindowView {
                 kind: Kind::Bookmarks,
                 enabled: !data.is_some_and(|v| v.settings.bookmarks),
             }),
+            "orloDataOpenTabs" => OrloBrowserDataCommand::Data(BrowserDataCommand::Set {
+                kind: Kind::OpenTabs,
+                enabled: !data.is_some_and(|v| v.settings.open_tabs),
+            }),
             "orloDataRefresh" => OrloBrowserDataCommand::Data(BrowserDataCommand::Refresh),
             _ => {
                 let Some((action, index)) = command.split_once(':') else {

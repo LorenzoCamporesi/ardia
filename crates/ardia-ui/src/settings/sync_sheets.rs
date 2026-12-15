@@ -2185,6 +2185,13 @@ fn orlo_browser_data_section(view: &SettingsWindowView) -> Option<AnyElement> {
             settings.is_some_and(|s| s.bookmarks),
             current.data.bookmarks,
         ),
+        (
+            "Open Tabs on This Mac",
+            "orlo-data-open-tabs",
+            "orloDataOpenTabs",
+            settings.is_some_and(|s| s.open_tabs),
+            current.data.tabs_status,
+        ),
     ];
     rows.extend(
         categories
@@ -2220,7 +2227,7 @@ fn orlo_browser_data_section(view: &SettingsWindowView) -> Option<AnyElement> {
             "orlo-browser-data-sync",
             tr("Sync Now"),
             ButtonKind::Primary,
-            blocked || !settings.is_some_and(|s| s.history || s.bookmarks),
+            blocked || !settings.is_some_and(|s| s.history || s.bookmarks || s.open_tabs),
             cmd("orloDataRefresh"),
         )],
     ));

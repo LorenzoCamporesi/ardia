@@ -242,4 +242,5 @@ pub mod bookmarks;
 pub mod category;
 pub mod client;
 pub mod links;
+pub mod open_tabs;
 pub mod session;

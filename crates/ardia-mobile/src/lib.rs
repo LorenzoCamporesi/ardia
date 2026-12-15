@@ -34,6 +34,7 @@ mod library;
 mod logging;
 mod omnibox;
 mod orlo_links;
+mod orlo_open_tabs;
 mod orlo_history;
 mod orlo_profiles;
 mod orlo_bookmarks;

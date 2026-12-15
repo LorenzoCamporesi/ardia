@@ -31,7 +31,7 @@ const HISTORY: &str = "history_v1";
 const BOOKMARKS: &str = "bookmarks_v1";
 
 fn is_scoped(kind: &str) -> bool {
-    matches!(kind, HISTORY | BOOKMARKS)
+    matches!(kind, HISTORY | BOOKMARKS | crate::open_tabs::KIND)
 }
 
 pub(crate) fn valid_scope(scope: &str) -> bool {
@@ -187,6 +187,12 @@ impl<P: Category> Journal<P> {
 
     pub fn cursor(&self) -> u64 {
         self.cursor
+    }
+
+    pub fn without_pending(&self) -> Self {
+        let mut next = self.clone();
+        next.pending.clear();
+        next
     }
 
     pub fn pending_count(&self) -> usize {

@@ -15,8 +15,10 @@ so upgrades use the same local data.
 
 The upstream Ardia credit and notices remain. Ardia as a migration source,
 compatibility identifiers (CLI, settings keys, AppleScript, and profile formats),
-and components shipped inside the prebuilt Chromium engine are not renamed
-by this UI change.
+and most components inside Chromium are not renamed by this UI change.
+The Chrome Web Store install and remove buttons are an exception: their Volta
+labels are built into the Chromium engine. On macOS, rebuild the engine and
+package the app with `scripts/build-gpui-macos.sh --local-engine` to test them.
 
 Volta Settings keep the version, Chromium credits, browser import, redo setup
 and working plugins. General does not offer Ardia's crash-report service or

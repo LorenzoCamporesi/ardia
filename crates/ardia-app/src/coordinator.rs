@@ -1680,15 +1680,19 @@ impl AppCoordinator {
         self.effect(ShellEffect::InstallMenu);
         self.start_live();
         self.start_tab_lifecycle();
-        if self.config.onboarding && !self.config.background {
-            let fresh = self
-                .config
+        let saved_setup = (self.config.onboarding && !self.config.background).then(|| {
+            self.config
                 .data_dir
                 .as_deref()
                 .and_then(crate::onboarding_doc::read)
-                .is_none_or(|record| {
-                    !record.completed && record.step.as_deref().is_none_or(|step| step == "intro")
-                });
+        });
+        if let Some(record) = saved_setup
+            && !record.as_ref().is_some_and(|record| record.completed)
+        {
+            let fresh = record
+                .as_ref()
+                .and_then(|record| record.step.as_deref())
+                .is_none_or(|step| step == "intro");
             self.effect(ShellEffect::OpenUtility(
                 if fresh && !crate::cli::is_orlo_bundle() {
                     UtilityWindowKind::Intro
@@ -6133,10 +6137,16 @@ impl UiHost for AppCoordinator {
         crate::onboarding_doc::read(self.config.data_dir.as_deref()?)
     }
 
-    fn save_onboarding(&self, record: ardia_ui::OnboardingRecord) {
-        if let Some(dir) = self.config.data_dir.clone() {
-            std::thread::spawn(move || crate::onboarding_doc::write(&dir, &record));
+    fn save_onboarding(&self, record: ardia_ui::OnboardingRecord) -> bool {
+        let Some(dir) = self.config.data_dir.as_deref() else {
+            return true;
+        };
+        if record.completed {
+            return crate::onboarding_doc::write(dir, &record);
         }
+        let dir = dir.to_path_buf();
+        std::thread::spawn(move || crate::onboarding_doc::write(&dir, &record));
+        true
     }
 
     fn open_meadow(&self, night: bool, creeper: bool) -> Option<ardia_engine::NativeViewHandle> {

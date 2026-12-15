@@ -1196,8 +1196,8 @@ pub trait UiHost: Send + Sync + 'static {
         None
     }
 
-    fn save_onboarding(&self, record: OnboardingRecord) {
-        let _ = record;
+    fn save_onboarding(&self, _record: OnboardingRecord) -> bool {
+        true
     }
 
     fn onboarding_system(&self) -> OnboardingSystem {

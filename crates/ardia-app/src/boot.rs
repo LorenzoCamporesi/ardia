@@ -109,7 +109,6 @@ pub fn open_store(config: &LaunchConfig) -> anyhow::Result<(Arc<BrowserStore>, b
     crate::private_folder::ensure(&config.data_dir)?;
     let dir = DataDir::new(&config.data_dir);
     let saved = documents::load_onboarding(&dir);
-    let mut onboarding = config.onboarding && saved.as_ref().is_none_or(|doc| !doc.completed());
     let (store, report) = {
         let _span = ardia_profile::span(ardia_profile::Span::SessionRestore);
         let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
@@ -131,10 +130,8 @@ pub fn open_store(config: &LaunchConfig) -> anyhow::Result<(Arc<BrowserStore>, b
         std::sync::atomic::Ordering::Relaxed,
     );
     let has_saved_session = report.source != SessionSource::Fresh;
-    let mark_onboarding = saved.is_none() && has_saved_session;
-    if mark_onboarding {
-        onboarding = false;
-    }
+    let (onboarding, mark_onboarding) =
+        crate::onboarding_doc::launch(config, saved.as_ref(), has_saved_session);
     log::info!(
         "session from {:?} ({} rows dropped{}), program control {}",
         report.source,
@@ -1171,6 +1168,33 @@ mod launch_session_counts {
             tab_freezing: true,
             safe_mode: false,
         }
+    }
+
+    #[test]
+    fn reopening_the_same_store_skips_completed_setup_but_resumes_incomplete_setup() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut config = launch_config(dir.path());
+        config.onboarding = true;
+        assert!(crate::onboarding_doc::write(
+            dir.path(),
+            &ardia_ui::OnboardingRecord {
+                step: Some("layout".into()),
+                ..Default::default()
+            },
+        ));
+        let (first, needs_setup, _) = super::open_store(&config).unwrap();
+        assert!(needs_setup);
+        assert!(crate::onboarding_doc::write(
+            dir.path(),
+            &ardia_ui::OnboardingRecord {
+                completed: true,
+                step: Some("outro".into()),
+                ..Default::default()
+            },
+        ));
+        drop(first);
+        let (_, needs_setup, _) = super::open_store(&config).unwrap();
+        assert!(!needs_setup);
     }
 
     #[test]

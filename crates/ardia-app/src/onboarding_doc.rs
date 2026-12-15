@@ -4,7 +4,7 @@ use ardia_state::persistence::DataDir;
 use ardia_state::persistence::documents::{self, Onboarding};
 use ardia_state::store::now_ms;
 use ardia_ui::OnboardingRecord;
-use ardia_ui::onboarding::flow::SetupMode;
+use ardia_ui::onboarding::flow::{SetupMode, Step};
 
 pub fn read(dir: &Path) -> Option<OnboardingRecord> {
     let doc = documents::load_onboarding(&DataDir::new(dir))?;
@@ -26,7 +26,51 @@ pub fn read(dir: &Path) -> Option<OnboardingRecord> {
     })
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Startup {
+    Guide,
+    Skip,
+    RecordCompletion,
+}
+
+pub(crate) fn startup(
+    requested: bool,
+    doc: Option<&Onboarding>,
+    existing_session: bool,
+    orlo: bool,
+) -> Startup {
+    match doc {
+        Some(doc) if doc.completed() => Startup::Skip,
+        Some(doc) if orlo && doc.step.as_deref() == Some(Step::Outro.key()) => {
+            Startup::RecordCompletion
+        }
+        None if existing_session => Startup::RecordCompletion,
+        _ if requested => Startup::Guide,
+        _ => Startup::Skip,
+    }
+}
+
+pub(crate) fn launch(
+    config: &crate::cli::LaunchConfig,
+    doc: Option<&Onboarding>,
+    existing: bool,
+) -> (bool, bool) {
+    let choice = startup(
+        config.onboarding,
+        doc,
+        existing,
+        crate::cli::is_orlo_bundle(),
+    );
+    (
+        choice == Startup::Guide,
+        choice == Startup::RecordCompletion,
+    )
+}
+
 fn merge_record(doc: &mut Onboarding, record: &OnboardingRecord, now: i64) {
+    if doc.completed() && !record.completed {
+        return;
+    }
     if doc.started_at.is_none() {
         doc.started_at = Some(now);
     }
@@ -46,12 +90,16 @@ fn merge_record(doc: &mut Onboarding, record: &OnboardingRecord, now: i64) {
     }
 }
 
-pub fn write(dir: &Path, record: &OnboardingRecord) {
-    let data = DataDir::new(dir);
-    if let Err(problem) = documents::update_onboarding(&data, |doc| {
+pub fn write(dir: &Path, record: &OnboardingRecord) -> bool {
+    let saved = documents::update_onboarding(&DataDir::new(dir), |doc| {
         merge_record(doc, record, now_ms());
-    }) {
-        log::warn!("couldn't save onboarding progress: {problem}");
+    });
+    match saved {
+        Ok(written) => written,
+        Err(problem) => {
+            log::warn!("couldn't save onboarding progress: {problem}");
+            false
+        }
     }
 }
 
@@ -88,18 +136,91 @@ pub fn record_trial(dir: &Path, now: i64) {
 }
 
 pub fn mark_completed_for_existing_session(dir: &Path) {
-    write(
-        dir,
-        &OnboardingRecord {
-            completed: true,
-            ..OnboardingRecord::default()
-        },
-    );
+    if let Err(problem) = documents::update_onboarding(&DataDir::new(dir), |doc| {
+        let now = now_ms();
+        doc.started_at.get_or_insert(now);
+        doc.completed_at.get_or_insert(now);
+    }) {
+        log::warn!("couldn't record the completion of existing setup: {problem}");
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finishing_setup_is_visible_to_a_new_launch_and_ignores_late_progress() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = DataDir::new(dir.path());
+        assert_eq!(startup(true, None, false, true), Startup::Guide);
+        let done = OnboardingRecord {
+            completed: true,
+            step: Some(Step::Outro.key().into()),
+            source: Some("arc".into()),
+            ..OnboardingRecord::default()
+        };
+        assert!(write(dir.path(), &done));
+        assert!(write(
+            dir.path(),
+            &OnboardingRecord {
+                step: Some(Step::Layout.key().into()),
+                ..OnboardingRecord::default()
+            }
+        ));
+        let saved = documents::load_onboarding(&data).unwrap();
+        assert_eq!(startup(true, Some(&saved), true, true), Startup::Skip);
+        assert_eq!(saved.step.as_deref(), Some(Step::Outro.key()));
+        assert_eq!(saved.source.as_deref(), Some("arc"));
+    }
+
+    #[test]
+    fn orlo_recovers_a_finished_but_uncommitted_last_card_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = DataDir::new(dir.path());
+        for (step, expected) in [
+            (Step::Layout, Startup::Guide),
+            (Step::Outro, Startup::RecordCompletion),
+        ] {
+            let progress = OnboardingRecord {
+                step: Some(step.key().into()),
+                mode: SetupMode::Custom,
+                source: Some("chrome".into()),
+                preset: Some("chrome".into()),
+                ..OnboardingRecord::default()
+            };
+            assert!(write(dir.path(), &progress));
+            let saved = documents::load_onboarding(&data).unwrap();
+            assert_eq!(startup(true, Some(&saved), true, true), expected);
+            assert_eq!(startup(true, Some(&saved), true, false), Startup::Guide);
+        }
+        mark_completed_for_existing_session(dir.path());
+        let saved = documents::load_onboarding(&data).unwrap();
+        assert_eq!(startup(true, Some(&saved), true, true), Startup::Skip);
+        assert_eq!(saved.source.as_deref(), Some("chrome"));
+        assert_eq!(saved.preset.as_deref(), Some("chrome"));
+        assert_eq!(
+            saved
+                .extra
+                .get("customSetup")
+                .and_then(serde_json::Value::as_bool),
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn a_newer_document_is_not_destroyed_or_reported_as_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(documents::ONBOARDING);
+        let future = br#"{"version":99,"future":"kept"}"#;
+        std::fs::write(&path, future).unwrap();
+        let done = OnboardingRecord {
+            completed: true,
+            ..OnboardingRecord::default()
+        };
+        assert!(!write(dir.path(), &done));
+        assert_eq!(std::fs::read(path).unwrap(), future);
+    }
 
     #[test]
     fn progress_and_check_in_writes_wait_for_a_trial_and_preserve_all_fields() {

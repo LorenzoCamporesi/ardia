@@ -1493,6 +1493,11 @@ impl OnboardingWindowView {
                 ))
                 .into_any_element(),
         );
+        if id == QuestionId::Outro
+            && let Some(error) = self.finish_error
+        {
+            out.push(div().child(crate::i18n::t(error)).into_any_element());
+        }
         if id == QuestionId::Outro && !self.flow.redo {
             let tour = self.listen(cx, |this, window, cx| this.finish_with_tour(window, cx));
             out.push(parts::secondary_button(

@@ -2874,8 +2874,9 @@ impl UiHost for MockUiHost {
         })
     }
 
-    fn save_onboarding(&self, record: crate::host::OnboardingRecord) {
+    fn save_onboarding(&self, record: crate::host::OnboardingRecord) -> bool {
         self.record(HostCall::SaveOnboarding(record));
+        true
     }
 
     fn apply_onboarding_system(&self, choice: crate::host::OnboardingSystemChoice) {

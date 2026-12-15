@@ -14,6 +14,7 @@ impl Shell {
     pub(super) fn open_utility(&mut self, kind: UtilityWindowKind, cx: &mut App) {
         if kind == UtilityWindowKind::Onboarding
             && cfg!(target_os = "macos")
+            && !crate::cli::is_orlo_bundle()
             && !self.coordinator.config().background
             && !cx.reduce_motion()
             && self

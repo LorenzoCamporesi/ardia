@@ -470,6 +470,7 @@
   "Couldn't reach the Orlo pairing server.": "Impossible de joindre le serveur d’association Orlo.",
   "Couldn't reach the Orlo server. Try again.": "Impossible de joindre le serveur Orlo. Réessayez.",
   "Couldn't read Safari's data. Try the export file below.": "Impossible de lire les données de Safari. Essayez le fichier d’exportation ci-dessous.",
+  "Couldn't save setup. Try again.": "Impossible d’enregistrer la configuration. Réessayez.",
   "Couldn't save your data": "Impossible d’enregistrer vos données",
   "Couldn't start pairing.": "Impossible de démarrer l’association.",
   "Couldn't write the file. Try another folder.": "J’ai pas pu écrire le fichier.",

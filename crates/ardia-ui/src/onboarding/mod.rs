@@ -112,6 +112,7 @@ pub struct OnboardingWindowView {
     pub(crate) stage: preview::Stage,
     pub(crate) setup_code: Option<setup_screen::SetupCode>,
     pub(crate) leaving: Option<(Instant, bool)>,
+    pub(crate) finish_error: Option<&'static str>,
     pub(crate) overlay: overlay_motion::OverlayMotion,
     pub(crate) ring_themes: Vec<(u64, ardia_theme::IconTheme)>,
     pub(crate) editor_shown: Option<Instant>,
@@ -210,6 +211,7 @@ impl OnboardingWindowView {
             stage: preview::Stage::default(),
             setup_code: None,
             leaving: None,
+            finish_error: None,
             overlay: if picker {
                 overlay_motion::OverlayMotion::settled()
             } else {
@@ -722,7 +724,12 @@ impl OnboardingWindowView {
                 preset: Some(self.flow.preset.key().to_owned()),
             }
         };
-        self.host.save_onboarding(record);
+        if !self.host.save_onboarding(record) {
+            self.finish_error = Some("Couldn't save setup. Try again.");
+            cx.notify();
+            return;
+        }
+        self.finish_error = None;
         let now = crate::sidebar::motion_clock::now();
         self.leaving = Some((now, tour && !self.flow.redo));
         self.overlay.leave(now);

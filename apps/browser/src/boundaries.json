@@ -38,6 +38,17 @@
   },
   "rows": [
     {
+      "id": "orlo-sync:browser-data",
+      "source": "orlo-sync-server",
+      "guard": "The regular default profile must explicitly opt in per account, origin and category. Only authenticated records of the requested kind and encrypted scope may change its local projection. Device enrollment alone does not upload data. Private visits and non-HTTP(S) URLs do not enter the encrypted journal. Independent replay cursors and durable batch identities prevent cross-scope replay and resend after restart.",
+      "checks": [
+        "crates/orlo-sync-client/src/category.rs#interleaved_categories_and_scopes_replay_without_blocking_links",
+        "crates/orlo-sync-client/src/category.rs#native_batch_retries_survive_restart_and_cannot_replay_after_a_new_batch",
+        "crates/orlo-sync-client/src/client.rs#native_opt_in_is_off_by_default_and_bound_to_server_and_account",
+        "crates/orlo-sync-client/src/client.rs#saved_links_exchange_with_laravel_and_postgresql"
+      ]
+    },
+    {
       "id": "orlo-sync:encrypted-saved-links",
       "source": "orlo-sync-server",
       "guard": "HTTP replies and disk reads are bounded. The event is authenticated for the paired account, version, epoch and event ID before decoding or advancing a contiguous cursor. Only HTTP(S) links without credentials reach the collection. Push receipts never advance replay. Local pending changes retain their original sealed ID across retries.",

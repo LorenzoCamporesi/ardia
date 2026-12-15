@@ -96,7 +96,9 @@ impl LinkState {
         let opened = cipher.open_page(self.cursor, page)?;
         let mut next = self.clone();
         for bytes in opened {
-            apply_record(&mut next.links, &bytes)?;
+            if crate::category::is_link_record(&bytes)? {
+                apply_record(&mut next.links, &bytes)?;
+            }
         }
         next.cursor = page.cursor;
         Ok(next)

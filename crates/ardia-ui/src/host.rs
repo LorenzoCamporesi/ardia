@@ -537,6 +537,18 @@ pub trait UiHost: Send + Sync + 'static {
         let _ = event;
     }
 
+    fn orlo_browser_data(
+        &self,
+        _origin: String,
+        _profile: ProfileId,
+        _command: orlo_sync_client::browser_data::BrowserDataCommand,
+        reply: futures::channel::oneshot::Sender<
+            Result<orlo_sync_client::browser_data::BrowserDataView, String>,
+        >,
+    ) {
+        let _ = reply.send(Err("Browser data sync is unavailable in this build.".into()));
+    }
+
     fn orlo_links(
         &self,
         _origin: String,

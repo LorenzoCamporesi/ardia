@@ -545,6 +545,7 @@ dependencies = [
  "orlo-sync-client",
  "parking_lot",
  "rusqlite",
+ "serde",
  "serde_json",
  "snow",
  "tempfile",

@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ardia.android.browse.Browser
 import com.ardia.android.browse.LibrarySection
+import com.ardia.android.sync.OrloHistorySync
 import com.ardia.android.theme.MaterialType
 import com.ardia.design.ArdiaSymbols
 import com.ardia.mobile.ArchiveCursor
@@ -77,8 +78,10 @@ import com.ardia.mobile.Visit
 import com.ardia.mobile.ViewBookmark
 import com.ardia.mobile.ViewProfile
 import com.ardia.mobile.VisitCursor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import java.text.DateFormat
 import java.util.Date
 import java.util.TimeZone
@@ -259,11 +262,23 @@ sealed interface HistoryEntry {
         override val title: String get() = entry.title
         override val atMs: Long get() = entry.visitedMs
     }
+    data class Orlo(val entry: SyncedHistoryEntry) : HistoryEntry {
+        override val key: String get() = "orlo-${entry.visitedMs}-${entry.url}"
+        override val url: String get() = entry.url
+        override val title: String get() = entry.title
+        override val atMs: Long get() = entry.visitedMs
+    }
+
 }
 
 data class MergedHistoryDay(val dayStartMs: Long, val entries: List<HistoryEntry>)
 
-fun mergeHistoryDays(local: List<Visit>, synced: List<SyncedHistoryEntry>, complete: Boolean): List<MergedHistoryDay> {
+fun mergeHistoryDays(
+    local: List<Visit>,
+    synced: List<SyncedHistoryEntry>,
+    complete: Boolean,
+    orlo: List<SyncedHistoryEntry> = emptyList(),
+): List<MergedHistoryDay> {
     val floor = when {
         complete -> Long.MIN_VALUE
         else -> local.minOfOrNull { it.visitedMs } ?: Long.MAX_VALUE
@@ -280,6 +295,14 @@ fun mergeHistoryDays(local: List<Visit>, synced: List<SyncedHistoryEntry>, compl
         val day = localDayStart(entry.visitedMs)
         if (localUrls[day]?.contains(entry.url) == true) continue
         byDay.getOrPut(day) { ArrayList() }.add(HistoryEntry.Synced(entry))
+    }
+    val localExact = local.filter { it.spaceId == null }.mapTo(HashSet()) {
+        it.visitedMs to it.url.substringBefore('#')
+    }
+    for (entry in orlo) {
+        if (entry.visitedMs < floor || (entry.visitedMs to entry.url) in localExact) continue
+        val day = localDayStart(entry.visitedMs)
+        byDay.getOrPut(day) { ArrayList() }.add(HistoryEntry.Orlo(entry))
     }
     return byDay.entries
         .sortedByDescending { it.key }
@@ -322,6 +345,11 @@ private fun HistoryList(browser: Browser, query: String) {
     val scheme = MaterialTheme.colorScheme
     val revision by browser.store.historyRevision.collectAsState()
     val profile = rememberLibraryProfile(browser)
+    val privateMode by browser.incognito.collectAsState()
+    val cloud = remember(context, browser.store.history, privateMode) {
+        if (privateMode) null else OrloHistorySync.create(context, browser.store.history)
+    }
+    var cloudView by remember(cloud) { mutableStateOf<JSONObject?>(null) }
     var visits by remember(query, revision) { mutableStateOf(listOf<Visit>()) }
     var next by remember(query, revision) { mutableStateOf<VisitCursor?>(null) }
     var done by remember(query, revision) { mutableStateOf(false) }
@@ -346,7 +374,42 @@ private fun HistoryList(browser: Browser, query: String) {
         scope.launch { more() }
     }
     val synced = remember(profile, query) { syncedHistory(profile, query) }
-    val days = remember(visits, synced, done) { mergeHistoryDays(visits, synced, done) }
+    val explicitlySynced = remember(cloudView, query) {
+        val filter = query.trim()
+        val rows = cloudView?.optJSONArray("rows")
+        (0 until (rows?.length() ?: 0)).mapNotNull { index ->
+            val row = rows?.optJSONObject(index) ?: return@mapNotNull null
+            val url = row.optString("url")
+            val title = row.optString("title")
+            val time = row.optLong("visited_at_ms")
+            if (time <= 0L || !(url.contains(filter, ignoreCase = true) || title.contains(filter, ignoreCase = true))) null
+            else SyncedHistoryEntry(url, title, time)
+        }
+    }
+    val days = remember(visits, synced, done, explicitlySynced) {
+        mergeHistoryDays(visits, synced, done, explicitlySynced)
+    }
+    LaunchedEffect(cloud, revision) {
+        if (cloud == null) return@LaunchedEffect
+        try {
+            cloudView = cloud.cached()
+            delay(350)
+            cloudView = cloud.refresh()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+        }
+    }
+
+    suspend fun keepDeletion(write: suspend () -> JSONObject): Boolean = try {
+        cloudView = write()
+        true
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        browser.notice(orloText(R.string.orlo_history_sync_remove_failed))
+        false
+    }
     val list = rememberLazyListState()
     LaunchedEffect(query, revision) {
         if (query.isNotEmpty()) delay(150)
@@ -371,11 +434,16 @@ private fun HistoryList(browser: Browser, query: String) {
             item(key = "day-${day.dayStartMs}") { SectionHeader(dayTitle(day.dayStartMs)) }
             items(day.entries, key = { it.key }) { entry ->
                 val isSynced = entry is HistoryEntry.Synced
+                val isOrlo = entry is HistoryEntry.Orlo
                 Box {
                     ListItemRow(
                         leading = { Favicon(null, entry.url, 24.dp) },
                         headline = entry.title.ifBlank { entry.url },
-                        supporting = if (isSynced) listOfNotNull(shownHost(entry.url), profile?.name).joinToString(" · ") else shownHost(entry.url),
+                        supporting = when {
+                            isOrlo -> listOf(shownHost(entry.url), orloText(R.string.orlo_history_sync_source)).joinToString(" · ")
+                            isSynced -> listOfNotNull(shownHost(entry.url), profile?.name).joinToString(" · ")
+                            else -> shownHost(entry.url)
+                        },
                         trailing = clock(entry.atMs),
                         onClick = {
                             if (isSynced) openSyncedLink(browser, profile, entry.url, entry.title) else {
@@ -398,14 +466,39 @@ private fun HistoryList(browser: Browser, query: String) {
                             copyLink(context, entry.url)
                         })
                         if (entry is HistoryEntry.Local) {
-                            DropdownMenuItem(text = { Text(orloText(R.string.orlo_delete_e2d0a5), color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = {
+                            val syncing = cloud != null && cloudView != null && entry.visit.spaceId == null
+                            DropdownMenuItem(
+                                text = { Text(orloText(if (syncing) R.string.orlo_history_sync_remove else R.string.orlo_history_remove_local), color = scheme.error) },
+                                leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) },
+                                onClick = {
+                                    menu = null
+                                    scope.launch {
+                                        if (syncing && cloud != null && !keepDeletion { cloud.eraseVisit(entry.visit) }) return@launch
+                                        runCatching { browser.store.history.deleteVisits(listOf(entry.visit.id)) }
+                                    }
+                                },
+                            )
+                            DropdownMenuItem(text = { Text(orloText(
+                                if (syncing) R.string.orlo_history_sync_remove_site else R.string.orlo_history_remove_site_local,
+                            ), color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = {
                                 menu = null
-                                scope.launch { runCatching { browser.store.history.deleteVisits(listOf(entry.visit.id)) } }
+                                scope.launch {
+                                    if (syncing && cloud != null && !keepDeletion { cloud.forget(entry.url, System.currentTimeMillis()) }) return@launch
+                                    val localScope = if (cloudView != null) {
+                                        entry.visit.spaceId?.let { HistoryScope.Space(it) } ?: HistoryScope.NoSpace
+                                    } else HistoryScope.Everywhere
+                                    runCatching { browser.store.history.deleteUrls(listOf(entry.url), localScope) }
+                                }
                             })
-                            DropdownMenuItem(text = { Text(orloText(R.string.orlo_delete_all_visits_to_this_site_b30367), color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = {
-                                menu = null
-                                scope.launch { runCatching { browser.store.history.deleteUrls(listOf(entry.url), HistoryScope.Everywhere) } }
-                            })
+                        } else if (isOrlo && cloud != null) {
+                            DropdownMenuItem(
+                                text = { Text(orloText(R.string.orlo_history_sync_remove_shared), color = scheme.error) },
+                                leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) },
+                                onClick = {
+                                    menu = null
+                                    scope.launch { keepDeletion { cloud.eraseSyncedVisit(entry.url, entry.atMs) } }
+                                },
+                            )
                         }
                     }
                 }

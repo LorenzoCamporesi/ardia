@@ -62,9 +62,15 @@ accounts, other people's devices or stored events.
 
 ## Synced Links on macOS and Android
 
-After registration and QR pairing, use **Settings → Sync → Synced Links** on both devices. On desktop, Sync is in General. Add a link there, then choose **Sync Now** on the other device. Android also lets you explicitly copy an item from the existing local Saved Links list. That copy does not enroll the local collection in sync. Editing or removing an item in Synced Links propagates to the other device. Bookmarks, history, open tabs, passwords, private sessions and existing local collections are not uploaded by this feature.
+After registration and QR pairing, use **Settings → Sync → Synced Links** on both devices. On desktop, Sync is in General. Add a link there, then choose **Sync Now** on the other device. Android also lets you explicitly copy an item from the existing local Saved Links list. That copy does not enroll the local collection in sync. Editing or removing an item in Synced Links propagates to the other device. Open tabs, passwords and private sessions are not uploaded. The saved-links collection does not enroll your history or bookmarks automatically.
 
 Clients derive a separate AES-256-GCM event key from the paired vault key, account and epoch. The server sees a device credential and opaque journal data; not URLs, titles, tags or descriptions. Clients persist pending encrypted changes before sending. If the reply is lost, the same event ID and ciphertext are sent again. The replay cursor is saved atomically with the applied collection. A changed epoch stops the current session until a new authorized key is available; this preview does not rotate or recover keys automatically.
+
+### Browser history and bookmarks
+
+Enable each category on each paired device under **Settings → Sync → Browser Data Sync**, then choose **Sync Now**. The first release is scoped to the normal default profile and only accepts HTTP(S) addresses without embedded credentials. Private browsing and other profiles stay local. The bookmark transfer preserves folder structure and moves or deletes individual items, and checks for local edits before applying a remote tree. The history test covers synced deletions as timestamped tombstones, which stop an older visit from reappearing after an offline retry.
+
+The three kinds of events share one account journal on the server. Received records must authenticate before being handed to a category. Each category advances only its own replay cursor; other kinds and other profile slots are ignored after authentication. Update both apps to the same build before enabling the additional categories. Earlier saved-links-only preview builds do not understand these new event kinds.
 
 With a disposable local API, PostgreSQL and self-registration enabled, exercise the same client code without either UI:
 

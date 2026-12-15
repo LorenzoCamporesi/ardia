@@ -654,4 +654,23 @@
     <string name="orlo_links_copy">Copier dans les liens synchronisés</string>
     <string name="orlo_links_copied">Copié dans les liens synchronisés.</string>
     <string name="orlo_links_copy_pending">Copie enregistrée sur cet appareil. Ouvrez Liens synchronisés pour vérifier son état.</string>
+    <string name="orlo_browser_data_title">Synchronisation des données du navigateur</string>
+    <string name="orlo_browser_data_history">Historique de navigation</string>
+    <string name="orlo_browser_data_bookmarks">Favoris</string>
+    <string name="orlo_browser_data_default_only">Ouvrez les paramètres depuis le profil normal par défaut pour synchroniser les données.</string>
+    <string name="orlo_browser_data_scope">Seul le profil normal par défaut est partagé. La navigation privée reste sur cet appareil.</string>
+    <string name="orlo_browser_data_failed">La synchronisation des données du navigateur n’a pas abouti.</string>
+    <string name="orlo_browser_data_enable">Activer la synchronisation</string>
+    <string name="orlo_browser_data_disable">Désactiver la synchronisation</string>
+    <string name="orlo_browser_data_finished">Synchronisation terminée.</string>
+    <string name="orlo_browser_data_permission">Activez cette catégorie sur chaque appareil associé.</string>
+    <string name="orlo_browser_data_load">Charger les paramètres</string>
+    <string name="orlo_history_sync_source">Historique synchronisé</string>
+    <string name="orlo_history_sync_remove_failed">Impossible de mettre en attente la suppression synchronisée. Aucune visite locale n’a été supprimée.</string>
+    <string name="orlo_history_sync_remove">Supprimer de l’appareil et de l’historique synchronisé</string>
+    <string name="orlo_history_remove_local">Supprimer de cet appareil</string>
+    <string name="orlo_history_sync_remove_site">Supprimer les visites du site sur l’appareil et dans l’historique synchronisé</string>
+    <string name="orlo_history_remove_site_local">Supprimer les visites du site de cet appareil</string>
+    <string name="orlo_history_sync_remove_shared">Supprimer de l’historique synchronisé</string>
+    <string name="orlo_history_clear_local_only">Historique effacé uniquement sur cet appareil. La suppression synchronisée n’a pas pu être enregistrée.</string>
 </resources>

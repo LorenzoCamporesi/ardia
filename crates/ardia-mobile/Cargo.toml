@@ -10,6 +10,7 @@ name = "ardia_mobile"
 crate-type = ["staticlib", "lib"]
 
 [dependencies]
+serde.workspace = true
 serde_json.workspace = true
 orlo-sync-client = { path = "../orlo-sync-client" }
 ardia-content-rules.workspace = true

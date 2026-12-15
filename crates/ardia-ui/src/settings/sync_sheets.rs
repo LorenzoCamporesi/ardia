@@ -558,6 +558,10 @@ pub fn run(
     let Some(command) = id.strip_prefix(PREFIX) else {
         return;
     };
+    if command.starts_with("orloData") {
+        view.orlo_browser_data_command(command, cx);
+        return;
+    }
     if command.starts_with("orloLinks") {
         view.orlo_link_command(command, cx);
         return;
@@ -2016,7 +2020,154 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
         ))
         .children(orlo_phone_section(view))
         .children(orlo_links_section(view))
+        .children(orlo_browser_data_section(view))
         .into_any_element()
+}
+
+fn orlo_browser_data_section(view: &SettingsWindowView) -> Option<AnyElement> {
+    use orlo_sync_client::client::Status;
+    if !cfg!(target_os = "macos") || !view.orlo_registered || view.orlo_sync_server_dirty {
+        return None;
+    }
+    let p = view.look.p;
+    let tr = crate::i18n::tr;
+    let on_normal_profile = super::panes::selected_profile(view)
+        .is_some_and(|id| id == ardia_state::ProfileId::default_profile());
+    let state = &view.orlo_browser_data;
+    let settings = state.view.as_ref().map(|status| status.settings);
+    let status_text = |status| {
+        tr(match status {
+            Some(Status::Synced) => "Sync finished.",
+            Some(Status::More) => "More changes are available. Sync again to continue.",
+            Some(Status::Offline) => {
+                "Server unavailable. Local changes will be sent when you sync again."
+            }
+            Some(Status::AccountChanged) => {
+                "The server no longer accepts this device or vault version."
+            }
+            Some(Status::Rejected) => "Browser data sync did not finish.",
+            _ => "Enable this category separately on each paired device.",
+        })
+        .to_owned()
+    };
+    let blocked = state.busy || !on_normal_profile || settings.is_none();
+    let mut rows =
+        vec![row(
+        &p, None, Some(tr("Browser Data Sync").into()),
+        Some(tr(if !on_normal_profile {
+            "Open Settings from the regular default profile to use browser data sync."
+        } else {
+            "Only the regular default profile is shared. Private browsing stays on this device."
+        }).into()),
+        vec![button(view, "orlo-browser-data-load", tr("Load Settings"), ButtonKind::Plain,
+            !on_normal_profile || state.busy, cmd("orloDataRead"))],
+    )];
+    if let Some(error) = &state.failure {
+        rows.push(row(&p, None, None, Some(tr(error).into()), Vec::new()));
+    }
+    let categories = [
+        (
+            "Browsing History",
+            "orlo-data-history",
+            "orloDataHistory",
+            settings.is_some_and(|s| s.history),
+            state.view.as_ref().and_then(|v| v.history),
+        ),
+        (
+            "Bookmarks",
+            "orlo-data-bookmarks",
+            "orloDataBookmarks",
+            settings.is_some_and(|s| s.bookmarks),
+            state.view.as_ref().and_then(|v| v.bookmarks),
+        ),
+    ];
+    rows.extend(
+        categories
+            .into_iter()
+            .map(|(name, id, action, enabled, status)| {
+                row(
+                    &p,
+                    None,
+                    Some(tr(name).into()),
+                    Some(status_text(status)),
+                    vec![button(
+                        view,
+                        id,
+                        tr(if enabled {
+                            "Disable Sync"
+                        } else {
+                            "Enable Sync"
+                        }),
+                        ButtonKind::Plain,
+                        blocked,
+                        cmd(action),
+                    )],
+                )
+            }),
+    );
+    rows.push(row(
+        &p,
+        None,
+        None,
+        None,
+        vec![button(
+            view,
+            "orlo-browser-data-sync",
+            tr("Sync Now"),
+            ButtonKind::Primary,
+            blocked || !settings.is_some_and(|s| s.history || s.bookmarks),
+            cmd("orloDataRefresh"),
+        )],
+    ));
+    if on_normal_profile
+        && let Some(data) = &state.view
+        && !data.recent_history.is_empty()
+    {
+        rows.push(row(
+            &p,
+            None,
+            Some(tr("Recent Synced History").into()),
+            None,
+            Vec::new(),
+        ));
+        rows.extend(
+            data.recent_history
+                .iter()
+                .enumerate()
+                .map(|(index, visit)| {
+                    let title = if visit.title.is_empty() {
+                        visit.url.clone()
+                    } else {
+                        visit.title.clone()
+                    };
+                    row(
+                        &p,
+                        None,
+                        Some(title),
+                        Some(visit.url.clone()),
+                        vec![
+                            button(
+                                view,
+                                SharedString::from(format!("orlo-history-open-{index}")),
+                                tr("Open"),
+                                ButtonKind::Plain,
+                                state.busy,
+                                cmd(&format!("orloDataOpenHistory:{index}")),
+                            ),
+                            button(
+                                view,
+                                SharedString::from(format!("orlo-history-forget-{index}")),
+                                tr("Remove from Synced History"),
+                                ButtonKind::Plain,
+                                state.busy,
+                                cmd(&format!("orloDataForgetHistory:{index}")),
+                            ),
+                        ],
+                    )
+                }),
+        );
+    }
+    Some(crate::primitives::list::group(&p, rows).into_any_element())
 }
 
 fn orlo_links_section(view: &SettingsWindowView) -> Option<AnyElement> {

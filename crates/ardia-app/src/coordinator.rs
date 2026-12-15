@@ -4836,6 +4836,9 @@ impl UiHost for AppCoordinator {
     }
 
     fn dispatch(&self, action: Action) {
+        if crate::orlo_history::defer_page_erase(self, &action) {
+            return;
+        }
         if let Action::SetPopover {
             window,
             popover: Some(_),
@@ -6784,6 +6787,28 @@ impl UiHost for AppCoordinator {
 
     fn note_theme_preset(&self, event: ardia_ui::ThemePresetEvent) {
         crate::theme_preset_counts::note(event);
+    }
+
+    fn orlo_browser_data(
+        &self,
+        origin: String,
+        profile: ProfileId,
+        command: orlo_sync_client::browser_data::BrowserDataCommand,
+        reply: futures::channel::oneshot::Sender<
+            Result<orlo_sync_client::browser_data::BrowserDataView, String>,
+        >,
+    ) {
+        let Some(app) = self.weak().upgrade() else {
+            let _ = reply.send(Err("Browser data sync is unavailable in this build.".into()));
+            return;
+        };
+        let _ = std::thread::Builder::new()
+            .name("orlo-browser-data".into())
+            .spawn(move || {
+                let _ = reply.send(crate::orlo_browser_data::execute(
+                    &app, &origin, &profile, command,
+                ));
+            });
     }
 
     fn orlo_links(

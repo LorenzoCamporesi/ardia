@@ -654,4 +654,23 @@
     <string name="orlo_links_copy">Copia nei link sincronizzati</string>
     <string name="orlo_links_copied">Copiato nei link sincronizzati.</string>
     <string name="orlo_links_copy_pending">Copia salvata su questo dispositivo. Apri Link sincronizzati per controllare lo stato.</string>
+    <string name="orlo_browser_data_title">Sincronizzazione dati del browser</string>
+    <string name="orlo_browser_data_history">Cronologia</string>
+    <string name="orlo_browser_data_bookmarks">Preferiti</string>
+    <string name="orlo_browser_data_default_only">Apri le impostazioni dal profilo predefinito non privato per sincronizzare i dati.</string>
+    <string name="orlo_browser_data_scope">Si sincronizza solo il profilo predefinito non privato. La navigazione privata resta sul dispositivo.</string>
+    <string name="orlo_browser_data_failed">La sincronizzazione dei dati del browser non è stata completata.</string>
+    <string name="orlo_browser_data_enable">Attiva sincronizzazione</string>
+    <string name="orlo_browser_data_disable">Disattiva sincronizzazione</string>
+    <string name="orlo_browser_data_finished">Sincronizzazione completata.</string>
+    <string name="orlo_browser_data_permission">Attiva questa categoria su ogni dispositivo abbinato.</string>
+    <string name="orlo_browser_data_load">Carica impostazioni</string>
+    <string name="orlo_history_sync_source">Cronologia sincronizzata</string>
+    <string name="orlo_history_sync_remove_failed">Impossibile salvare la cancellazione sincronizzata. Nessuna visita locale è stata eliminata.</string>
+    <string name="orlo_history_sync_remove">Elimina dal dispositivo e dalla cronologia sincronizzata</string>
+    <string name="orlo_history_remove_local">Elimina da questo dispositivo</string>
+    <string name="orlo_history_sync_remove_site">Elimina le visite al sito dal dispositivo e dalla cronologia sincronizzata</string>
+    <string name="orlo_history_remove_site_local">Elimina le visite al sito da questo dispositivo</string>
+    <string name="orlo_history_sync_remove_shared">Elimina dalla cronologia sincronizzata</string>
+    <string name="orlo_history_clear_local_only">Cronologia cancellata solo su questo dispositivo. Impossibile salvare la cancellazione sincronizzata.</string>
 </resources>

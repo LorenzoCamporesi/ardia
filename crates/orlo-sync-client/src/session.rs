@@ -7,7 +7,7 @@ use crate::links::{LinkChange, LinkState, SavedLink};
 use crate::{EventCipher, EventError, PullPage, PulledEvent, PushEvent};
 
 pub const BATCH_SIZE: usize = 16;
-const MAX_PENDING: usize = 512;
+pub(crate) const MAX_PENDING: usize = 512;
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -73,15 +73,7 @@ impl Session {
     }
 
     pub fn accept_receipts(&self, receipts: &[Receipt]) -> Result<Self, EventError> {
-        if receipts.is_empty()
-            || receipts.len() > self.pending.len().min(BATCH_SIZE)
-            || receipts
-                .iter()
-                .zip(&self.pending)
-                .any(|(ack, event)| ack.id != event.id || ack.cursor == 0)
-        {
-            return Err(EventError::Receipt);
-        }
+        validate_receipts(&self.pending, receipts)?;
         let mut next = self.clone();
         next.pending.drain(..receipts.len());
         Ok(next)
@@ -101,6 +93,22 @@ impl Session {
         }
         Ok(())
     }
+}
+
+pub(crate) fn validate_receipts(
+    pending: &VecDeque<PushEvent>,
+    receipts: &[Receipt],
+) -> Result<(), EventError> {
+    if receipts.is_empty()
+        || receipts.len() > pending.len().min(BATCH_SIZE)
+        || receipts
+            .iter()
+            .zip(pending)
+            .any(|(ack, event)| ack.id != event.id || ack.cursor == 0)
+    {
+        return Err(EventError::Receipt);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

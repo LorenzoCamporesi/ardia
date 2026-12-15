@@ -73,20 +73,37 @@ internal class OrloPhoneLink(private val context: Context, private val origin: S
         .callTimeout(10, TimeUnit.SECONDS)
         .build()
 
-    suspend fun syncLinks(command: JSONObject): JSONObject = withContext(Dispatchers.IO) {
+    internal suspend fun <T> withNativeCredential(
+        run: suspend (root: String, origin: String, account: String, token: String, epoch: ULong, key: ByteArray) -> T,
+    ): T = withContext(Dispatchers.IO) {
         val credential = store.read() ?: error("Pair this device first.")
         check(credential.optBoolean("connected"))
         val key = Base64.getUrlDecoder().decode(checkedId(credential, "key"))
         try {
-            JSONObject(com.ardia.mobile.orloSyncLinks(
+            run(
                 File(context.noBackupFilesDir, "orlo-saved-links").absolutePath,
                 origin, checkedId(credential, "account"), checkedId(credential, "token"),
-                credential.getLong("epoch").toULong(), key, command.toString(),
-            ))
+                credential.getLong("epoch").toULong(), key,
+            )
         } finally {
             key.fill(0)
         }
     }
+
+    suspend fun syncLinks(command: JSONObject): JSONObject = withNativeCredential { root, localOrigin, account, token, epoch, key ->
+        JSONObject(com.ardia.mobile.orloSyncLinks(root, localOrigin, account, token, epoch, key, command.toString()))
+    }
+
+    suspend fun browserDataSettings(change: JSONObject? = null): JSONObject =
+        withNativeCredential { root, localOrigin, account, token, epoch, key ->
+            JSONObject(com.ardia.mobile.orloBrowserDataSettings(root, localOrigin, account, token, epoch, key, change?.toString()))
+        }
+
+    suspend fun syncBookmarks(bookmarks: com.ardia.mobile.Bookmarks, isPrivate: Boolean): String =
+        withNativeCredential { root, localOrigin, account, token, epoch, key ->
+            check(!isPrivate)
+            org.json.JSONTokener(bookmarks.orloSyncPrimary(root, localOrigin, account, token, epoch, key, false)).nextValue() as String
+        }
 
     suspend fun state(): String? = withContext(Dispatchers.IO) {
         store.read()?.let { if (it.optBoolean("connected")) "connected" else "pending" }

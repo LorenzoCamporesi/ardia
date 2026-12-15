@@ -653,4 +653,23 @@
     <string name="orlo_links_copy">Copy to Synced Links</string>
     <string name="orlo_links_copied">Copied to Synced Links.</string>
     <string name="orlo_links_copy_pending">Copy saved on this device. Open Synced Links to check its sync status.</string>
+    <string name="orlo_browser_data_title">Browser Data Sync</string>
+    <string name="orlo_browser_data_history">Browsing History</string>
+    <string name="orlo_browser_data_bookmarks">Bookmarks</string>
+    <string name="orlo_browser_data_default_only">Open Settings from the regular default profile to use browser data sync.</string>
+    <string name="orlo_browser_data_scope">Only the regular default profile is shared. Private browsing stays on this device.</string>
+    <string name="orlo_browser_data_failed">Browser data sync did not finish.</string>
+    <string name="orlo_browser_data_enable">Enable Sync</string>
+    <string name="orlo_browser_data_disable">Disable Sync</string>
+    <string name="orlo_browser_data_finished">Sync finished.</string>
+    <string name="orlo_browser_data_permission">Enable this category separately on each paired device.</string>
+    <string name="orlo_browser_data_load">Load Settings</string>
+    <string name="orlo_history_sync_source">Synced history</string>
+    <string name="orlo_history_sync_remove_failed">Could not queue the synced history deletion. No local visit was deleted.</string>
+    <string name="orlo_history_sync_remove">Delete locally and from synced history</string>
+    <string name="orlo_history_remove_local">Delete on this device</string>
+    <string name="orlo_history_sync_remove_site">Delete site visits locally and from synced history</string>
+    <string name="orlo_history_remove_site_local">Delete site visits on this device</string>
+    <string name="orlo_history_sync_remove_shared">Delete from synced history</string>
+    <string name="orlo_history_clear_local_only">History cleared only on this device. The synced deletion could not be saved.</string>
 </resources>

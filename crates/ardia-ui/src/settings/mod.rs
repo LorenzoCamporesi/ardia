@@ -12,6 +12,7 @@ mod keyword_phrase_table;
 pub mod keyword_phrases;
 pub(crate) mod memo;
 pub mod mini_window;
+mod orlo_browser_data;
 mod orlo_links;
 pub(crate) mod orlo_pairing;
 pub mod panes;
@@ -256,6 +257,7 @@ pub struct SettingsWindowView {
     pub(crate) people: Entity<crate::profiles::layer::PeopleLayer>,
     pub(crate) new_tab_url: Entity<TextInput>,
     orlo_links: orlo_links::LinksUi,
+    orlo_browser_data: orlo_browser_data::BrowserDataUi,
     pub(crate) orlo_pairing: orlo_pairing::PairingUi,
     pub(crate) orlo_sync_server: Entity<TextInput>,
     pub(crate) orlo_sync_server_error: bool,
@@ -486,6 +488,7 @@ impl SettingsWindowView {
             people,
             new_tab_url,
             orlo_links: orlo_links::LinksUi::new(cx),
+            orlo_browser_data: Default::default(),
             orlo_pairing: Default::default(),
             orlo_sync_server,
             orlo_sync_server_error: false,
@@ -594,6 +597,7 @@ impl SettingsWindowView {
             if destination.pane == Pane::General && self.pane != Pane::General {
                 self.host.sync_command(crate::host::SyncCommand::Refresh);
                 self.orlo_link_command("orloLinksRefresh", cx);
+                self.orlo_browser_data_command("orloDataRead", cx);
             }
             self.save_new_tab_edit();
             self.history.visit(
@@ -1496,6 +1500,7 @@ impl SettingsWindowView {
     fn refresh_orlo_registration(&mut self, origin: String, cx: &mut Context<Self>) {
         self.cancel_orlo_pairing();
         self.orlo_links.reset(cx);
+        self.orlo_browser_data.reset();
         self.orlo_registration_origin = origin;
         self.orlo_sync_server_dirty = false;
         self.orlo_registered = false;
@@ -1540,6 +1545,7 @@ impl SettingsWindowView {
                                 "orloLinksRead"
                             };
                             view.orlo_link_command(command, cx);
+                            view.orlo_browser_data_command("orloDataRead", cx);
                         }
                     }
                     Err(error) if create => view.orlo_registration_error = Some(error),

@@ -236,6 +236,10 @@ mod tests {
     }
 }
 
+pub mod browser_data;
+pub mod history;
+pub mod bookmarks;
+pub mod category;
 pub mod client;
 pub mod links;
 pub mod session;

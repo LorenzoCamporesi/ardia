@@ -23,12 +23,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ardia.android.BuildConfig
+import com.ardia.android.browse.Browser
 import com.ardia.android.sync.OrloSyncServer
 import com.ardia.android.sync.OrloSyncServerPreference
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun OrloSyncServerPane(openLink: (String) -> Unit) {
+internal fun OrloSyncServerPane(browser: Browser) {
     val context = LocalContext.current.applicationContext
     val preference = remember(context) { OrloSyncServerPreference(context) }
     val buildDefault = BuildConfig.ORLO_SYNC_SERVER_URL
@@ -70,12 +71,12 @@ internal fun OrloSyncServerPane(openLink: (String) -> Unit) {
         }
     }
     if (value == OrloSyncServer.effective(stored, buildDefault)) {
-        PairPhoneControls(OrloSyncServer.effective(stored, buildDefault), openLink)
+        PairPhoneControls(OrloSyncServer.effective(stored, buildDefault), browser)
     }
 }
 
 @Composable
-private fun PairPhoneControls(origin: String, openLink: (String) -> Unit) {
+private fun PairPhoneControls(origin: String, browser: Browser) {
     if (origin.isEmpty()) return
     val context = LocalContext.current.applicationContext
     val link = remember(origin) { com.ardia.android.sync.OrloPhoneLink(context, origin) }
@@ -168,7 +169,11 @@ private fun PairPhoneControls(origin: String, openLink: (String) -> Unit) {
         }
     }, onDone = { scanning = false })
     if (account == "connected") {
-        OrloSyncedLinksPane(link, openLink)
+        OrloSyncedLinksPane(link) { url ->
+            browser.openSavedLink(url)
+            browser.closeSettings()
+        }
+        OrloBrowserDataPane(link, browser)
     }
 
 }

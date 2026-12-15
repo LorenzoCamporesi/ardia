@@ -1,5 +1,6 @@
 package com.ardia.android.browse
 
+import com.ardia.android.BuildConfig
 import com.ardia.android.R
 import com.ardia.android.orloText
 import android.content.Context
@@ -8,6 +9,7 @@ import android.util.Log
 import com.ardia.android.core.CoreStore
 import com.ardia.android.filtering.AndroidBlocking
 import com.ardia.android.reading.Reading
+import com.ardia.android.sync.OrloSyncServer
 import com.ardia.android.telemetry.Counted
 import com.ardia.android.telemetry.CountedOutcomes
 import com.ardia.android.telemetry.NativeTelemetry
@@ -31,6 +33,8 @@ import com.ardia.mobile.TabOrigin
 import com.ardia.mobile.TabPatch
 import com.ardia.mobile.TabsSnapshot
 import com.ardia.mobile.Transition
+import com.ardia.android.sync.OrloHistorySync
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -738,8 +742,14 @@ class Browser(
     }
 
     fun addBookmark(tab: Tab) {
+        if (tab.isPrivate) return
         scope.launch {
             try {
+                if (BuildConfig.APPLICATION_ID == OrloSyncServer.APP_ID && tab.spaceId == null) {
+                    store.bookmarks.addOrloPrimary(tab.url, tab.title.ifBlank { tab.url }, false)
+                    notice(orloText(R.string.orlo_added_to_bookmarks_1ff8bf))
+                    return@launch
+                }
                 val added = store.bookmarks.add(tab.url, tab.title.ifBlank { tab.url }, tab.spaceId)
                 val delivered = (added.report?.delivered ?: 0u) > 0u
                 notice(if (delivered) orloText(R.string.orlo_added_to_bookmarks_1ff8bf) else orloText(R.string.orlo_saved_for_your_mac_s_bookmarks_it_s_added_when_sync_4f4aec))
@@ -751,8 +761,31 @@ class Browser(
 
     suspend fun clearBrowsingData(fromMs: Long?, history: Boolean, cookies: Boolean, cache: Boolean) {
         if (history) {
+            val until = System.currentTimeMillis()
+            if (!incognito.value) {
+                val sync = OrloHistorySync.create(context, store.history)
+                if (sync != null) {
+                    val enabled = try {
+                        sync.cached()
+                        true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (enabled) {
+                        try {
+                            sync.clear(fromMs, until)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            notice(orloText(R.string.orlo_history_clear_local_only))
+                        }
+                    }
+                }
+            }
             runCatching {
-                if (fromMs == null) store.history.clear() else store.history.deleteRange(fromMs, System.currentTimeMillis())
+                if (fromMs == null) store.history.clear() else store.history.deleteRange(fromMs, until)
             }
         }
         val kinds = buildSet {

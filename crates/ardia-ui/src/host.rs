@@ -489,6 +489,16 @@ pub trait UiHost: Send + Sync + 'static {
         None
     }
 
+    fn is_shared_tab(&self, tab_id: &TabId) -> bool {
+        self.share_bar(tab_id)
+            .is_some_and(|(_, share)| &share.captured == tab_id)
+    }
+
+    fn share_target(&self, tab_id: &TabId) -> Option<(TabId, crate::media::share::TabShare)> {
+        self.share_bar(tab_id)
+            .filter(|(_, share)| share.switchable && &share.captured != tab_id)
+    }
+
     fn pip_window_is_key(&self) -> bool {
         false
     }

@@ -29,6 +29,7 @@ string_enum!(PeekButtons { Top = "top", Left = "left", Right = "right" } default
 string_enum!(SplitLinkModifier { AltShift = "altShift", Alt = "alt" } default AltShift);
 string_enum!(TabHold { Group = "group", Split = "split" } default Group);
 string_enum!(SelectedTabGlowSetting { Full = "full", Soft = "soft", Off = "off" } default Full);
+string_enum!(SharedTabOutlineColor { Red = "red", Orange = "orange", Blue = "blue", Purple = "purple", Green = "green" } default Red);
 string_enum!(SidebarTextContrast { Auto = "auto", Standard = "standard", High = "high" } default Auto);
 string_enum!(SelectedTopApp { Ring = "ring", Fill = "fill", Outline = "outline" } default Ring);
 string_enum!(InterfaceStyle { Glass = "glass", Classic = "classic" } default Glass);
@@ -472,6 +473,7 @@ settings! {
     show_clear_button: "showClearButton" => bool = true, any, true;
     tidy_tabs: "tidyTabs" => bool = false, any, true;
     balanced_top_apps: "balancedTopApps" => bool = false, any, true;
+    shared_tab_outline_color: "sharedTabOutlineColor" => SharedTabOutlineColor = SharedTabOutlineColor::Red, any, false;
     selected_tab_glow: "selectedTabGlow" => SelectedTabGlowSetting = SelectedTabGlowSetting::Full, any, true;
     interface_scale: "interfaceScale" => f64 = 1.0, valid_interface_scale, false;
     language: "language" => Language = Language::System, any, false;

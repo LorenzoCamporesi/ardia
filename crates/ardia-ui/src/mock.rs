@@ -240,6 +240,11 @@ pub enum HostCall {
         shared: TabId,
         audio: bool,
     },
+    ShareInstead {
+        capturer: TabId,
+        share_id: u64,
+        tab: TabId,
+    },
     InstallCrx {
         window: WindowId,
         path: String,
@@ -1756,9 +1761,18 @@ impl UiHost for MockUiHost {
                 self.display.lock().remove(&tab);
                 self.record(HostCall::ShareTabWith { tab, shared, audio });
             }
-            ScreenShareCommand::RequestRecording
-            | ScreenShareCommand::StopSharing { .. }
-            | ScreenShareCommand::ShareInstead { .. } => {}
+            ScreenShareCommand::RequestRecording | ScreenShareCommand::StopSharing { .. } => {}
+            ScreenShareCommand::ShareInstead {
+                capturer,
+                share,
+                tab,
+            } => {
+                self.record(HostCall::ShareInstead {
+                    capturer,
+                    share_id: share.id,
+                    tab,
+                });
+            }
             ScreenShareCommand::DismissBar { tab, .. } => {
                 if let Some((_, share)) = self.shares.lock().get_mut(&tab) {
                     share.dismissed.insert(tab);

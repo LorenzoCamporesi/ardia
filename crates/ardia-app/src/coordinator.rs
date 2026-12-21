@@ -5628,25 +5628,25 @@ impl UiHost for AppCoordinator {
     }
 
     fn app_icon_count(&self) -> usize {
-        if crate::cli::is_orlo_bundle() {
-            return 0;
-        }
-        crate::app_icon_choice::VARIANTS.len()
+        crate::app_icon_choice::picker_variants(
+            crate::cli::is_orlo_bundle(),
+            cfg!(target_os = "macos"),
+        )
+        .count()
     }
 
     fn app_icons(&self) -> Vec<ardia_ui::AppIconChoice> {
-        if crate::cli::is_orlo_bundle() {
-            return Vec::new();
-        }
-        crate::app_icon_choice::VARIANTS
-            .iter()
-            .map(|variant| ardia_ui::AppIconChoice {
-                id: variant.id.to_owned(),
-                name: variant.name.to_owned(),
-                flat: variant.flat,
-                preview: crate::app_icon_choice::preview(variant.id),
-            })
-            .collect()
+        crate::app_icon_choice::picker_variants(
+            crate::cli::is_orlo_bundle(),
+            cfg!(target_os = "macos"),
+        )
+        .map(|variant| ardia_ui::AppIconChoice {
+            id: variant.id.to_owned(),
+            name: variant.name.to_owned(),
+            flat: variant.flat,
+            preview: crate::app_icon_choice::preview(variant.id),
+        })
+        .collect()
     }
 
     fn current_app_icon(&self) -> Option<String> {
@@ -5654,7 +5654,12 @@ impl UiHost for AppCoordinator {
     }
 
     fn set_app_icon(&self, id: String) {
-        if crate::cli::is_orlo_bundle() {
+        if !crate::app_icon_choice::picker_variants(
+            crate::cli::is_orlo_bundle(),
+            cfg!(target_os = "macos"),
+        )
+        .any(|variant| variant.id == id.as_str())
+        {
             return;
         }
         crate::app_icon_choice::set(&id, true);

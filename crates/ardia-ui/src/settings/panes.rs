@@ -2967,11 +2967,12 @@ fn app_icon_picker(view: &SettingsWindowView, row: &'static Row) -> AnyElement {
         .gap_y(px(10.))
         .children(view.app_icons().iter().map(|choice| {
             let selected = current.as_deref() == Some(choice.id.as_str());
-            let label = SharedString::from(if choice.flat {
-                format!("{}, flat", choice.name)
+            let name = crate::i18n::text(choice.name.as_str());
+            let label = if choice.flat {
+                SharedString::from(format!("{name}, flat"))
             } else {
-                choice.name.clone()
-            });
+                name.clone()
+            };
             let id = choice.id.clone();
             div()
                 .id(SharedString::from(format!("app-icon:{id}")))
@@ -3027,7 +3028,7 @@ fn app_icon_picker(view: &SettingsWindowView, row: &'static Row) -> AnyElement {
                                 .text_size(px(crate::primitives::tokens::type_size::small()))
                                 .text_color(if selected { p.text } else { p.text_secondary })
                                 .truncate()
-                                .child(choice.name.clone()),
+                                .child(name),
                         ),
                 )
         }));

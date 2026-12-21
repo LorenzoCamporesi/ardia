@@ -1,4 +1,7 @@
 {
+  "Architecture": "Architettura",
+  "Blueprint": "Disegno tecnico",
+  "Pixel Art": "Pixel Art",
   "Recent Synced History": "Cronologia sincronizzata recente",
   "Remove from Synced History": "Rimuovi dalla cronologia sincronizzata",
   "History was deleted only on this device. The synced deletion could not be saved.": "Cronologia eliminata solo da questo dispositivo. Impossibile salvare la cancellazione sincronizzata.",

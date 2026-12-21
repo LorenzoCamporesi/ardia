@@ -29,7 +29,8 @@ pub const DEFAULT_ARTWORK: &[u8] = include_bytes!(concat!(
     "/resources/AppIcon.appiconset/icon_128x128_2x.png"
 ));
 
-pub const VARIANTS: [Variant; 14] = [
+const VOLTA_VARIANT_COUNT: usize = 4;
+pub const VARIANTS: [Variant; 14 + VOLTA_VARIANT_COUNT] = [
     Variant {
         id: "default",
         name: "Default",
@@ -114,7 +115,46 @@ pub const VARIANTS: [Variant; 14] = [
         flat: true,
         artwork: art!("noir-flat"),
     },
+    Variant {
+        id: "architecture",
+        name: "Architecture",
+        flat: false,
+        artwork: Some(include_bytes!("../resources/alternate-icons/architettura.png")),
+    },
+    Variant {
+        id: "art",
+        name: "Art",
+        flat: false,
+        artwork: Some(include_bytes!("../resources/alternate-icons/art.png")),
+    },
+    Variant {
+        id: "blueprint",
+        name: "Blueprint",
+        flat: false,
+        artwork: Some(include_bytes!("../resources/alternate-icons/blueprint.png")),
+    },
+    Variant {
+        id: "pixel",
+        name: "Pixel Art",
+        flat: false,
+        artwork: Some(include_bytes!("../resources/alternate-icons/minecraft.png")),
+    },
 ];
+
+pub fn picker_variants(volta: bool, macos: bool) -> impl Iterator<Item = &'static Variant> {
+    let first_volta = VARIANTS.len() - VOLTA_VARIANT_COUNT;
+    VARIANTS
+        .iter()
+        .enumerate()
+        .filter(move |(index, _)| {
+            if volta {
+                macos && (*index == 0 || *index >= first_volta)
+            } else {
+                *index < first_volta
+            }
+        })
+        .map(|(_, variant)| variant)
+}
 
 pub fn known(id: &str) -> bool {
     VARIANTS.iter().any(|variant| variant.id == id)
@@ -1024,7 +1064,8 @@ mod platform {
 
     pub fn apply(id: &str, picked: Option<&str>) {
         show(id);
-        if !super::changes_the_bundle() {
+        // Volta's Dock icon is a runtime preference, not a change to the signed bundle.
+        if crate::cli::is_orlo_bundle() || !super::changes_the_bundle() {
             return;
         }
         if let Some(writer) = writer() {
@@ -1534,7 +1575,7 @@ mod tests {
 
     #[test]
     fn variants_match_the_old_list_and_unknown_ids_fall_back() {
-        let ids: Vec<&str> = VARIANTS.iter().map(|variant| variant.id).collect();
+        let ids: Vec<&str> = picker_variants(false, true).map(|variant| variant.id).collect();
         assert_eq!(ids.len(), 14);
         assert_eq!(ids[0], "default");
         assert_eq!(VARIANTS.iter().filter(|variant| variant.flat).count(), 7);
@@ -1546,6 +1587,24 @@ mod tests {
         assert_eq!(checked(Some("plum")), "plum");
         assert_eq!(checked(Some("nope")), "default");
         assert_eq!(checked(None), "default");
+    }
+
+    #[test]
+    fn volta_picker_has_the_bundle_default_and_four_custom_icons_only_on_macos() {
+        let options: Vec<_> = picker_variants(true, true).collect();
+        let ids: Vec<_> = options.iter().map(|variant| variant.id).collect();
+        assert_eq!(ids, ["default", "architecture", "art", "blueprint", "pixel"]);
+        assert!(options[0].artwork.is_none());
+        for variant in options.into_iter().skip(1) {
+            assert_eq!(checked(Some(variant.id)), variant.id);
+            let image = image::load_from_memory_with_format(
+                variant.artwork.expect("embedded artwork"),
+                image::ImageFormat::Png,
+            )
+            .expect("valid PNG");
+            assert_eq!((image.width(), image.height()), (512, 512));
+        }
+        assert_eq!(picker_variants(true, false).count(), 0);
     }
 
     #[cfg(target_os = "macos")]

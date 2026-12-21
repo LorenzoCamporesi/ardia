@@ -1,6 +1,6 @@
-# Orlo alpha
+# Volta alpha
 
-Orlo is a personal open-source browser fork based on [Ardia](https://github.com/ardia-browser/ardia), not an official Ardia release. These native Android (arm64-v8a) and macOS (Apple Silicon) builds are previews, not store releases. The sync backend is not part of this preview.
+Volta is a personal open-source browser fork based on [Ardia](https://github.com/ardia-browser/ardia), not an official Ardia release. These native Android (arm64-v8a) and macOS (Apple Silicon) builds are previews, not store releases. The sync backend is not part of this preview.
 
 The APK is debug-signed; the Mac app uses an ad-hoc signature and is not notarized. Neither replaces an upstream Ardia installation. Use a fresh test profile and leave real sync data disconnected.
 
@@ -8,18 +8,18 @@ Each workflow artifact includes SHA-256 checksums, upstream license notices, and
 
 ## Build and repository boundaries
 
-| Area | Role in Orlo alpha |
+| Area | Role in Volta alpha |
 | --- | --- |
-| `crates/ardia-app` and `crates/ardia-ui` | Native Rust desktop shell and UI. The release wrapper sets the Orlo bundle identity and artwork, and strips upstream Sparkle and feedback configuration. |
-| `apps/android` | Native Compose Android preview. The normal build uses Orlo's application ID. Do not pass the upstream `ardiaUpgradeTarget` option for an Orlo APK. |
-| `apps/iphone` | Native SwiftUI target to evaluate next. Its Xcode project and ArdiaRuntime package depend on `packages/mobile-core`. Not an Orlo artifact yet. |
+| `crates/ardia-app` and `crates/ardia-ui` | Native Rust desktop shell and UI. The release wrapper sets the Volta bundle identity and artwork, and strips upstream Sparkle and feedback configuration. |
+| `apps/android` | Native Compose Android preview. The normal build uses Volta's application ID. Do not pass the upstream `ardiaUpgradeTarget` option for an Volta APK. |
+| `apps/iphone` | Native SwiftUI target to evaluate next. Its Xcode project and ArdiaRuntime package depend on `packages/mobile-core`. Not an Volta artifact yet. |
 | `apps/phone` and `packages/phone` | Legacy Expo tree and shared phone code. Native Android still imports Compose design sources, theme seeds, shortcuts, engine glue and selected Kotlin sources. Keep these trees until that dependency is removed and both mobile targets are checked. |
 | `packages/mobile-core` and `crates/ardia-mobile*` | Shared Rust mobile state, UniFFI build/bindings and existing mobile sync logic. |
-| `crates/ardia-sync` | Existing desktop sync primitives. The future Orlo transport should sit behind the encrypted desktop/mobile sync interfaces, not replace the format or send plaintext to a server. |
+| `crates/ardia-sync` | Existing desktop sync primitives. The future Volta transport should sit behind the encrypted desktop/mobile sync interfaces, not replace the format or send plaintext to a server. |
 
 The only workflow carried on `alpha` is `orlo-alpha.yml`, with read-only repository permissions and temporary artifact uploads. A same-repository PR targeting `alpha` builds the proposed merge with both Android and macOS and puts the downloads in the run’s **Artifacts** section for three days. A new push cancels the superseded run for that PR. Pushes to `alpha` retain artifacts for seven days. It does not publish to stores, websites, or GitHub Releases. External fork PRs do not run the packaging jobs. The upstream definitions on the unchanged upstream-derived branches are not used by this workflow.
 
-On macOS, the Orlo bundle skips Ardia's usage telemetry, in-app report upload, and Ardia icon restoration. On the Orlo Android application ID, the upstream telemetry collector and settings do not start. Upstream downloads needed to build, including the matching Chromium engine, are deliberate read-only dependencies. This is not a network audit of the engine, websites, extensions, or other optional browser features.
+On macOS, the Volta bundle skips Ardia's usage telemetry, in-app report upload, and Ardia icon restoration. On the Volta Android application ID, the upstream telemetry collector and settings do not start. Upstream downloads needed to build, including the matching Chromium engine, are deliberate read-only dependencies. This is not a network audit of the engine, websites, extensions, or other optional browser features.
 
 ## Local build
 
@@ -34,17 +34,17 @@ The tab switcher shows a two-column preview grid. Hold and drag a regular tab on
 
 Moving a tab between environments reopens its URL in the destination profile; cookies and back/forward state do not move. Existing URLs and the default profile's logins are retained on upgrade, but previously saved WebView back/forward state is not imported. Named profiles start clean. Removing a section returns its tabs to the default environment without importing any site data. A device without WebView multi-profile support cannot create or browse named environments; tabs never silently open in the default profile instead. Browser history, bookmarks, Saved Links, and app settings are still shared within the app.
 
-On a test phone, open the same test site in two named sections and the default environment. Set different cookies and local-storage values in each. Check both values in new tabs, popups and after restarting Orlo. Move one tab between sections and verify it uses only the destination values. In an authenticated download, check that only the initiating environment's cookies are used.
+On a test phone, open the same test site in two named sections and the default environment. Set different cookies and local-storage values in each. Check both values in new tabs, popups and after restarting Volta. Move one tab between sections and verify it uses only the destination values. In an authenticated download, check that only the initiating environment's cookies are used.
 
-Open Saved Links from the tab switcher or page menu. Save a regular page from its page menu, add a URL manually, or choose **Save to Orlo** in Android's share sheet and confirm the draft. The local suggestions use the supplied title, URL and domain, not a network request or an LLM. They can be edited. The collection is separate from the existing bookmarks and does not save private tabs.
+Open Saved Links from the tab switcher or page menu. Save a regular page from its page menu, add a URL manually, or choose **Save to Volta** in Android's share sheet and confirm the draft. The local suggestions use the supplied title, URL and domain, not a network request or an LLM. They can be edited. The collection is separate from the existing bookmarks and does not save private tabs.
 
 Sections, tab groups and Saved Links are stored only on this Android device in this preview. They are not synced to desktop and are not an end-to-end encrypted vault or an EnvAI Teams data source yet.
 
-## Orlo Sync server URL
+## Volta Sync server URL
 
-In Orlo Settings, open **Sync** (desktop: **General → Sync**) and save an HTTPS origin under **Orlo Server**, for example `https://sync.example.com` or `https://sync.example.com:8443`. Do not include `/api/v1`, credentials, query parameters, or a fragment. The address preference is local and is not shared by Ardia's folder sync. Saving an empty field explicitly leaves the server unset. **Use build default** removes your override.
+In Volta Settings, open **Sync** (desktop: **General → Sync**) and save an HTTPS origin under **Volta Server**, for example `https://sync.example.com` or `https://sync.example.com:8443`. Do not include `/api/v1`, credentials, query parameters, or a fragment. The address preference is local and is not shared by Ardia's folder sync. Saving an empty field explicitly leaves the server unset. **Use build default** removes your override.
 
-Set the public build-time environment variable `ORLO_SYNC_SERVER_URL` to an HTTPS origin before building the Android app or the desktop binary. A matching GitHub Actions repository variable supplies it to the Orlo Android/macOS workflow. An empty value ships without a server address. The URL is included in the application, not a credential. Saving it does not initiate a request, pair a device, or start sync.
+Set the public build-time environment variable `ORLO_SYNC_SERVER_URL` to an HTTPS origin before building the Android app or the desktop binary. A matching GitHub Actions repository variable supplies it to the Volta Android/macOS workflow. An empty value ships without a server address. The URL is included in the application, not a credential. Saving it does not initiate a request, pair a device, or start sync.
 
 
 ### Register the first desktop device
@@ -57,7 +57,7 @@ account or turn on legacy folder sync. Android can join this account using a one
 
 ### Add an Android phone
 
-Use a regular macOS Orlo profile with a registered account. On Android,
+Use a regular macOS Volta profile with a registered account. On Android,
 save the same HTTPS origin under Settings → Sync. Select **Add Phone** on Mac
 and **Scan Your Mac’s Code** on Android. Compare the eight digits shown on both
 devices, then confirm on both. The code expires after five minutes. Don't copy,
@@ -81,6 +81,6 @@ fallback for strings without a translation. Changing this setting does not
 translate websites, tab names, or other user content.
 
 Android follows the device language by default. Android 13 and later also
-offer Orlo in the system’s **App languages** settings. The native iPhone
+offer Volta in the system’s **App languages** settings. The native iPhone
 source includes Italian and French localizations through iOS settings; it
 remains a separate target to build and validate in Xcode.

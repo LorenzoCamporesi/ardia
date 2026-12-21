@@ -72,6 +72,19 @@ impl Store {
             .read(|conn| history::page(conn, before, &words, limit))
     }
 
+    pub fn history_page_scoped(
+        &self,
+        before: Option<history::VisitCursor>,
+        query: &str,
+        limit: u32,
+        space: &str,
+        include_unattributed: bool,
+    ) -> StoreResult<Vec<history::Visit>> {
+        let words = history::search_words(query);
+        self.db
+            .read(|conn| history::page_scoped(conn, before, &words, limit, Some(Some(space)), include_unattributed))
+    }
+
     pub fn history_days(
         &self,
         before: Option<history::VisitCursor>,

@@ -21,6 +21,7 @@
     )
 )]
 
+mod bookmark_sync_store;
 pub mod bookmarks;
 pub mod db;
 pub mod downloads;

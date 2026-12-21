@@ -240,7 +240,7 @@ fn test_group(view: &SettingsWindowView) -> AnyElement {
     let result = preview.clone().flatten();
     let title = match (&result, &preview) {
         (Some(result), _) => result.title.clone(),
-        (None, Some(_)) => "That isn't a link Orlo can open.".into(),
+        (None, Some(_)) => "That isn't a link Volta can open.".into(),
         (None, None) => "Type a link to see where it lands.".into(),
     };
     let icon = if result.is_some() {
@@ -289,7 +289,7 @@ fn fallback_group(view: &SettingsWindowView) -> AnyElement {
             .map_or_else(String::new, |id| id.as_str().to_owned()),
     };
     let mut items = vec![Choice::new(
-        "Orlo's usual routing",
+        "Volta's usual routing",
         value == USUAL,
         command("fallback", USUAL),
     )];

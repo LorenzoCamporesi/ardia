@@ -65,13 +65,56 @@ private fun newToken(): String {
     return try { Base64.getUrlEncoder().withoutPadding().encodeToString(bytes) } finally { bytes.fill(0) }
 }
 
-internal class OrloPhoneLink(context: Context, private val origin: String) {
+internal class OrloPhoneLink(private val context: Context, internal val origin: String) {
     private val store = OrloPhoneCredentialStore(context.applicationContext, origin)
     private val http = OkHttpClient.Builder()
         .followRedirects(false)
         .followSslRedirects(false)
         .callTimeout(10, TimeUnit.SECONDS)
         .build()
+
+    internal suspend fun <T> withNativeCredential(
+        run: suspend (root: String, origin: String, account: String, token: String, epoch: ULong, key: ByteArray) -> T,
+    ): T = withContext(Dispatchers.IO) {
+        val credential = store.read() ?: error("Pair this device first.")
+        check(credential.optBoolean("connected"))
+        val key = Base64.getUrlDecoder().decode(checkedId(credential, "key"))
+        try {
+            run(
+                File(context.noBackupFilesDir, "orlo-saved-links").absolutePath,
+                origin, checkedId(credential, "account"), checkedId(credential, "token"),
+                credential.getLong("epoch").toULong(), key,
+            )
+        } finally {
+            key.fill(0)
+        }
+    }
+
+    suspend fun syncLinks(command: JSONObject): JSONObject = withNativeCredential { root, localOrigin, account, token, epoch, key ->
+        JSONObject(com.ardia.mobile.orloSyncLinks(root, localOrigin, account, token, epoch, key, command.toString()))
+    }
+
+    suspend fun browserDataSettings(change: JSONObject? = null): JSONObject =
+        withNativeCredential { root, localOrigin, account, token, epoch, key ->
+            JSONObject(com.ardia.mobile.orloBrowserDataSettings(root, localOrigin, account, token, epoch, key, change?.toString()))
+        }
+
+    suspend fun readOpenTabs(profile: String?, refresh: Boolean): JSONObject =
+        withNativeCredential { root, localOrigin, account, token, epoch, key ->
+            JSONObject(com.ardia.mobile.orloReadOpenTabs(root, localOrigin, account, token, epoch, key, profile, refresh))
+        }
+
+    suspend fun profileLink(profile: String, action: String = "read", code: String? = null): String? =
+        withNativeCredential { root, localOrigin, account, token, epoch, key ->
+            val command = JSONObject().put("action", action).apply { if (code != null) put("code", code) }
+            val result = com.ardia.mobile.orloProfileLink(root, localOrigin, account, token, epoch, key, profile, command.toString())
+            org.json.JSONTokener(result).nextValue() as? String
+        }
+
+    suspend fun syncBookmarks(bookmarks: com.ardia.mobile.Bookmarks, profile: String?): String =
+        withNativeCredential { root, localOrigin, account, token, epoch, key ->
+            org.json.JSONTokener(bookmarks.orloSyncProfile(root, localOrigin, account, token, epoch, key, profile, false)).nextValue() as String
+        }
 
     suspend fun state(): String? = withContext(Dispatchers.IO) {
         store.read()?.let { if (it.optBoolean("connected")) "connected" else "pending" }
@@ -137,7 +180,7 @@ internal class OrloPhoneLink(context: Context, private val origin: String) {
         val epoch = pending.getLong("epoch")
         val claim = JSONObject()
             .put("claim_secret", checkedId(pending, "claim"))
-            .put("device_name", "Orlo Android")
+            .put("device_name", "Volta Android")
             .put("device_token", token)
         val receipt = try {
             request("/pairings/$id/claim", role, claim, 201)
@@ -201,7 +244,7 @@ internal class OrloPhoneLink(context: Context, private val origin: String) {
         }
 }
 
-private class PairingHttpError(val status: Int) : IllegalStateException("The Orlo server declined pairing.")
+private class PairingHttpError(val status: Int) : IllegalStateException("The Volta server declined pairing.")
 
 private class OrloPhoneCredentialStore(context: Context, origin: String) {
     private val scope = MessageDigest.getInstance("SHA-256").digest(origin.toByteArray())
@@ -209,11 +252,11 @@ private class OrloPhoneCredentialStore(context: Context, origin: String) {
 
     private fun key(create: Boolean): SecretKey {
         val db = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val entry = db.getEntry("Orlo Account Pairing v1", null) as? KeyStore.SecretKeyEntry
+        val entry = db.getEntry("Volta Account Pairing v1", null) as? KeyStore.SecretKeyEntry
         if (entry != null) return entry.secretKey
-        check(create) { "Orlo couldn't unlock this device credential." }
+        check(create) { "Volta couldn't unlock this device credential." }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
-            init(KeyGenParameterSpec.Builder("Orlo Account Pairing v1",
+            init(KeyGenParameterSpec.Builder("Volta Account Pairing v1",
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
@@ -226,7 +269,7 @@ private class OrloPhoneCredentialStore(context: Context, origin: String) {
 
     fun read(): JSONObject? {
         if (!file.exists()) return null
-        val bytes = DurableFile.read(file, 8192) ?: error("Orlo couldn't read the protected account.")
+        val bytes = DurableFile.read(file, 8192) ?: error("Volta couldn't read the protected account.")
         check(bytes.size > 29 && bytes[0] == 1.toByte())
         val clear = Cipher.getInstance("AES/GCM/NoPadding").run {
             init(Cipher.DECRYPT_MODE, key(false), GCMParameterSpec(128, bytes, 1, 12))

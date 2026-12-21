@@ -14,6 +14,20 @@ use crate::pages::reader::ReaderStatus;
 
 pub const SETTINGS_WINDOW_ID: &str = "settings";
 
+/// Desktop-only commands for matching normal profile data stores between devices.
+#[derive(Clone, Debug)]
+pub enum OrloBrowserDataCommand {
+    Data(orlo_sync_client::browser_data::BrowserDataCommand),
+    CreateProfileCode,
+    JoinProfileCode(String),
+}
+
+#[derive(Clone, Debug)]
+pub struct OrloBrowserDataView {
+    pub data: orlo_sync_client::browser_data::BrowserDataView,
+    pub scope: Option<String>,
+}
+
 use crate::host_data::{
     CastPanel, ExtensionList, ExtensionPopupView, HostSignal, ImportProgress, SyncStatus,
 };
@@ -535,6 +549,27 @@ pub trait UiHost: Send + Sync + 'static {
 
     fn note_theme_preset(&self, event: ThemePresetEvent) {
         let _ = event;
+    }
+
+    fn orlo_browser_data(
+        &self,
+        _origin: String,
+        _profile: ProfileId,
+        _command: OrloBrowserDataCommand,
+        reply: oneshot::Sender<Result<OrloBrowserDataView, String>>,
+    ) {
+        let _ = reply.send(Err("Browser data sync is unavailable in this build.".into()));
+    }
+
+    fn orlo_links(
+        &self,
+        _origin: String,
+        _command: orlo_sync_client::client::Command,
+        reply: futures::channel::oneshot::Sender<
+            Result<orlo_sync_client::client::ResultView, String>,
+        >,
+    ) {
+        let _ = reply.send(Err("Saved link sync is unavailable in this build.".into()));
     }
 
     fn orlo_registration(

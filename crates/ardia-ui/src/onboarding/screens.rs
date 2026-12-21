@@ -457,7 +457,7 @@ impl OnboardingWindowView {
             QuestionId::Quit => {
                 let current = value_text(&flow.resolve("restoreSession", fcx));
                 let body = vec![self.radios(id, "quit", &copy::QUIT_CHOICES, &current, fcx, cx)];
-                section_layout("When Orlo reopens", None, body, &ink)
+                section_layout("When Volta reopens", None, body, &ink)
             }
             QuestionId::Windows => {
                 let current = value_text(&flow.resolve("shareTabsAcrossWindows", fcx));
@@ -1054,9 +1054,9 @@ impl OnboardingWindowView {
             "onboarding-default",
             Some(parts::card_symbol("globe", &ink)),
             if system.is_default {
-                "Orlo is your default browser"
+                "Volta is your default browser"
             } else {
-                "Set Orlo as default browser"
+                "Set Volta as default browser"
             },
             default_on,
             system.is_default,
@@ -1071,7 +1071,7 @@ impl OnboardingWindowView {
             body.push(parts::option_check(
                 "onboarding-trial",
                 Some(parts::card_symbol("calendar", &ink)),
-                "Try Orlo as default for seven days",
+                "Try Volta as default for seven days",
                 trial,
                 false,
                 &ink,
@@ -1086,7 +1086,7 @@ impl OnboardingWindowView {
             body.push(parts::option_check(
                 "onboarding-dock",
                 Some(parts::card_symbol("dock.rectangle", &ink)),
-                "Add Orlo to Dock",
+                "Add Volta to Dock",
                 dock,
                 false,
                 &ink,
@@ -1100,7 +1100,7 @@ impl OnboardingWindowView {
         body.push(parts::option_check(
             "onboarding-login",
             Some(parts::card_symbol("power", &ink)),
-            "Open Orlo at login",
+            "Open Volta at login",
             login,
             false,
             &ink,
@@ -1114,7 +1114,7 @@ impl OnboardingWindowView {
                 .children(body)
                 .into_any_element(),
         ];
-        section_layout("Make Orlo your default?", None, body, &ink)
+        section_layout("Make Volta your default?", None, body, &ink)
     }
 
     pub(crate) fn outro_shortcuts(&self) -> Vec<(String, &'static str)> {
@@ -1350,7 +1350,7 @@ impl OnboardingWindowView {
                     if restore {
                         Vec::new()
                     } else {
-                        vec!["Orlo starts fresh each launch".to_owned()]
+                        vec!["Volta starts fresh each launch".to_owned()]
                     },
                 )
             }
@@ -1426,7 +1426,7 @@ impl OnboardingWindowView {
                     flow::pick(flow, &["openLinksInLittleArdia"], &fcx),
                     vec![
                         if little {
-                            "Links from other apps open in Little Orlo"
+                            "Links from other apps open in Little Volta"
                         } else {
                             "Links from other apps open in a tab"
                         }

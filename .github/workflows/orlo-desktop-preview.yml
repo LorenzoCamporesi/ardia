@@ -1,4 +1,4 @@
-name: Orlo Linux and Windows previews
+name: Volta Linux and Windows previews
 
 on:
   push:
@@ -58,7 +58,7 @@ jobs:
           lock_hash: ${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
           linux_packages: "true"
           use_lld: "true"
-      - name: Build and verify portable Orlo for Linux
+      - name: Build and verify portable Volta for Linux
         env:
           ORLO_UBO_DIR: ${{ steps.ubo.outputs.ext_dir }}
         run: bash scripts/build-orlo-linux.sh "$RUNNER_TEMP/dist-linux"
@@ -112,7 +112,7 @@ jobs:
         run: ./scripts/windows/build-orlo-preview.ps1 -Out "$env:RUNNER_TEMP\orlo-win-dist" -UboDir "${{ steps.ubo.outputs.ext_dir }}"
       - name: Verify the launcher opens the isolated profile
         shell: pwsh
-        run: ./scripts/windows/smoke-orlo-preview.ps1 -Archive "$env:RUNNER_TEMP\orlo-win-dist\Orlo-windows-x64.zip"
+        run: ./scripts/windows/smoke-orlo-preview.ps1 -Archive "$env:RUNNER_TEMP\orlo-win-dist\Volta-windows-x64.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         with:

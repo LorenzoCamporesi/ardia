@@ -679,6 +679,7 @@ pub struct AppCoordinator {
     key_utility: Mutex<Option<UtilityWindowKind>>,
     #[cfg(target_os = "macos")]
     settings_window: Mutex<Option<(gpui::WindowId, isize)>>,
+    pub(crate) orlo_auto_sync: Arc<crate::orlo_auto_sync::AutoSync>,
     store_subscription: Mutex<Option<ardia_state::Subscription>>,
     pub(crate) signal: HostSignal,
     pub(crate) icon_disk: Option<crate::favicons::DiskCache>,
@@ -696,6 +697,7 @@ pub struct AppCoordinator {
 
 impl Drop for AppCoordinator {
     fn drop(&mut self) {
+        self.orlo_auto_sync.stop();
         crate::webkit::swap::drain_swaps(self.retiring_owner);
         crate::webkit::retiring::drain_owner(self.retiring_owner, self.side.owner());
     }
@@ -802,6 +804,7 @@ impl AppCoordinator {
             key_utility: Mutex::new(None),
             #[cfg(target_os = "macos")]
             settings_window: Mutex::new(None),
+            orlo_auto_sync: Arc::default(),
             store_subscription: Mutex::new(None),
             signal: HostSignal::new(),
             plugins_v3: Mutex::new(None),
@@ -1492,6 +1495,14 @@ impl AppCoordinator {
     }
 
     pub(crate) fn note_store_update(&self, update: &Update) {
+        if update
+            .changes
+            .topics
+            .intersects(Topics::HISTORY | Topics::BOOKMARKS | Topics::PROFILES | Topics::SETTINGS)
+            && crate::orlo_browser_data::eligible(self)
+        {
+            self.orlo_auto_sync.schedule_local_change();
+        }
         for &id in &update.changes.closed_cast_dialogs {
             if self.side.is_owner() {
                 self.close_cast_dialog(id);
@@ -1628,6 +1639,7 @@ impl AppCoordinator {
     }
 
     pub(crate) fn boot_session(&self) {
+        crate::orlo_auto_sync::start(self);
         self.sync_control_server();
         self.report_cli_active_tab();
         self.prewarm_automation_rules();
@@ -3987,6 +3999,7 @@ impl AppCoordinator {
         self.system_quit.lock().will_shut_down();
         self.take_quit_attempt(|open| !open.handed_to_engine);
         self.shutting_down.store(true, Ordering::Release);
+        self.orlo_auto_sync.stop();
         crate::webkit::page::flush_history();
     }
 
@@ -4836,6 +4849,9 @@ impl UiHost for AppCoordinator {
     }
 
     fn dispatch(&self, action: Action) {
+        if crate::orlo_history::defer_page_erase(self, &action) {
+            return;
+        }
         if let Action::SetPopover {
             window,
             popover: Some(_),
@@ -6786,6 +6802,83 @@ impl UiHost for AppCoordinator {
         crate::theme_preset_counts::note(event);
     }
 
+    fn orlo_browser_data(
+        &self,
+        origin: String,
+        profile: ProfileId,
+        command: ardia_ui::host::OrloBrowserDataCommand,
+        reply: futures::channel::oneshot::Sender<
+            Result<ardia_ui::host::OrloBrowserDataView, String>,
+        >,
+    ) {
+        let Some(app) = self.weak().upgrade() else {
+            let _ = reply.send(Err("Browser data sync is unavailable in this build.".into()));
+            return;
+        };
+        let _ = std::thread::Builder::new()
+            .name("orlo-browser-data".into())
+            .spawn(move || {
+                let _ = reply.send(crate::orlo_browser_data::execute(
+                    &app, &origin, &profile, command,
+                ));
+            });
+    }
+
+    fn orlo_links(
+        &self,
+        origin: String,
+        command: orlo_sync_client::client::Command,
+        reply: futures::channel::oneshot::Sender<
+            Result<orlo_sync_client::client::ResultView, String>,
+        >,
+    ) {
+        if !cfg!(target_os = "macos")
+            || !crate::cli::is_orlo_bundle()
+            || self.config.scratch
+            || self.config.background
+            || self.is_shutting_down()
+        {
+            let _ = reply.send(Err("Saved link sync is unavailable in this build.".into()));
+            return;
+        }
+        let Some(root) = self.data_dir().map(|dir| dir.join("orlo-saved-links")) else {
+            let _ = reply.send(Err("Volta could not open the saved link collection.".into()));
+            return;
+        };
+        let state = self.store.snapshot();
+        let effective = state
+            .settings
+            .orlo_sync_server
+            .clone()
+            .or_else(ardia_state::settings::default_orlo_sync_server);
+        if effective.as_deref() != Some(&origin) {
+            let _ = reply.send(Err("Save the server address first.".into()));
+            return;
+        }
+        let _ = std::thread::Builder::new()
+            .name("orlo-link-sync".into())
+            .spawn(move || {
+                use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+                let result = (|| {
+                    let (token, key, account, epoch) =
+                        crate::orlo_registration::pairing_secrets(&origin)?;
+                    let mut vault_key = zeroize::Zeroizing::new([0u8; 32]);
+                    let count = URL_SAFE_NO_PAD
+                        .decode_slice(&*key, &mut *vault_key)
+                        .map_err(|_| "Volta could not open the linked account.".to_owned())?;
+                    if count != 32 {
+                        return Err("Volta could not open the linked account.".into());
+                    }
+                    let client = orlo_sync_client::client::Client::new(
+                        &root, &origin, &account, &token, epoch, &vault_key,
+                    )
+                    .map_err(|error| error.to_string())?;
+                    client.execute(command).map_err(|error| error.to_string())
+                })();
+                let _ = reply.send(result);
+            });
+    }
+
     fn orlo_registration(
         &self,
         origin: String,
@@ -6794,7 +6887,7 @@ impl UiHost for AppCoordinator {
     ) {
         if self.config.scratch || self.config.background || self.is_shutting_down() {
             let _ = reply.send(Err(
-                "Use the regular Orlo profile to register this device.".into()
+                "Use the regular Volta profile to register this device.".into()
             ));
             return;
         }
@@ -6819,7 +6912,7 @@ impl UiHost for AppCoordinator {
             || self.is_shutting_down()
         {
             let _ = events.unbounded_send(ardia_ui::host::OrloPairingEvent::Finished(Err(
-                "Use the regular Orlo app on your Mac to add a phone.".into(),
+                "Use the regular Volta app on your Mac to add a phone.".into(),
             )));
             return;
         }

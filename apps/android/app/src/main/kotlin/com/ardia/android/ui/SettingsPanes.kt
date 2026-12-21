@@ -531,7 +531,7 @@ internal fun AboutPane(browser: Browser, syncOffered: Boolean) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Image(painterResource(R.drawable.orlo_logo), contentDescription = null, modifier = Modifier.size(88.dp))
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text("Orlo", modifier = Modifier.semantics { heading() }, style = SettingsType.title, color = ink.label)
+            Text("Volta", modifier = Modifier.semantics { heading() }, style = SettingsType.title, color = ink.label)
             Text(orloText(R.string.orlo_version_838a8b, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), style = SettingsType.subheadline, color = ink.secondary)
         }
     }

@@ -273,6 +273,17 @@ pub fn page(
     words: &[String],
     limit: u32,
 ) -> StoreResult<Vec<Visit>> {
+    page_scoped(conn, before, words, limit, None, false)
+}
+
+pub fn page_scoped(
+    conn: &Connection,
+    before: Option<VisitCursor>,
+    words: &[String],
+    limit: u32,
+    space: Option<Option<&str>>,
+    include_unattributed: bool,
+) -> StoreResult<Vec<Visit>> {
     let mut sql = format!("SELECT {VISIT_COLUMNS} FROM visits");
     let mut clauses: Vec<&str> = Vec::new();
     let mut values: Vec<rusqlite::types::Value> = Vec::new();
@@ -281,6 +292,14 @@ pub fn page(
         values.push(cursor.visited_ms.into());
         values.push(cursor.visited_ms.into());
         values.push(cursor.id.into());
+    }
+    if let Some(space) = space {
+        clauses.push(if include_unattributed {
+            "(space_id IS ? OR space_id IS NULL)"
+        } else {
+            "space_id IS ?"
+        });
+        values.push(space.map(str::to_owned).into());
     }
     for word in words.iter().take(MOST_WORDS) {
         clauses.push("(title LIKE ? ESCAPE '\\' OR url LIKE ? ESCAPE '\\')");

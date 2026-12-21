@@ -13,7 +13,7 @@ pub const IDC_DEV_TOOLS_CONSOLE: i32 = 40005;
 pub const IDC_DEV_TOOLS_INSPECT: i32 = 40023;
 pub const NO_FREEZE_RECORDS: &str = "Freeze records aren't kept on this platform.";
 pub const REPOSITORY: &str = "https://github.com/ardia-browser/ardia";
-pub const ABOUT_NOTICE: &str = "Orlo is a fork of Ardia (© 2026 Mantra Patel). The distributed app is free software under the GNU General Public License v3, with ABSOLUTELY NO WARRANTY. The source and notices are linked below. Chromium and uBlock Origin are included under their own licenses.";
+pub const ABOUT_NOTICE: &str = "Volta is a fork of Ardia (© 2026 Mantra Patel). The distributed app is free software under the GNU General Public License v3, with ABSOLUTELY NO WARRANTY. The source and notices are linked below. Chromium and uBlock Origin are included under their own licenses.";
 
 pub const JUMP_TO_SELECTION_SCRIPT: &str = r#"(() => {
   const focused = () => {
@@ -955,7 +955,7 @@ pub mod native {
         unsafe {
             let options: Retained<AnyObject> = msg_send![objc2::class!(NSMutableDictionary), new];
             let _: () =
-                msg_send![&*options, setObject: &*ns("Orlo"), forKey: &*ns("ApplicationName")];
+                msg_send![&*options, setObject: &*ns("Volta"), forKey: &*ns("ApplicationName")];
             let shown = ns(&super::display_version(&version));
             let _: () =
                 msg_send![&*options, setObject: &*shown, forKey: &*ns("ApplicationVersion")];

@@ -1,4 +1,4 @@
-name: Orlo alpha builds
+name: Volta alpha builds
 
 on:
   push:
@@ -52,21 +52,21 @@ jobs:
       - name: Verify and package the app
         run: |
           set -euo pipefail
-          app="$RUNNER_TEMP/orlo/Orlo.app"
+          app="$RUNNER_TEMP/orlo/Volta.app"
           if [[ ! -d "$app" ]]; then mv "$RUNNER_TEMP/orlo/Ardia.app" "$app"; fi
           plist="$app/Contents/Info.plist"
-          test "$(plutil -extract CFBundleName raw -o - "$plist")" = Orlo
-          test "$(plutil -extract CFBundleDisplayName raw -o - "$plist")" = Orlo
+          test "$(plutil -extract CFBundleName raw -o - "$plist")" = Volta
+          test "$(plutil -extract CFBundleDisplayName raw -o - "$plist")" = Volta
           test "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" = io.github.lorenzocamporesi.orlo
           executable="$(plutil -extract CFBundleExecutable raw -o - "$plist")"
           test "$(lipo -archs "$app/Contents/MacOS/$executable")" = arm64
           test -s "$app/Contents/Resources/AppIcon.icns"
           codesign --verify --deep --strict "$app"
           mkdir -p "$RUNNER_TEMP/dist-macos"
-          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/dist-macos/Orlo-macos-arm64.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/dist-macos/Volta-macos-arm64.zip"
           cp LICENSE LICENSE.Apache-2.0 NOTICE docs/orlo-alpha.md "$RUNNER_TEMP/dist-macos/"
           cd "$RUNNER_TEMP/dist-macos"
-          shasum -a 256 Orlo-macos-arm64.zip > Orlo-macos-arm64.zip.sha256
+          shasum -a 256 Volta-macos-arm64.zip > Volta-macos-arm64.zip.sha256
           printf 'Source: %s/%s/tree/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" > source.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -113,17 +113,17 @@ jobs:
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK is not configured}}"
           tools="$sdk/build-tools/37.0.0"
           mkdir -p "$RUNNER_TEMP/dist-android"
-          apk="$RUNNER_TEMP/dist-android/Orlo-android-arm64.apk"
+          apk="$RUNNER_TEMP/dist-android/Volta-android-arm64.apk"
           cp apps/android/app/build/outputs/apk/debug/app-debug.apk "$apk"
           "$tools/apksigner" verify "$apk"
           bash scripts/verify-orlo-android-brand.sh "$tools/aapt2" "$apk"
           "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/orlo-apk-badging.txt"
           grep -F "package: name='io.github.lorenzocamporesi.orlo'" "$RUNNER_TEMP/orlo-apk-badging.txt"
-          grep -Fx "application-label:'Orlo'" "$RUNNER_TEMP/orlo-apk-badging.txt"
+          grep -Fx "application-label:'Volta'" "$RUNNER_TEMP/orlo-apk-badging.txt"
           grep -Fx "native-code: 'arm64-v8a'" "$RUNNER_TEMP/orlo-apk-badging.txt"
           cp LICENSE LICENSE.Apache-2.0 NOTICE docs/orlo-alpha.md "$RUNNER_TEMP/dist-android/"
           cd "$RUNNER_TEMP/dist-android"
-          sha256sum Orlo-android-arm64.apk > Orlo-android-arm64.apk.sha256
+          sha256sum Volta-android-arm64.apk > Volta-android-arm64.apk.sha256
           printf 'Source: %s/%s/tree/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" > source.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

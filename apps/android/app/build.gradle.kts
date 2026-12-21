@@ -80,7 +80,7 @@ abstract class SharePhoneShortcuts : DefaultTask() {
             from(systemResources) {
                 include("values/strings.xml")
                 // These are Android launcher and text-selection labels shown by the OS.
-                filter { line: String -> line.replace("Ardia", "Orlo") }
+                filter { line: String -> line.replace("Ardia", "Volta") }
             }
             from(shortcuts) {
                 into("xml")

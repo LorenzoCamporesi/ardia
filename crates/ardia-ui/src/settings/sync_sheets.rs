@@ -558,6 +558,14 @@ pub fn run(
     let Some(command) = id.strip_prefix(PREFIX) else {
         return;
     };
+    if command.starts_with("orloData") {
+        view.orlo_browser_data_command(command, cx);
+        return;
+    }
+    if command.starts_with("orloLinks") {
+        view.orlo_link_command(command, cx);
+        return;
+    }
     let status = view.sync_status.clone();
     let info = info_of(&status, &view.sync);
     let locked = status.engine.state == SyncState::Locked;
@@ -862,7 +870,7 @@ pub fn recreate_question(label: &str) -> Confirmation {
     Confirmation {
         title: "Recreate Sync Folder?".to_owned(),
         message: format!(
-            "Orlo will create a new sync folder at {label} and upload your synced data from this {COMPUTER}. If the folder is on a disconnected drive or still downloading from another device, reconnect it or wait instead."
+            "Volta will create a new sync folder at {label} and upload your synced data from this {COMPUTER}. If the folder is on a disconnected drive or still downloading from another device, reconnect it or wait instead."
         ),
         confirm: "Recreate Folder".to_owned(),
         destructive: false,
@@ -1456,10 +1464,10 @@ pub const QR_NOTE: &str = qr_note(PLATFORM);
 pub const fn qr_note(platform: Platform) -> &'static str {
     match platform {
         Platform::Mac => {
-            "Click Show Code. On your iPhone, open Orlo, tap Sync With Mac, and scan the code. For another Mac, you can also scan it with your iPhone’s camera and paste the words there with Universal Clipboard."
+            "Click Show Code. On your iPhone, open Volta, tap Sync With Mac, and scan the code. For another Mac, you can also scan it with your iPhone’s camera and paste the words there with Universal Clipboard."
         }
         Platform::Windows | Platform::Linux => {
-            "Click Show Code. On your phone, open Orlo and scan the code. For another computer, enter the 24 words there instead."
+            "Click Show Code. On your phone, open Volta and scan the code. For another computer, enter the 24 words there instead."
         }
     }
 }
@@ -1470,7 +1478,7 @@ pub fn connect_subtitle() -> String {
 
 pub fn connect_subtitle_on(platform: Platform) -> String {
     format!(
-        "On your other {}, open Orlo › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
+        "On your other {}, open Volta › Settings › General › Sync and choose the same sync folder. Then click Enter Recovery Phrase and enter the 24 words of your recovery phrase.",
         crate::platform_copy::computer(platform)
     )
 }
@@ -1966,7 +1974,7 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
                 row(
                     &p,
                     None,
-                    Some(crate::i18n::tr("Orlo Server").into()),
+                    Some(crate::i18n::tr("Volta Server").into()),
                     Some(crate::i18n::tr("Choose the server for this device. Existing local data stays on this device.").into()),
                     vec![input],
                 ),
@@ -1990,11 +1998,11 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
                     } else if let Some(error) = &view.orlo_registration_error {
                         crate::i18n::tr(error).into()
                     } else if view.orlo_registered {
-                        crate::i18n::tr("This device is registered. Adding a device does not start syncing browser data.").into()
+                        crate::i18n::tr("This device is registered. Use Synced Links to share links with paired devices.").into()
                     } else if view.orlo_registration_busy {
                         crate::i18n::tr("Checking device registration…").into()
                     } else {
-                        crate::i18n::tr("Create a new Orlo sync account on this server. Don't use this to join an existing account.").into()
+                        crate::i18n::tr("Create a new Volta sync account on this server. Don't use this to join an existing account.").into()
                     }),
                     vec![button(
                         view,
@@ -2011,7 +2019,380 @@ fn orlo_server_section(view: &SettingsWindowView) -> AnyElement {
             ],
         ))
         .children(orlo_phone_section(view))
+        .children(orlo_links_section(view))
+        .children(orlo_browser_data_section(view))
         .into_any_element()
+}
+
+fn orlo_browser_data_section(view: &SettingsWindowView) -> Option<AnyElement> {
+    use orlo_sync_client::client::Status;
+    if !cfg!(target_os = "macos") || !view.orlo_registered || view.orlo_sync_server_dirty {
+        return None;
+    }
+    let p = view.look.p;
+    let tr = crate::i18n::tr;
+    let selected = view.orlo_browser_profile();
+    let state = &view.orlo_browser_data;
+    let current = view.orlo_browser_data_current();
+    let settings = current.map(|status| status.data.settings);
+    let status_text = |status| {
+        tr(match status {
+            Some(Status::Synced) => "Sync finished.",
+            Some(Status::More) => "More changes are available. Sync again to continue.",
+            Some(Status::Offline) => {
+                "Server unavailable. Local changes will be sent when you sync again."
+            }
+            Some(Status::AccountChanged) => {
+                "The server no longer accepts this device or vault version."
+            }
+            Some(Status::Rejected) => "Browser data sync did not finish.",
+            _ => "Enable this category separately on each paired device.",
+        })
+        .to_owned()
+    };
+    let blocked = state.busy || current.and_then(|data| data.scope.as_ref()).is_none();
+    let mut rows = vec![row(
+        &p,
+        None,
+        Some(tr("Browser Data Sync").into()),
+        Some(
+            tr(if selected.is_none() {
+                "Open Settings from a regular profile to use browser data sync."
+            } else {
+                "Regular profiles can be linked separately. Incognito browsing is never synced."
+            })
+            .into(),
+        ),
+        vec![button(
+            view,
+            "orlo-browser-data-load",
+            tr("Load Settings"),
+            ButtonKind::Plain,
+            selected.is_none() || state.busy,
+            cmd("orloDataRead"),
+        )],
+    )];
+    if let Some(selected) = &selected {
+        for profile in view
+            .state
+            .profile_order
+            .iter()
+            .filter(|id| !id.is_incognito())
+        {
+            let Some(details) = view.state.profile(profile.as_str()) else {
+                continue;
+            };
+            rows.push(row(
+                &p,
+                None,
+                Some(details.name.clone()),
+                if profile == selected {
+                    Some(tr("Selected profile").into())
+                } else {
+                    None
+                },
+                vec![button(
+                    view,
+                    SharedString::from(format!("orlo-data-select-{profile}")),
+                    tr("Select"),
+                    ButtonKind::Plain,
+                    profile == selected,
+                    cmd(&format!("orloDataProfile:{profile}")),
+                )],
+            ));
+        }
+    }
+    if selected.is_some()
+        && let Some(error) = &state.failure
+    {
+        rows.push(row(&p, None, None, Some(tr(error).into()), Vec::new()));
+    }
+    let Some(current) = current else {
+        return Some(crate::primitives::list::group(&p, rows).into_any_element());
+    };
+    match current.scope.as_deref() {
+        None => {
+            let code = crate::primitives::controls::field_box(&p)
+                .debug_selector(|| "orlo-sync-profile-code".into())
+                .w(px(250.))
+                .h(px(26.))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(view.orlo_browser_profile_code.clone()),
+                )
+                .into_any_element();
+            rows.push(row(
+                &p, None, Some(tr("Link this profile").into()),
+                Some(tr("Create a code for this profile or enter the code from its matching profile on a paired device. Your local bookmarks and history may be shared after linking. This link cannot be changed in this preview.").into()),
+                vec![button(view, "orlo-profile-code-create", tr("Create Profile Code"),
+                    ButtonKind::Plain, state.busy, cmd("orloDataCreateProfile"))],
+            ));
+            rows.push(row(
+                &p,
+                None,
+                Some(tr("Profile code").into()),
+                None,
+                vec![
+                    code,
+                    button(
+                        view,
+                        "orlo-profile-code-join",
+                        tr("Link Profile"),
+                        ButtonKind::Primary,
+                        state.busy,
+                        cmd("orloDataJoinProfile"),
+                    ),
+                ],
+            ));
+            return Some(crate::primitives::list::group(&p, rows).into_any_element());
+        }
+        Some(code) if code.starts_with("p_") => rows.push(row(
+            &p,
+            None,
+            Some(tr("Profile linked").into()),
+            Some(code.to_owned()),
+            vec![button(
+                view,
+                "orlo-profile-code-copy",
+                tr("Copy Profile Code"),
+                ButtonKind::Plain,
+                state.busy,
+                cmd("orloDataCopyProfile"),
+            )],
+        )),
+        Some(_) => rows.push(row(
+            &p,
+            None,
+            Some(tr("Main browser data").into()),
+            None,
+            Vec::new(),
+        )),
+    }
+    let categories = [
+        (
+            "Browsing History",
+            "orlo-data-history",
+            "orloDataHistory",
+            settings.is_some_and(|s| s.history),
+            current.data.history,
+        ),
+        (
+            "Bookmarks",
+            "orlo-data-bookmarks",
+            "orloDataBookmarks",
+            settings.is_some_and(|s| s.bookmarks),
+            current.data.bookmarks,
+        ),
+        (
+            "Open Tabs on This Mac",
+            "orlo-data-open-tabs",
+            "orloDataOpenTabs",
+            settings.is_some_and(|s| s.open_tabs),
+            current.data.tabs_status,
+        ),
+    ];
+    rows.extend(
+        categories
+            .into_iter()
+            .map(|(name, id, action, enabled, status)| {
+                row(
+                    &p,
+                    None,
+                    Some(tr(name).into()),
+                    Some(status_text(status)),
+                    vec![button(
+                        view,
+                        id,
+                        tr(if enabled {
+                            "Disable Sync"
+                        } else {
+                            "Enable Sync"
+                        }),
+                        ButtonKind::Plain,
+                        blocked,
+                        cmd(action),
+                    )],
+                )
+            }),
+    );
+    rows.push(row(
+        &p,
+        None,
+        None,
+        None,
+        vec![button(
+            view,
+            "orlo-browser-data-sync",
+            tr("Sync Now"),
+            ButtonKind::Primary,
+            blocked || !settings.is_some_and(|s| s.history || s.bookmarks || s.open_tabs),
+            cmd("orloDataRefresh"),
+        )],
+    ));
+    let data = &current.data;
+    if !data.recent_history.is_empty() {
+        rows.push(row(
+            &p,
+            None,
+            Some(tr("Recent Synced History").into()),
+            Some(tr("Removing a synced visit does not delete the original history on another device.").into()),
+            Vec::new(),
+        ));
+        rows.extend(
+            data.recent_history
+                .iter()
+                .enumerate()
+                .map(|(index, visit)| {
+                    let title = if visit.title.is_empty() {
+                        visit.url.clone()
+                    } else {
+                        visit.title.clone()
+                    };
+                    row(
+                        &p,
+                        None,
+                        Some(title),
+                        Some(visit.url.clone()),
+                        vec![
+                            button(
+                                view,
+                                SharedString::from(format!("orlo-history-open-{index}")),
+                                tr("Open"),
+                                ButtonKind::Plain,
+                                state.busy,
+                                cmd(&format!("orloDataOpenHistory:{index}")),
+                            ),
+                            button(
+                                view,
+                                SharedString::from(format!("orlo-history-forget-{index}")),
+                                tr("Remove from Synced History"),
+                                ButtonKind::Plain,
+                                state.busy,
+                                cmd(&format!("orloDataForgetHistory:{index}")),
+                            ),
+                        ],
+                    )
+                }),
+        );
+    }
+    Some(crate::primitives::list::group(&p, rows).into_any_element())
+}
+
+fn orlo_links_section(view: &SettingsWindowView) -> Option<AnyElement> {
+    use orlo_sync_client::client::Status;
+    if !cfg!(target_os = "macos") || !view.orlo_registered || view.orlo_sync_server_dirty {
+        return None;
+    }
+    let links = &view.orlo_links;
+    let p = view.look.p;
+    let tr = crate::i18n::tr;
+    let action = |id: &str, title: &str, command: &str, kind| {
+        button(
+            view,
+            SharedString::from(id.to_owned()),
+            tr(title),
+            kind,
+            links.busy,
+            cmd(command),
+        )
+    };
+    let detail = if links.busy {
+        tr("Synchronizing saved links…")
+    } else if let Some(error) = &links.error {
+        tr(error)
+    } else {
+        tr(match links.view.as_ref().map(|view| view.status) {
+            Some(Status::Synced) => "Saved links are up to date.",
+            Some(Status::More) => "More changes are available. Sync again to continue.",
+            Some(Status::Offline) => {
+                "Server unavailable. Local changes will be sent when you sync again."
+            }
+            Some(Status::AccountChanged) => {
+                "The server no longer accepts this device or vault version."
+            }
+            Some(Status::Rejected) => "Sync stopped because a server event could not be verified.",
+            _ => "Only links added here sync. Your bookmarks and history stay local.",
+        })
+    };
+    let field = |input| {
+        crate::primitives::controls::field_box(&p)
+            .w(px(180.))
+            .h(px(26.))
+            .child(div().flex_1().min_w_0().child(input))
+            .into_any_element()
+    };
+    let mut rows = vec![row(
+        &p,
+        None,
+        Some(tr("Synced Links").into()),
+        Some(detail.into()),
+        vec![action(
+            "orlo-links-refresh",
+            "Sync Now",
+            "orloLinksRefresh",
+            ButtonKind::Primary,
+        )],
+    )];
+    rows.push(row(
+        &p,
+        None,
+        None,
+        None,
+        vec![
+            field(links.url.clone()),
+            field(links.title.clone()),
+            action(
+                "orlo-links-save",
+                "Save Link",
+                "orloLinksSave",
+                ButtonKind::Primary,
+            ),
+            action(
+                "orlo-links-clear",
+                "Clear",
+                "orloLinksClear",
+                ButtonKind::Plain,
+            ),
+        ],
+    ));
+    if let Some(data) = &links.view {
+        rows.extend(data.rows.iter().map(|item| {
+            let item_title = if item.link.title.is_empty() {
+                &item.link.url
+            } else {
+                &item.link.title
+            };
+            row(
+                &p,
+                None,
+                Some(item_title.clone().into()),
+                Some(item.link.url.clone().into()),
+                vec![
+                    action(
+                        &format!("orlo-link-open-{}", item.id),
+                        "Open",
+                        &format!("orloLinksOpen:{}", item.id),
+                        ButtonKind::Plain,
+                    ),
+                    action(
+                        &format!("orlo-link-edit-{}", item.id),
+                        "Edit",
+                        &format!("orloLinksEdit:{}", item.id),
+                        ButtonKind::Plain,
+                    ),
+                    action(
+                        &format!("orlo-link-remove-{}", item.id),
+                        "Remove",
+                        &format!("orloLinksRemove:{}", item.id),
+                        ButtonKind::Plain,
+                    ),
+                ],
+            )
+        }));
+    }
+    Some(crate::primitives::list::group(&p, rows).into_any_element())
 }
 
 fn orlo_phone_section(view: &SettingsWindowView) -> Option<AnyElement> {
@@ -2037,7 +2418,7 @@ fn orlo_phone_section(view: &SettingsWindowView) -> Option<AnyElement> {
         .stage
     {
         Stage::Idle => (
-            "Scan a one-time code with Orlo on Android.",
+            "Scan a one-time code with Volta on Android.",
             None,
             vec![action("orlo-pair-start", "Add Phone", "orloPairStart")],
         ),
@@ -2504,7 +2885,7 @@ mod tests {
         assert!(delete_subtitle_on(Platform::Mac).ends_with("Your data on each Mac stays."));
         assert!(
             connect_subtitle_on(Platform::Mac)
-                .starts_with("On your other Mac, open Orlo › Settings")
+                .starts_with("On your other Mac, open Volta › Settings")
         );
         assert_eq!(
             remove_profile_question("Work").title,

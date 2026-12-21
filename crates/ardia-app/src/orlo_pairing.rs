@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
-const NETWORK: &str = "Couldn't reach the Orlo pairing server.";
+const NETWORK: &str = "Couldn't reach the Volta pairing server.";
 const INVALID: &str = "The pairing code or encrypted reply was invalid.";
 const TIMED_OUT: &str = "This code has expired. Start a new pairing.";
 
@@ -60,7 +60,7 @@ impl Api {
             .map_err(|_| NETWORK)?;
         if response.status().as_u16() != status {
             return Err(
-                "The Orlo server declined pairing. Check your account and try again.".into(),
+                "The Volta server declined pairing. Check your account and try again.".into(),
             );
         }
         if status == 204 {

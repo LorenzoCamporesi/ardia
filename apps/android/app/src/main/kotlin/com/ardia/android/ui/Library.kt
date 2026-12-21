@@ -63,6 +63,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ardia.android.browse.Browser
 import com.ardia.android.browse.LibrarySection
+import com.ardia.android.sync.OrloHistorySync
+import com.ardia.android.BuildConfig
+import com.ardia.android.sync.OrloSyncServer
+import com.ardia.android.sync.orloNativeSpace
 import com.ardia.android.theme.MaterialType
 import com.ardia.design.ArdiaSymbols
 import com.ardia.mobile.ArchiveCursor
@@ -77,8 +81,10 @@ import com.ardia.mobile.Visit
 import com.ardia.mobile.ViewBookmark
 import com.ardia.mobile.ViewProfile
 import com.ardia.mobile.VisitCursor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import java.text.DateFormat
 import java.util.Date
 import java.util.TimeZone
@@ -109,7 +115,12 @@ fun LibraryScreen(browser: Browser, section: LibrarySection) {
     val scheme = MaterialTheme.colorScheme
     var searching by remember(section) { mutableStateOf(false) }
     var query by remember(section) { mutableStateOf("") }
-    var folders by remember { mutableStateOf(listOf<BookmarkFolderRef>()) }
+    val selectedTab by browser.selectedTab.collectAsState()
+    val sectionState by browser.tabSections.state.collectAsState()
+    val browsingSurface by browser.surface.collectAsState()
+    val nativeProfile = remember(selectedTab, sectionState, browsingSurface) { browser.sectionForNewTab() }
+    val privateMode by browser.incognito.collectAsState()
+    var folders by remember(nativeProfile, privateMode) { mutableStateOf(listOf<BookmarkFolderRef>()) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
     BackHandler {
         when {
@@ -160,8 +171,8 @@ fun LibraryScreen(browser: Browser, section: LibrarySection) {
         }
         Box(Modifier.weight(1f)) {
             when (section) {
-                LibrarySection.History -> HistoryList(browser, query)
-                LibrarySection.Bookmarks -> BookmarkList(browser, query, folders.lastOrNull()) { folders = folders + it }
+                LibrarySection.History -> HistoryList(browser, query, nativeProfile, privateMode)
+                LibrarySection.Bookmarks -> BookmarkList(browser, query, folders.lastOrNull(), nativeProfile, privateMode) { folders = folders + it }
                 LibrarySection.Downloads -> DownloadList(browser, confirmDeleteAll) { confirmDeleteAll = false }
             }
         }
@@ -259,11 +270,23 @@ sealed interface HistoryEntry {
         override val title: String get() = entry.title
         override val atMs: Long get() = entry.visitedMs
     }
+    data class Volta(val entry: SyncedHistoryEntry) : HistoryEntry {
+        override val key: String get() = "orlo-${entry.visitedMs}-${entry.url}"
+        override val url: String get() = entry.url
+        override val title: String get() = entry.title
+        override val atMs: Long get() = entry.visitedMs
+    }
+
 }
 
 data class MergedHistoryDay(val dayStartMs: Long, val entries: List<HistoryEntry>)
 
-fun mergeHistoryDays(local: List<Visit>, synced: List<SyncedHistoryEntry>, complete: Boolean): List<MergedHistoryDay> {
+fun mergeHistoryDays(
+    local: List<Visit>,
+    synced: List<SyncedHistoryEntry>,
+    complete: Boolean,
+    orlo: List<SyncedHistoryEntry> = emptyList(),
+): List<MergedHistoryDay> {
     val floor = when {
         complete -> Long.MIN_VALUE
         else -> local.minOfOrNull { it.visitedMs } ?: Long.MAX_VALUE
@@ -280,6 +303,14 @@ fun mergeHistoryDays(local: List<Visit>, synced: List<SyncedHistoryEntry>, compl
         val day = localDayStart(entry.visitedMs)
         if (localUrls[day]?.contains(entry.url) == true) continue
         byDay.getOrPut(day) { ArrayList() }.add(HistoryEntry.Synced(entry))
+    }
+    val localExact = local.mapTo(HashSet()) {
+        it.visitedMs to it.url.substringBefore('#')
+    }
+    for (entry in orlo) {
+        if (entry.visitedMs < floor || (entry.visitedMs to entry.url) in localExact) continue
+        val day = localDayStart(entry.visitedMs)
+        byDay.getOrPut(day) { ArrayList() }.add(HistoryEntry.Volta(entry))
     }
     return byDay.entries
         .sortedByDescending { it.key }
@@ -317,45 +348,99 @@ private fun LoadFailedRow(message: String, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun HistoryList(browser: Browser, query: String) {
+private fun HistoryList(browser: Browser, query: String, nativeProfile: String?, privateMode: Boolean) {
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
     val revision by browser.store.historyRevision.collectAsState()
-    val profile = rememberLibraryProfile(browser)
-    var visits by remember(query, revision) { mutableStateOf(listOf<Visit>()) }
-    var next by remember(query, revision) { mutableStateOf<VisitCursor?>(null) }
-    var done by remember(query, revision) { mutableStateOf(false) }
-    var loading by remember(query, revision) { mutableStateOf(false) }
-    var failed by remember(query, revision) { mutableStateOf(false) }
+    val legacy = rememberLibraryProfile(browser)
+    val profile = legacy.takeIf { nativeProfile == null && !privateMode }
+    val isOrlo = BuildConfig.APPLICATION_ID == OrloSyncServer.APP_ID
+    val cloud = remember(context, browser.store.history, privateMode, nativeProfile) {
+        if (privateMode || !isOrlo) null else OrloHistorySync.create(context, browser.store.history, nativeProfile)
+    }
+    var cloudView by remember(cloud) { mutableStateOf<JSONObject?>(null) }
+    var visits by remember(query, revision, nativeProfile, privateMode) { mutableStateOf(listOf<Visit>()) }
+    var next by remember(query, revision, nativeProfile, privateMode) { mutableStateOf<VisitCursor?>(null) }
+    var done by remember(query, revision, nativeProfile, privateMode) { mutableStateOf(false) }
+    var loading by remember(query, revision, nativeProfile, privateMode) { mutableStateOf(false) }
+    var failed by remember(query, revision, nativeProfile, privateMode) { mutableStateOf(false) }
     var menu by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val offset = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000
     suspend fun more() {
         if (loading || done || failed) return
         loading = true
-        val page = runCatching { browser.store.history.days(next, query.trim(), 200u, offset) }
-        loading = false
-        page.onSuccess { result ->
-            visits = visits + result.days.flatMap { it.visits }
-            next = result.next
-            done = result.next == null
-        }.onFailure { failed = true }
+        try {
+            if (isOrlo) {
+                val rows = if (privateMode) emptyList() else
+                    browser.store.history.orloPage(next, query.trim(), 200u, nativeProfile, true)
+                visits = visits + rows
+                next = rows.lastOrNull()?.let { VisitCursor(it.visitedMs, it.id) }
+                done = rows.size < 200
+            } else {
+                val result = browser.store.history.days(next, query.trim(), 200u, offset)
+                visits = visits + result.days.flatMap { it.visits }
+                next = result.next
+                done = result.next == null
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            failed = true
+        } finally {
+            loading = false
+        }
     }
     val retry: () -> Unit = {
         failed = false
         scope.launch { more() }
     }
     val synced = remember(profile, query) { syncedHistory(profile, query) }
-    val days = remember(visits, synced, done) { mergeHistoryDays(visits, synced, done) }
+    val explicitlySynced = remember(cloudView, query) {
+        val filter = query.trim()
+        val rows = cloudView?.optJSONArray("rows")
+        (0 until (rows?.length() ?: 0)).mapNotNull { index ->
+            val row = rows?.optJSONObject(index) ?: return@mapNotNull null
+            val url = row.optString("url")
+            val title = row.optString("title")
+            val time = row.optLong("visited_at_ms")
+            if (time <= 0L || !(url.contains(filter, ignoreCase = true) || title.contains(filter, ignoreCase = true))) null
+            else SyncedHistoryEntry(url, title, time)
+        }
+    }
+    val days = remember(visits, synced, done, explicitlySynced) {
+        mergeHistoryDays(visits, synced, done, explicitlySynced)
+    }
+    val syncRevision by browser.orloBrowserData.revision.collectAsState()
+    LaunchedEffect(cloud, revision, syncRevision) {
+        if (cloud == null) return@LaunchedEffect
+        cloudView = try {
+            cloud.cached()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun keepDeletion(write: suspend () -> JSONObject): Boolean = try {
+        cloudView = browser.orloBrowserData.editHistory(write)
+        true
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        browser.notice(orloText(R.string.orlo_history_sync_remove_failed))
+        false
+    }
     val list = rememberLazyListState()
-    LaunchedEffect(query, revision) {
+    LaunchedEffect(query, revision, nativeProfile, privateMode) {
         if (query.isNotEmpty()) delay(150)
         more()
     }
     LaunchedEffect(query) {
         if (list.firstVisibleItemIndex > 0) list.scrollToItem(0)
     }
-    LaunchedEffect(list, query, revision) {
+    LaunchedEffect(list, query, revision, nativeProfile, privateMode) {
         snapshotFlow { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index to list.layoutInfo.totalItemsCount }
             .collect { (last, total) -> if (last != null && last >= total - 10) more() }
     }
@@ -371,16 +456,21 @@ private fun HistoryList(browser: Browser, query: String) {
             item(key = "day-${day.dayStartMs}") { SectionHeader(dayTitle(day.dayStartMs)) }
             items(day.entries, key = { it.key }) { entry ->
                 val isSynced = entry is HistoryEntry.Synced
+                val isOrlo = entry is HistoryEntry.Volta
                 Box {
                     ListItemRow(
                         leading = { Favicon(null, entry.url, 24.dp) },
                         headline = entry.title.ifBlank { entry.url },
-                        supporting = if (isSynced) listOfNotNull(shownHost(entry.url), profile?.name).joinToString(" · ") else shownHost(entry.url),
+                        supporting = when {
+                            isOrlo -> listOf(shownHost(entry.url), orloText(R.string.orlo_history_sync_source)).joinToString(" · ")
+                            isSynced -> listOfNotNull(shownHost(entry.url), profile?.name).joinToString(" · ")
+                            else -> shownHost(entry.url)
+                        },
                         trailing = clock(entry.atMs),
                         onClick = {
                             if (isSynced) openSyncedLink(browser, profile, entry.url, entry.title) else {
                                 browser.closeLibrary()
-                                browser.openTab(entry.url, TabOrigin.TYPED, isPrivate = false)
+                                browser.openTab(entry.url, TabOrigin.TYPED, isPrivate = false, sectionId = nativeProfile)
                             }
                         },
                         onLongClick = { menu = entry.key },
@@ -389,7 +479,7 @@ private fun HistoryList(browser: Browser, query: String) {
                         DropdownMenuItem(text = { Text(orloText(R.string.orlo_open_in_new_tab_35e74c)) }, leadingIcon = { Symbol(ArdiaSymbols.plus) }, onClick = {
                             menu = null
                             if (isSynced) openSyncedLink(browser, profile, entry.url, entry.title, select = false) else {
-                                browser.openTab(entry.url, TabOrigin.TYPED, isPrivate = false, select = false)
+                                browser.openTab(entry.url, TabOrigin.TYPED, isPrivate = false, select = false, sectionId = nativeProfile)
                                 browser.notice(orloText(R.string.orlo_opened_in_a_new_tab_d6f5c3))
                             }
                         })
@@ -398,14 +488,39 @@ private fun HistoryList(browser: Browser, query: String) {
                             copyLink(context, entry.url)
                         })
                         if (entry is HistoryEntry.Local) {
-                            DropdownMenuItem(text = { Text(orloText(R.string.orlo_delete_e2d0a5), color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = {
+                            val syncing = cloud != null && cloudView != null && entry.visit.spaceId == orloNativeSpace(nativeProfile)
+                            DropdownMenuItem(
+                                text = { Text(orloText(if (syncing) R.string.orlo_history_sync_remove else R.string.orlo_history_remove_local), color = scheme.error) },
+                                leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) },
+                                onClick = {
+                                    menu = null
+                                    scope.launch {
+                                        if (syncing && cloud != null && !keepDeletion { cloud.eraseVisit(entry.visit) }) return@launch
+                                        runCatching { browser.store.history.deleteVisits(listOf(entry.visit.id)) }
+                                    }
+                                },
+                            )
+                            DropdownMenuItem(text = { Text(orloText(
+                                if (syncing) R.string.orlo_history_sync_remove_site else R.string.orlo_history_remove_site_local,
+                            ), color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = {
                                 menu = null
-                                scope.launch { runCatching { browser.store.history.deleteVisits(listOf(entry.visit.id)) } }
+                                scope.launch {
+                                    if (syncing && cloud != null && !keepDeletion { cloud.forget(entry.url, System.currentTimeMillis()) }) return@launch
+                                    val localScope = if (isOrloBrowser() || cloudView != null) {
+                                        entry.visit.spaceId?.let { HistoryScope.Space(it) } ?: HistoryScope.NoSpace
+                                    } else HistoryScope.Everywhere
+                                    runCatching { browser.store.history.deleteUrls(listOf(entry.url), localScope) }
+                                }
                             })
-                            DropdownMenuItem(text = { Text(orloText(R.string.orlo_delete_all_visits_to_this_site_b30367), color = scheme.error) }, leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) }, onClick = {
-                                menu = null
-                                scope.launch { runCatching { browser.store.history.deleteUrls(listOf(entry.url), HistoryScope.Everywhere) } }
-                            })
+                        } else if (isOrlo && cloud != null) {
+                            DropdownMenuItem(
+                                text = { Text(orloText(R.string.orlo_history_sync_remove_shared), color = scheme.error) },
+                                leadingIcon = { Symbol(ArdiaSymbols.trash, tint = scheme.error) },
+                                onClick = {
+                                    menu = null
+                                    scope.launch { keepDeletion { cloud.eraseSyncedVisit(entry.url, entry.atMs) } }
+                                },
+                            )
                         }
                     }
                 }
@@ -430,21 +545,36 @@ private sealed interface BookmarkRow {
 private fun localOrder(items: List<Bookmark>): List<Bookmark> = items.sortedWith(compareBy({ it.kind != BookmarkKind.FOLDER }, { it.position }))
 
 @Composable
-private fun BookmarkList(browser: Browser, query: String, folder: BookmarkFolderRef?, onFolder: (BookmarkFolderRef) -> Unit) {
+private fun BookmarkList(browser: Browser, query: String, folder: BookmarkFolderRef?, nativeProfile: String?, privateMode: Boolean, onFolder: (BookmarkFolderRef) -> Unit) {
     val context = LocalContext.current
     val revision by browser.store.bookmarkRevision.collectAsState()
-    val profile = rememberLibraryProfile(browser)
+    val legacy = rememberLibraryProfile(browser)
+    val profile = legacy.takeIf { nativeProfile == null && !privateMode }
     val syncedRoots = profile?.bookmarks.orEmpty()
+    val scheme = MaterialTheme.colorScheme
+    val bookmarkActions = rememberCoroutineScope()
+    var menu by remember(nativeProfile, privateMode) { mutableStateOf<String?>(null) }
     val localFolder = (folder as? BookmarkFolderRef.Local)?.bookmark
     val needsLocal = folder !is BookmarkFolderRef.Synced
     var attempt by remember { mutableStateOf(0) }
-    var local by remember(query, localFolder?.id, revision) { mutableStateOf<List<Bookmark>?>(null) }
-    var failed by remember(query, localFolder?.id, revision) { mutableStateOf(false) }
-    LaunchedEffect(query, localFolder?.id, revision, attempt, needsLocal) {
+    var local by remember(query, localFolder?.id, revision, nativeProfile, privateMode) { mutableStateOf<List<Bookmark>?>(null) }
+    var failed by remember(query, localFolder?.id, revision, nativeProfile, privateMode) { mutableStateOf(false) }
+    LaunchedEffect(query, localFolder?.id, revision, attempt, needsLocal, nativeProfile, privateMode) {
         if (!needsLocal) return@LaunchedEffect
         if (query.isNotBlank()) delay(150)
         runCatching {
-            if (query.isBlank()) browser.store.bookmarks.children(localFolder?.spaceId, localFolder?.id) else localBookmarkMatches(browser.store.bookmarks, query)
+            val bookmarks = browser.store.bookmarks
+            when {
+                isOrloBrowser() && privateMode -> emptyList()
+                query.isNotBlank() && isOrloBrowser() -> bookmarks.searchOrloProfile(query.trim(), nativeProfile, 100u)
+                query.isNotBlank() -> localBookmarkMatches(bookmarks, query)
+                localFolder != null -> bookmarks.children(localFolder.spaceId, localFolder.id)
+                isOrloBrowser() -> {
+                    val scoped = bookmarks.children(orloNativeSpace(nativeProfile), null)
+                    if (nativeProfile == null) scoped + bookmarks.children(null, null) else scoped
+                }
+                else -> bookmarks.children(null, null)
+            }
         }.onSuccess {
             local = it
             failed = false
@@ -525,19 +655,44 @@ private fun BookmarkList(browser: Browser, query: String, folder: BookmarkFolder
                             onClick = { onFolder(BookmarkFolderRef.Local(item)) },
                         )
                     } else if (url != null) {
-                        ListItemRow(
-                            leading = { Favicon(null, url, 24.dp) },
-                            headline = item.title.ifBlank { url },
-                            supporting = shownHost(url),
-                            onClick = {
-                                browser.closeLibrary()
-                                browser.openTab(url, TabOrigin.TYPED, isPrivate = false)
-                            },
-                            onLongClick = {
-                                copyLink(context, url)
-                                browser.notice(orloText(R.string.orlo_link_copied_93f102))
-                            },
-                        )
+                        val copy = {
+                            copyLink(context, url)
+                            browser.notice(orloText(R.string.orlo_link_copied_93f102))
+                        }
+                        Box {
+                            ListItemRow(
+                                leading = { Favicon(null, url, 24.dp) },
+                                headline = item.title.ifBlank { url },
+                                supporting = shownHost(url),
+                                onClick = {
+                                    browser.closeLibrary()
+                                    browser.openTab(url, TabOrigin.TYPED, isPrivate = false, sectionId = nativeProfile)
+                                },
+                                onLongClick = { if (isOrloBrowser() && !privateMode) menu = item.id else copy() },
+                            )
+                            DropdownMenu(expanded = menu == item.id, onDismissRequest = { menu = null }) {
+                                DropdownMenuItem(text = { Text(orloText(R.string.orlo_copy_link_724e78)) }, onClick = {
+                                    menu = null
+                                    copy()
+                                })
+                                DropdownMenuItem(text = {
+                                    Text(orloText(R.string.orlo_browser_data_remove_bookmark), color = scheme.error)
+                                }, onClick = {
+                                    menu = null
+                                    bookmarkActions.launch {
+                                        if (browser.incognito.value) return@launch
+                                        try {
+                                            check(browser.store.bookmarks.removeOrloBookmark(item.id, nativeProfile, item.spaceId == null, false))
+                                            if (item.spaceId != null) browser.orloBrowserData.edited()
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            browser.notice(orloText(R.string.orlo_browser_data_failed))
+                                        }
+                                    }
+                                })
+                            }
+                        }
                     }
                 }
             }
@@ -722,3 +877,5 @@ private fun LazyListScope.archiveRows(tabs: List<Tab>, browser: Browser) {
         }
     }
 }
+
+private fun isOrloBrowser() = BuildConfig.APPLICATION_ID == OrloSyncServer.APP_ID

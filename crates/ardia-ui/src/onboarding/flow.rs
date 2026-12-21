@@ -242,7 +242,7 @@ impl Source {
             Source::Chromium => "Chromium",
             Source::Vivaldi => "Vivaldi",
             Source::Opera => "Opera",
-            Source::Fresh => "Orlo",
+            Source::Fresh => "Volta",
         }
     }
 

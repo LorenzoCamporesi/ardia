@@ -15,7 +15,7 @@ for arg in "$@"; do
   [[ "$arg" != "--" ]] || break
   case "${arg#-}" in
     data-dir|data-dir=*|-data-dir|-data-dir=*|user-data-dir|user-data-dir=*|-user-data-dir|-user-data-dir=*|no-sandbox|-no-sandbox)
-      printf 'Orlo manages its own data directory and requires the Chromium sandbox.\n' >&2
+      printf 'Volta manages its own data directory and requires the Chromium sandbox.\n' >&2
       exit 64
       ;;
   esac

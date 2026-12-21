@@ -75,6 +75,18 @@ test("macOS frames leave the display cycle to AppKit and use guarded subtree lay
   }
 });
 
+test("macOS defers native glass appearance writes until AppKit callbacks finish", () => {
+  const dir = "third_party/gpui/gpui_macos/src";
+  const path = `${dir}/window/native_views.rs`;
+  const source = maskLiterals(production(read(path)));
+  const apply = block(source, /fn apply_layout\([^\n]*\)\s*\{([\s\S]*?)^\}/m, "native layout application");
+  const guard = apply.search(/if\s+layout_writes::in_layout_or_display_callback\(\)\s*\{\s*super::after_window_callbacks\([^\n]*\);\s*return;/);
+  const write = apply.search(/\bglass\.sync\s*\(/);
+  assert.ok(guard >= 0 && write > guard, "glass.sync must run after the callback deferral");
+  const callers = rust(dir).filter((file) => /\bglass\.sync\s*\(\s*&layout\.glass\b/.test(maskLiterals(production(read(file)))));
+  assert.deepEqual(callers, [path]);
+});
+
 const settingsTargets = () => {
   const rows = read(`${ui}/settings/rows.rs`);
   const detail = read(`${ui}/settings/destination.rs`);

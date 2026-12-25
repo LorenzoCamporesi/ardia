@@ -867,6 +867,17 @@ fn tile(
         let id = tab.id.clone();
         move || format!("tile:{}", id.as_str())
     })
+    .children(
+        single_tile
+            .then(|| {
+                crate::media::share::shared_tab_outline(
+                    c,
+                    &tab.id,
+                    ardia_theme::tokens::radius::tile(),
+                )
+            })
+            .flatten(),
+    )
     .when(drag::is_dragged(c, &tab.id), |this| this.invisible())
     .when(tile_fading, |this| {
         this.child(crate::sidebar::tab_row::frame_pump())

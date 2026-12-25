@@ -156,18 +156,10 @@ impl AppCoordinator {
 
     pub(super) fn share_bar_owner(&self, tab: &TabId) -> Option<(TabId, SharingPage, TabShare)> {
         let state = self.store.snapshot();
-        let viewed = state.tab(tab.as_str())?;
-        let shareable = viewed.url.starts_with("http:")
-            || viewed.url.starts_with("https:")
-            || viewed.url.starts_with("file:");
-        if !shareable {
+        if !is_shareable(state.tab(tab.as_str())?) {
             return None;
         }
-        let same_profile = |capturer: &TabId| {
-            state.tab(capturer.as_str()).is_some_and(|owner| {
-                state.engine_profile(&owner.profile_id) == state.engine_profile(&viewed.profile_id)
-            })
-        };
+        let same_profile = |capturer: &TabId| same_capture_profile(&state, capturer, tab);
         let (own, popups) = {
             let bridge = self.bridge.lock();
             let share = &bridge.share;
@@ -269,10 +261,28 @@ impl AppCoordinator {
     }
 
     pub(crate) fn share_instead(&self, capturer: &TabId, shown: &TabShare, tab: &TabId) {
+        let state = self.store.snapshot();
+        if !state
+            .tab(tab.as_str())
+            .is_some_and(|viewed| is_shareable(viewed))
+            || !same_capture_profile(&state, capturer, tab)
+        {
+            return;
+        }
         let Some(page) = self.sharing_page(capturer, shown) else {
             return;
         };
-        if self.live_shares(capturer, page) > 1 {
+        let may_switch = {
+            let bridge = self.bridge.lock();
+            let live = match page {
+                SharingPage::Listed => bridge.share.shares.get(capturer),
+                SharingPage::Popup(popup) => bridge.share.popup_shares.get(&popup),
+            };
+            live.is_some_and(|shares| {
+                matches!(shares.as_slice(), [live] if live.id == shown.id && &live.captured != tab && !live.dismissed.contains(tab))
+            })
+        };
+        if !may_switch {
             return;
         }
         let capturing = match page {
@@ -291,15 +301,6 @@ impl AppCoordinator {
             });
             self.signal.emit(HostTopics::PAGE);
         }
-    }
-
-    fn live_shares(&self, capturer: &TabId, page: SharingPage) -> usize {
-        let bridge = self.bridge.lock();
-        let live = match page {
-            SharingPage::Listed => bridge.share.shares.get(capturer),
-            SharingPage::Popup(popup) => bridge.share.popup_shares.get(&popup),
-        };
-        live.map_or(0, Vec::len)
     }
 
     pub(crate) fn dismiss_share_bar(&self, capturer: &TabId, shown: &TabShare, tab: &TabId) {
@@ -332,4 +333,21 @@ fn switchable(held: &TabShare, live: &[TabShare]) -> TabShare {
         switchable: live.len() == 1,
         ..held.clone()
     }
+}
+
+fn is_shareable(tab: &ardia_state::tabs::Tab) -> bool {
+    tab.url.starts_with("http:") || tab.url.starts_with("https:") || tab.url.starts_with("file:")
+}
+
+fn same_capture_profile(
+    state: &ardia_state::BrowserState,
+    capturer: &TabId,
+    target: &TabId,
+) -> bool {
+    let (Some(owner), Some(viewed)) = (state.tab(capturer.as_str()), state.tab(target.as_str()))
+    else {
+        return false;
+    };
+    owner.is_incognito() == viewed.is_incognito()
+        && state.engine_profile(&owner.profile_id) == state.engine_profile(&viewed.profile_id)
 }

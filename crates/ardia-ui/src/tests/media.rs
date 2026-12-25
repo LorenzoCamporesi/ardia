@@ -1243,3 +1243,71 @@ fn the_share_bar_offers_share_this_tab_instead_only_for_a_switchable_share(
         assert_eq!(browser.bounds(cx, "share-instead").is_some(), switchable);
     }
 }
+
+#[gpui::test]
+fn shared_tab_controls_follow_only_the_live_share_in_both_tab_layouts(cx: &mut TestAppContext) {
+    for (layout, selector) in [("sidebar", "tab-row"), ("top", "strip-tab")] {
+        let browser = Browser::open(cx);
+        let capturer = browser.new_tab(cx, "https://meet.example/");
+        let shared = browser.new_tab(cx, "https://docs.example/");
+        let next = browser.new_tab(cx, "https://notes.example/");
+        browser.act(
+            cx,
+            Action::UpdateSettings {
+                patch: ardia_state::settings::SettingsPatch::new()
+                    .set("tabLayout", layout)
+                    .set("sharedTabOutlineColor", "purple"),
+                from_sync: false,
+            },
+        );
+        let share = crate::media::share::TabShare {
+            id: 5,
+            switchable: true,
+            captured: shared.clone(),
+            origin: "https://meet.example".into(),
+            dismissed: Default::default(),
+        };
+        for tab in [&capturer, &shared, &next] {
+            browser.host.set_share_bar(tab, &capturer, share.clone());
+        }
+        let shared_outline = leaked(format!("shared-tab-outline:{shared}"));
+        let capturer_outline = leaked(format!("shared-tab-outline:{capturer}"));
+        let next_outline = leaked(format!("shared-tab-outline:{next}"));
+        browser.settle_rows(cx);
+        assert!(browser.bounds(cx, shared_outline).is_some());
+        assert!(browser.bounds(cx, capturer_outline).is_none());
+        assert!(browser.bounds(cx, next_outline).is_none());
+        assert_eq!(
+            browser
+                .host
+                .store()
+                .snapshot()
+                .settings
+                .shared_tab_outline_color,
+            ardia_state::settings::SharedTabOutlineColor::Purple
+        );
+        let row = browser
+            .bounds(cx, leaked(format!("{selector}:{next}")))
+            .unwrap();
+        let mut visual = gpui::VisualTestContext::from_window(browser.handle.into(), cx);
+        visual.simulate_mouse_move(row.center(), None, gpui::Modifiers::none());
+        visual.run_until_parked();
+        browser.redraw(cx);
+        browser.click(cx, "tab-share-instead");
+        assert!(browser.host.calls().contains(&HostCall::ShareInstead {
+            capturer: capturer.clone(),
+            share_id: 5,
+            tab: next.clone()
+        }));
+        browser.host.set_share_bar(
+            &next,
+            &capturer,
+            crate::media::share::TabShare {
+                switchable: false,
+                ..share
+            },
+        );
+        browser.redraw(cx);
+        assert!(browser.bounds(cx, "tab-share-instead").is_none());
+    }
+}

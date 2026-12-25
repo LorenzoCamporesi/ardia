@@ -1538,12 +1538,30 @@ fn native_tab_chip(c: &Chrome, tab: &Tab, width: f32, tuck: Option<TabId>) -> An
             }),
         )
     })
+    .children(crate::media::share::shared_tab_outline(
+        c,
+        &tab.id,
+        tab_radius(),
+    ))
     .when(closing, |this| {
-        this.child(div().flex_none().w(px(CLOSE_BOX))).child(
+        let share = (!renaming && tuck.is_none() && width >= CLOSE_MIN_CHIP + CLOSE_BOX)
+            .then(|| {
+                crate::media::share::tab_share_button(c, &tab.id, CLOSE_BOX, tab_close_radius())
+            })
+            .flatten();
+        let close_width = if share.is_some() {
+            CLOSE_BOX * 2.
+        } else {
+            CLOSE_BOX
+        };
+        this.child(div().flex_none().w(px(close_width))).child(
             div()
                 .absolute()
                 .right(px(CHIP_PAD_RIGHT))
                 .top(px((ITEM_HEIGHT - CLOSE_BOX) / 2.0))
+                .flex()
+                .items_center()
+                .children(share)
                 .debug_selector({
                     let id = tab.id.clone();
                     move || format!("strip-close:{id}")

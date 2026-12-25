@@ -588,6 +588,13 @@ const MODES: Cards = &[
     ("dark", "Dark", ""),
 ];
 const STYLES: Cards = &[("glass", "Glass", ""), ("classic", "Classic", "")];
+const SHARED_TAB_COLORS: Options = &[
+    ("red", "Red"),
+    ("orange", "Orange"),
+    ("blue", "Blue"),
+    ("purple", "Purple"),
+    ("green", "Green"),
+];
 const GLOWS: Options = &[("full", "Full"), ("soft", "Soft"), ("off", "Off")];
 const WINDOW_BUTTONS: Options = &[
     ("native", "Native"),
@@ -1045,6 +1052,9 @@ pub const ROWS: &[Row] = &[
         .keys("outline outlines border borders edge stroke ring flat arc pinned tiles top apps address field clean"),
     row("appearance.extendWebsiteColor", Appearance, "Look", "Extend website color into tab bar", Toggle("extendWebsiteColor"))
         .keys("theme color tint colour"),
+    row("appearance.sharedTabOutlineColor", Appearance, "Look", "Shared tab outline color", Popup("sharedTabOutlineColor", SHARED_TAB_COLORS))
+        .says("Highlights the tab that other people can see while sharing.")
+        .keys("screen share sharing capture outline border"),
     row("appearance.selectedTabGlow", Appearance, "Look", "Glow around the selected tab", Popup("selectedTabGlow", GLOWS))
         .says("Full is Dia's.")
         .keys("glow shadow halo highlight selected tab active tab"),

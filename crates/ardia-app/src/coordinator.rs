@@ -6726,6 +6726,16 @@ impl UiHost for AppCoordinator {
         self.install_prompt_for(window_id)
     }
 
+    fn is_shared_tab(&self, tab_id: &TabId) -> bool {
+        self.shared_tab(tab_id)
+    }
+
+    fn share_target(&self, tab_id: &TabId) -> Option<(TabId, ardia_ui::media::share::TabShare)> {
+        self.engine_tab(tab_id)?;
+        self.share_bar_for(tab_id)
+            .filter(|(_, share)| share.switchable && &share.captured != tab_id)
+    }
+
     fn tab_capture(&self, tab_id: &TabId) -> Option<ardia_ui::host_data::CaptureBadge> {
         if self.shared_tab(tab_id) {
             return Some(ardia_ui::host_data::CaptureBadge::Screen);
